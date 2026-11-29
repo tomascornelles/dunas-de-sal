@@ -14,7 +14,8 @@ test('catálogo base: 6 coches, 8 tiles, 8 objetos, 8 iconos UI, 2 PWA y 6 sonid
   assert.equal(byCategory('Interfaz').length, 8);
   assert.equal(byCategory('Iconos').length, 2);
   assert.equal(byCategory('Sonidos').length, 6);
-  assert.equal(ASSET_SLOTS.length, 38);
+  assert.equal(byCategory('Pista').length, 3);
+  assert.equal(ASSET_SLOTS.length, 41);
 });
 
 test('buildAssetSlots añade coches personalizados sin duplicar IDs', () => {

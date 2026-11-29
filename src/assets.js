@@ -5,6 +5,7 @@ const SHEETS = {
   terrain: { src: './assets/sprites/terrain.png', w: 128, h: 16 },
   objects: { src: './assets/sprites/objects.png', w: 128, h: 64 },
   ui: { src: './assets/sprites/ui.png', w: 64, h: 32 },
+  props: { src: './assets/sprites/props.png', w: 96, h: 48 },
 };
 
 const base = {};

@@ -1,11 +1,40 @@
 // Fuente de verdad de los pixelart.
 // Cada caracter es un color de PALETTE; '.' es transparente (o color base en grid).
 // grid(fill, filas) rellena con `fill` y recorta/padea a 16 columnas.
-import { TERRAIN_IDS, OBJECT_IDS, UI_IDS } from '../src/config.js';
+import { TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS } from '../src/config.js';
 
 export const TERRAIN_ORDER = TERRAIN_IDS;
 export const OBJECT_ORDER = OBJECT_IDS;
 export const UI_ORDER = UI_IDS;
+export const PROP_ORDER = PROP_IDS;
+
+// Decoración de pista en celdas de 32x48: [color, x, y, ancho, alto].
+export const PROPS = {
+  wall: [
+    ['k', 2, 22, 10, 10], ['r', 3, 23, 8, 8], ['s', 3, 23, 8, 2],
+    ['k', 11, 17, 12, 15], ['r', 12, 18, 10, 13], ['s', 12, 18, 10, 2],
+    ['k', 22, 22, 9, 10], ['r', 23, 23, 7, 8], ['s', 23, 23, 7, 2],
+    ['k', 3, 31, 13, 11], ['r', 4, 32, 11, 9], ['s', 4, 32, 11, 2],
+    ['k', 15, 31, 15, 11], ['r', 16, 32, 13, 9], ['s', 16, 32, 13, 2],
+    ['m', 9, 41, 14, 2],
+  ],
+  archStart: [
+    ['k', 4, 14, 7, 34], ['w', 5, 15, 5, 32], ['s', 5, 15, 2, 32],
+    ['k', 21, 14, 7, 34], ['w', 22, 15, 5, 32], ['s', 22, 15, 2, 32],
+    ['k', 2, 8, 28, 9], ['w', 3, 9, 26, 7], ['s', 3, 13, 26, 3],
+    ['g', 4, 10, 5, 5], ['G', 5, 11, 3, 3],
+    ['g', 23, 10, 5, 5], ['G', 24, 11, 3, 3],
+    ['W', 14, 10, 4, 4],
+  ],
+  archFinish: [
+    ['k', 4, 14, 7, 34], ['w', 5, 15, 5, 32], ['s', 5, 15, 2, 32],
+    ['k', 21, 14, 7, 34], ['w', 22, 15, 5, 32], ['s', 22, 15, 2, 32],
+    ['k', 2, 8, 28, 9], ['W', 3, 9, 26, 7],
+    ['k', 3, 9, 4, 3], ['k', 11, 9, 4, 3], ['k', 19, 9, 4, 3],
+    ['k', 7, 12, 4, 3], ['k', 15, 12, 4, 3], ['k', 23, 12, 4, 3],
+    ['o', 14, 15, 4, 4],
+  ],
+};
 
 export const CHAR_TO_COLOR = {
   '.': null,

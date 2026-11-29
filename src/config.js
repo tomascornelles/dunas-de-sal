@@ -24,6 +24,10 @@ export const UI_IDS = [
   'fuel', 'wear', 'clock', 'arrowUp',
   'arrowRight', 'arrowDown', 'arrowLeft', 'checkpoint',
 ];
+export const PROP_IDS = ['wall', 'archStart', 'archFinish'];
+export const PROP_CELL_W = 32;
+export const PROP_CELL_H = 48;
+export const PROP_COLS = 3;
 export const OBJECT_CELL = 32;
 export const OBJECT_COLS = 4;
 export const DIRECTIONS = 8;
@@ -68,6 +72,10 @@ export function buildAssetSlots(customVehicles = []) {
   ...UI_IDS.map((id, i) => ({
     id: `ui-${id}`, category: 'Interfaz', label: id,
     sheet: 'ui', x: (i % 4) * 16, y: Math.floor(i / 4) * 16, w: 16, h: 16,
+  })),
+  ...PROP_IDS.map((id, i) => ({
+    id: `prop-${id}`, category: 'Pista', label: id,
+    sheet: 'props', x: i * PROP_CELL_W, y: 0, w: PROP_CELL_W, h: PROP_CELL_H,
   })),
   { id: 'icon-192', category: 'Iconos', label: 'PWA 192', sheet: 'icon192', w: 192, h: 192 },
   { id: 'icon-512', category: 'Iconos', label: 'PWA 512', sheet: 'icon512', w: 512, h: 512 },

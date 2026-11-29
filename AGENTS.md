@@ -28,7 +28,7 @@
 - `npm test` — suite con `node:test`, sin dependencias. Cubre config, rng, formato, mundo/colisiones/cámara, etapa/recursos, roadbook, rivales, partículas, vehículo, catálogo, storage (con `tests/helpers/mock-idb.js`), viewport, input y assets.
 - No hay framework, bundler ni linter. Los módulos de DOM/WebAudio (`ui`, `editor`, `audio`, `main`, `render`) no tienen tests unitarios: se verifican en el navegador con `npm run dev`.
 - Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar, P/Esc pausa, F/G kits. En móvil no hay botones: `src/input.js` usa punteros sobre el canvas (un dedo acelera, deslizar **invertido** gira con intensidad analógica, dos dedos frenan). `vehicle.steer` aplica una rampa de suavizado y `VEHICLE_STATS.turn` está reducido. Vehículo por defecto: `rover`.
-- El tile de camino es arena compactada clara con guijarros (`tools/pixels.js`); tras cambiarlo hay que ejecutar `npm run assets`.
+- El tile de camino es arena compactada clara con guijarros y la pista lleva muros de piedra continuos (`world.js`, ~1500 segmentos) y arcos de salida/meta, dibujados desde `assets/sprites/props.png`. Tras cambiar sprites hay que ejecutar `npm run assets`. Las ranuras `prop-*` están en `ASSET_SLOTS` y el atlas es de 96×48 (celdas de 32×48).
 - Si cambias archivos del app shell (`index.html`, `src/*.js`, assets), sube `CACHE` en `sw.js` para que el service worker sirva la versión nueva.
 
 ## Antes de preguntar al usuario

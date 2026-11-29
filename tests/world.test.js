@@ -67,15 +67,28 @@ test('los obstáculos no se solapan y marcan correctamente su solidez', () => {
   assert.ok(world.obstacles.length > 1000);
   assert.ok(world.obstacles.some((o) => o.solid));
   assert.ok(world.obstacles.some((o) => !o.solid));
-  for (let i = 0; i < world.obstacles.length; i += 1) {
-    const a = world.obstacles[i];
+  const scattered = world.obstacles.filter((obstacle) => obstacle.type !== 'wall');
+  for (let i = 0; i < scattered.length; i += 1) {
+    const a = scattered[i];
     assert.ok(a.x >= 0 && a.x <= WORLD_W && a.y >= 0 && a.y <= WORLD_H);
     assert.equal(a.solid, a.type !== 'arbusto');
-    for (let j = i + 1; j < world.obstacles.length; j += 1) {
-      const b = world.obstacles[j];
+    for (let j = i + 1; j < scattered.length; j += 1) {
+      const b = scattered[j];
       assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 24);
     }
   }
+  const walls = world.obstacles.filter((obstacle) => obstacle.type === 'wall');
+  assert.ok(walls.every((wall) => wall.x >= 0 && wall.y >= 0));
+});
+
+test('la pista tiene muros de piedra y arcos de salida y meta', () => {
+  const walls = world.obstacles.filter((obstacle) => obstacle.type === 'wall');
+  assert.ok(walls.length > 200, `muros: ${walls.length}`);
+  assert.ok(walls.every((wall) => wall.solid && wall.radius === 12));
+  assert.equal(world.arches.length, 2);
+  assert.deepEqual(world.arches.map((arch) => arch.type), ['archStart', 'archFinish']);
+  assert.deepEqual(world.arches[0], { type: 'archStart', ...world.start });
+  assert.deepEqual(world.arches[1], { type: 'archFinish', ...world.finish });
 });
 
 test('la densidad de obstáculos crece con el índice de etapa', () => {
@@ -88,7 +101,7 @@ test('isOnRoad distingue pista de desierto', () => {
 });
 
 test('resolveCollions empuja fuera del obstáculo y reduce velocidad', () => {
-  const obstacle = world.obstacles.find((o) => o.solid);
+  const obstacle = world.obstacles.find((o) => o.solid && o.type !== 'wall');
   const vehicle = { x: obstacle.x + 2, y: obstacle.y + 2, speed: 60 };
   assert.equal(resolveCollisions(vehicle, world), true);
   assert.ok(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y) >= obstacle.radius + 7);
@@ -96,7 +109,7 @@ test('resolveCollions empuja fuera del obstáculo y reduce velocidad', () => {
 });
 
 test('resolveCollisions maneja el caso exacto del centro', () => {
-  const obstacle = world.obstacles.find((o) => o.solid);
+  const obstacle = world.obstacles.find((o) => o.solid && o.type !== 'wall');
   const vehicle = { x: obstacle.x, y: obstacle.y, speed: 50 };
   resolveCollisions(vehicle, world);
   assert.equal(Math.round(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y)), obstacle.radius + 7);

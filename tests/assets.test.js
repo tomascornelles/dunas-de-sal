@@ -44,6 +44,7 @@ test('loadAssets crea los cuatro atlas con las dimensiones correctas', async () 
   assert.deepEqual([assets.terrain.width, assets.terrain.height], [128, 16]);
   assert.deepEqual([assets.objects.width, assets.objects.height], [128, 64]);
   assert.deepEqual([assets.ui.width, assets.ui.height], [64, 32]);
+  assert.deepEqual([assets.props.width, assets.props.height], [96, 48]);
   assert.equal(assets.icon192Url, './assets/icons/icon-192.png');
 });
 

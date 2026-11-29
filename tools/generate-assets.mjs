@@ -8,7 +8,9 @@ import { PALETTE } from '../src/palette.js';
 import {
   CHAR_TO_COLOR, TERRAIN, TERRAIN_ORDER, OBJECTS, OBJECT_ORDER,
   UI_ICONS, UI_ORDER, VEHICLE_PARTS, APP_ICON_RECTS,
+  PROPS, PROP_ORDER,
 } from './pixels.js';
+import { PROP_CELL_W, PROP_CELL_H, PROP_COLS } from '../src/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPRITES = path.join(ROOT, 'assets', 'sprites');
@@ -253,6 +255,19 @@ function generateUI() {
   savePNG(path.join(SPRITES, 'ui.png'), 64, 32, buf);
 }
 
+function generateProps() {
+  const w = PROP_COLS * PROP_CELL_W;
+  const h = PROP_CELL_H;
+  const buf = canvas(w, h);
+  PROP_ORDER.forEach((id, i) => {
+    const ox = i * PROP_CELL_W;
+    for (const [color, x, y, rw, rh] of PROPS[id]) {
+      fillRect(buf, w, h, ox + x, y, rw, rh, colorFor(color));
+    }
+  });
+  savePNG(path.join(SPRITES, 'props.png'), w, h, buf);
+}
+
 function generateIcons() {
   const buf = canvas(32, 32);
   for (const [color, x, y, w, h] of APP_ICON_RECTS) fillRect(buf, 32, 32, x, y, w, h, colorFor(color));
@@ -267,4 +282,5 @@ console.log(`Orden de vehiculos: ${ids.join(', ')}`);
 generateTerrain();
 generateObjects();
 generateUI();
+generateProps();
 generateIcons();

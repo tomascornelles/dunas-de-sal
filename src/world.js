@@ -1,6 +1,7 @@
 import {
   MAP_TILES, TILE,
   OBJECT_IDS, OBJECT_CELL, OBJECT_COLS,
+  PROP_IDS, PROP_CELL_W, PROP_CELL_H, PROP_COLS,
 } from './config.js';
 import { mulberry32, stageSeed } from './rng.js';
 import { viewport } from './viewport.js';
@@ -9,6 +10,7 @@ export const WORLD_W = MAP_TILES * TILE;
 export const WORLD_H = MAP_TILES * TILE;
 
 const objectCell = Object.fromEntries(OBJECT_IDS.map((id, i) => [id, i]));
+const propCell = Object.fromEntries(PROP_IDS.map((id, i) => [id, i]));
 const index = (x, y) => y * MAP_TILES + x;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -83,8 +85,42 @@ export function createWorld(baseSeed, stageIndex = 0) {
     if (road[i]) tiles[i] = rnd() < 0.15 ? 5 : 4;
   }
 
-  // 3.obstáculos: más densos cuanto más avanza la ruta
+  // 3.muros de piedra continuos a ambos lados de la pista y arcos de salida/meta
+  const startPoint = path[0];
+  const endPoint = path[path.length - 1];
+  const startPx = { x: startPoint.x * TILE + TILE / 2, y: startPoint.y * TILE + TILE / 2 };
+  const finishPx = { x: endPoint.x * TILE + TILE / 2, y: endPoint.y * TILE + TILE / 2 };
+  const arches = [
+    { type: 'archStart', x: startPx.x, y: startPx.y },
+    { type: 'archFinish', x: finishPx.x, y: finishPx.y },
+  ];
+
   const obstacles = [];
+  for (let i = 0; i < path.length; i += 1) {
+    const previous = path[Math.max(0, i - 1)];
+    const next = path[Math.min(path.length - 1, i + 1)];
+    const dx = next.x - previous.x;
+    const dy = next.y - previous.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 0.001) continue;
+
+    const px = path[i].x * TILE + TILE / 2;
+    const py = path[i].y * TILE + TILE / 2;
+    if (Math.hypot(px - startPx.x, py - startPx.y) < 48) continue;
+    if (Math.hypot(px - finishPx.x, py - finishPx.y) < 48) continue;
+
+    for (const sign of [1, -1]) {
+      obstacles.push({
+        type: 'wall',
+        x: px + (-dy / length) * sign * 48,
+        y: py + (dx / length) * sign * 48,
+        radius: 12,
+        solid: true,
+      });
+    }
+  }
+
+  // 3b.obstáculos en el desierto: más densos cuanto más avanza la ruta
   const attempts = 1400 + stageIndex * 300;
   for (let i = 0; i < attempts; i += 1) {
     const tx = 3 + Math.floor(rnd() * (MAP_TILES - 6));
@@ -139,6 +175,7 @@ export function createWorld(baseSeed, stageIndex = 0) {
     tiles,
     road,
     obstacles,
+    arches,
     pickups,
     checkpoints,
     start: { x: path[0].x * TILE + TILE / 2, y: path[0].y * TILE + TILE / 2 },
@@ -206,6 +243,20 @@ function drawObject(ctx, sheet, type, x, y) {
   );
 }
 
+function drawProp(ctx, sheet, type, x, y) {
+  const cell = propCell[type];
+  const sx = (cell % PROP_COLS) * PROP_CELL_W;
+  const sy = Math.floor(cell / PROP_COLS) * PROP_CELL_H;
+  const scale = type === 'wall' ? 0.75 : 1;
+  const width = PROP_CELL_W * scale;
+  const height = PROP_CELL_H * scale;
+  ctx.drawImage(
+    sheet, sx, sy, PROP_CELL_W, PROP_CELL_H,
+    Math.round(x - width / 2), Math.round(y - height + 8 * scale),
+    width, height,
+  );
+}
+
 // Dibuja en coordenadas de mundo; render.js aplica la rotación de la pista.
 export function drawWorld(ctx, assets, world, vehicle, radius) {
   const startX = Math.max(0, Math.floor((vehicle.x - radius) / TILE));
@@ -226,7 +277,12 @@ export function drawWorld(ctx, assets, world, vehicle, radius) {
 
   const nearby = (x, y) => Math.hypot(x - vehicle.x, y - vehicle.y) < limit;
   for (const object of world.obstacles) {
-    if (nearby(object.x, object.y)) drawObject(ctx, assets.objects, object.type, object.x, object.y);
+    if (!nearby(object.x, object.y)) continue;
+    if (object.type === 'wall') drawProp(ctx, assets.props, 'wall', object.x, object.y);
+    else drawObject(ctx, assets.objects, object.type, object.x, object.y);
+  }
+  for (const arch of world.arches) {
+    if (nearby(arch.x, arch.y)) drawProp(ctx, assets.props, arch.type, arch.x, arch.y);
   }
   for (const pickup of world.pickups) {
     if (!pickup.collected && nearby(pickup.x, pickup.y)) {

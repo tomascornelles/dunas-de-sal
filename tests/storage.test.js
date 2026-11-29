@@ -8,8 +8,9 @@ const storage = await import('../src/storage.js');
 beforeEach(() => idb.reset());
 
 test('la base de datos crea todos los stores en la versión 3', async () => {
+  await storage.getRecords();
   const db = await new Promise((resolve, reject) => {
-    const request = indexedDB.open('dakar-game');
+    const request = indexedDB.open('dakar-game', 3);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });

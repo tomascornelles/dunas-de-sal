@@ -284,6 +284,7 @@ Guardado: al iniciar etapa, cada ~1 s, al cambiar de etapa, al cerrar/ocultar la
 | 6 ✅ | Resolución dinámica, editor de assets y opciones | Canvas a toda ventana + editor (hecho) |
 | 7 ✅ | Audio sintetizado/subible, partículas y mejoras del editor | Prototipo presentable (hecho) |
 | 8 ✅ | Taller, kits consumibles y 9 rivales fantasma | Gamificación hecha (sin eventos) |
+| — | `npm test`: 75 pruebas unitarias sin dependencias | Verificación automática de la lógica |
 
 ---
 

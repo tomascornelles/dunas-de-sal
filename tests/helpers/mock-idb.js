@@ -156,7 +156,7 @@ export function installFakeIndexedDB() {
   return {
     reset() {
       for (const stores of definitions.values()) {
-        for (const definition of stores.values()) definition.data.clear();
+        for (const definition of Object.values(stores)) definition.data.clear();
       }
     },
   };

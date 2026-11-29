@@ -53,10 +53,10 @@ test('la dirección se mapea a 8 frame y el sentido cambia en reversa', () => {
   updateVehicle(vehicle, input(), 0.016);
   assert.equal(vehicle.dir, 2);
 
-  vehicle.angle = 0;
+  vehicle.angle = Math.PI;
   vehicle.speed = -20;
   updateVehicle(vehicle, input('right'), 0.1);
-  assert.ok(vehicle.angle < 0);
+  assert.ok(vehicle.angle < Math.PI);
 });
 
 test('el frame de animación alterna solo en movimiento', () => {

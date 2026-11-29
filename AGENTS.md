@@ -23,7 +23,8 @@
 ## Comandos exactos
 - `npm run assets` — regenera todos los PNG desde `tools/pixels.js`. Sin dependencias. Ejecútalo tras cualquier cambio en `src/palette.js` o `tools/pixels.js`; los PNG se versionan, pero se generan, no se editan a mano.
 - `npm run dev` — servidor estático propio en `http://localhost:8000` (puerto vía `PORT`). Necesario porque el service worker no funciona desde `file://`.
-- No hay framework, bundler, tests ni linter. No inventes comandos de build/test.
+- `npm test` — suite con `node:test`, sin dependencias. Cubre config, rng, formato, mundo/colisiones/cámara, etapa/recursos, roadbook, rivales, partículas, vehículo, catálogo, storage (con `tests/helpers/mock-idb.js`), viewport, input y assets.
+- No hay framework, bundler ni linter. Los módulos de DOM/WebAudio (`ui`, `editor`, `audio`, `main`, `render`) no tienen tests unitarios: se verifican en el navegador con `npm run dev`.
 - Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar; botones táctiles con `data-action` en `index.html`. Vehículo por defecto: `rover`.
 - Si cambias archivos del app shell (`index.html`, `src/*.js`, assets), sube `CACHE` en `sw.js` para que el service worker sirva la versión nueva.
 

@@ -1,4 +1,4 @@
-const CACHE = 'dunas-de-sal-v21';
+const CACHE = 'dunas-de-sal-v23';
 
 const SHELL = [
   './',
@@ -19,6 +19,7 @@ const SHELL = [
   './src/stage.js',
   './src/roadbook.js',
   './src/format.js',
+  './src/hud.js',
   './src/storage.js',
   './src/ui.js',
   './src/render.js',

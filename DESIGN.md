@@ -17,12 +17,13 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 | Tema | Decisión |
 |---|---|
 | Assets | PNG / spritesheets generados por un script propio |
-| Vista | Cenital (top-down) |
+| Vista | Cenital con coche fijo apuntando arriba; la pista gira de forma continua |
 | Mecánica | Conducción arcade + esquivar obstáculos |
 | Selector | Número de etapas de la ruta: 1, 5, 10, 15 o 20 |
 | Persistencia | IndexedDB (sin backend, sin usuarios) |
 | Stack | JavaScript vanilla + Canvas 2D |
-| Controles | Teclado + botones táctiles |
+| Controles | Teclado + gestos táctiles (tocar acelera, deslizar gira, dos dedos frenan) |
+| HUD | Overlay HTML sobre el canvas, legible en móvil |
 | Fin de etapa | Llegar a la meta antes de agotar combustible o destruir el coche por desgaste |
 | Recuperación entre etapas | Taller con créditos; nada se recupera gratis |
 | Terreno | Procedural con semilla guardada |
@@ -48,8 +49,9 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 - Seis vehículos con siluetas distintas y estadísticas propias, disponibles desde el inicio.
 - **5 checkpoints por etapa**, que hay que pasar en orden; la meta no se valida hasta completarlos.
 - Indicador de progreso: **roadbook de instrucciones estilo Dakar** (distancia + flechas), no minimapa.
-- El vehículo se mantiene **siempre en el centro de la pantalla**; la cámara no suaviza ni se recorta en los bordes del mapa.
+- El vehículo apunta **siempre hacia arriba** y se ancla a 1/3 del borde inferior; la pista rota alrededor de él con ángulo continuo e interpolación suave, sin saltos de 45°. Solo se usan los dos frames de la vista superior de cada vehículo.
 - Al correr, el vehículo deja una nube de polvo que se intensifica fuera del camino.
+- El HUD se dibuja en HTML/CSS sobre el canvas para que los textos sean nítidos en móvil.
 - El canvas se estira visualmente a toda la ventana con CSS; internamente mantiene píxeles cuadrados y muestra más mundo al aumentar la ventana (no escala el spritesheet).
 - Los assets generados son los valores por defecto; cualquier PNG subido los sustituye en su ranura. Los iconos del manifiesto PWA siguen siendo los archivos del disco (el navegador no permite cambiarlos en caliente desde IndexedDB); el favicon del documento sí se actualiza.
 
@@ -92,7 +94,7 @@ Paleta propuesta (16 colores, tema desierto):
 | `assets/sprites/ui.png` | iconos de combustible, desgaste, reloj, flechas del roadbook | 64 × 32 px |
 | `assets/icons/icon-192.png`, `icon-512.png` | Iconos PWA | 192 / 512 px |
 
-Tiles de terreno: arena clara, arena media, arena oscura, duna, camino, camino desgastado, sombra, charco.
+Tiles de terreno: arena clara, arena media, arena oscura, duna, camino, camino desgastado, sombra, charco. El camino es arena compactada clara con guijarros dispersos, sin rayas paralelas.
 
 ### 4.3 Ranuras editables y editor
 
@@ -139,7 +141,8 @@ dakar-game/
 │   ├── vehicle.js           # física del coche y estados
 │   ├── stage.js             # lógica de etapa, recursos, checkpoints, meta/derrota
 │   ├── roadbook.js          # instrucciones y distancias a checkpoints
-│   ├── render.js            # cámara, dibujado, HUD y roadbook
+│   ├── render.js            # dibujado rotado del mundo y del vehículo
+│   ├── hud.js               # HUD en DOM + roadbook relativo al rumbo
 │   ├── ui.js                # menús: selector, vehículo, resultados
 │   └── storage.js           # IndexedDB
 ├── tools/
@@ -173,7 +176,8 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 
 ### Controles
 - Teclado: ↑/W acelerar, ↓/S frenar y marcha atrás, ←→/A D girar, P/Esc pausa.
-- Táctil: dos botones de dirección + acelerar + frenar, en la zona inferior de la pantalla.
+- Táctil: tocar y mantener acelera; deslizar horizontalmente más de 24 px gira al lado correspondiente; tocar con dos dedos frena y deja de acelerar.
+- Las flechas del roadbook se calculan relativas al rumbo del coche, porque en pantalla es la pista la que gira.
 
 ### Física
 - Aceleración, frenado, fricción y agarre. Velocidad máxima distinta por vehículo.

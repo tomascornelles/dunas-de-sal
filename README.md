@@ -9,7 +9,7 @@ Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin
 - **PWA offline**: manifiesto, service worker con caché del app shell y de los assets.
 - **Rutas de 1, 5, 10, 15 o 20 etapas**, con mapa de 320 × 320 tiles por etapa y trazado serpenteante de ida y vuelta con 24 tiles de margen sin pista en los bordes.
 - **Seis vehículos** con estadísticas propias (moto, quad, buggy, rover, competición y camión) y creación de vehículos personalizados desde el editor.
-- **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo está siempre en el centro de la pantalla.
+- **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo apunta siempre hacia arriba y se ancla a 1/3 del borde inferior; es la pista la que gira de forma continua.
 - **Recursos**: combustible, desgaste, 14 pickups por etapa, 5 checkpoints que hay que pasar en orden y meta bloqueada hasta completarlos.
 - **Roadbook** estilo Dakar con distancias, flechas y estado de cada checkpoint.
 - **Taller entre etapas**: no hay recuperación gratuita; se ganan créditos por etapa y se gastan en repostar, reparar o comprar kits consumibles.
@@ -58,7 +58,7 @@ npm run assets    # regenera todos los PNG desde tools/pixels.js
 | `F` | Usar kit de combustible |
 | `G` | Usar kit de reparación |
 
-En pantallas táctiles hay botones virtuales de acelerar, frenar y girar.
+En móvil no hay botones: **tocar la pantalla acelera**, **deslizar el dedo hacia un lado gira** y **tocar con dos dedos frena**. El HUD es un overlay HTML, independiente de la resolución interna del canvas, para que los textos se lean con nitidez.
 
 ---
 
@@ -123,7 +123,8 @@ src/
   storage.js            IndexedDB
   assets.js             Composición de atlas con assets propios
   editor.js             Editor de assets
-  ui.js / input.js      Menús y controles
+  ui.js / hud.js        Menús y HUD en DOM
+  input.js              Teclado y gestos táctiles
   audio.js / particles.js
 tools/                  Generador de PNG y servidor estático
 tests/                  Suite node:test + mock de IndexedDB

@@ -2,34 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const listeners = {};
-function fakeButton(action) {
-  return {
-    dataset: { action },
-    handlers: {},
-    addEventListener(type, handler) { this.handlers[type] = handler; },
-    setPointerCapture() {},
-  };
-}
-
-const buttons = ['throttle', 'brake', 'left', 'right'].map(fakeButton);
 globalThis.window = {
   addEventListener(type, handler) {
     (listeners[type] ||= []).push(handler);
   },
 };
-globalThis.document = { querySelectorAll: () => buttons };
+
+const canvas = {
+  handlers: {},
+  addEventListener(type, handler) { this.handlers[type] = handler; },
+  setPointerCapture() {},
+};
 
 const { createInput } = await import('../src/input.js');
+const input = createInput(canvas);
 
 function emit(type, event) {
   for (const handler of listeners[type] || []) handler(event);
 }
 
 const keyEvent = (code) => ({ code, preventDefault() {} });
-const pointerEvent = () => ({ pointerId: 1, preventDefault() {} });
+const pointerEvent = (id, x, y) => ({
+  pointerId: id, clientX: x, clientY: y, preventDefault() {},
+});
+const pointer = (type, id, x = 100, y = 100) => canvas.handlers[type](pointerEvent(id, x, y));
 
 test('teclas de movimiento se mapean a acciones', () => {
-  const input = createInput();
   for (const code of ['ArrowUp', 'KeyW']) {
     emit('keydown', keyEvent(code));
     assert.equal(input.isDown('throttle'), true);
@@ -38,35 +36,56 @@ test('teclas de movimiento se mapean a acciones', () => {
   }
   emit('keydown', keyEvent('ArrowDown'));
   assert.equal(input.isDown('brake'), true);
+  emit('keyup', keyEvent('ArrowDown'));
   emit('keydown', keyEvent('KeyA'));
   assert.equal(input.isDown('left'), true);
   emit('keydown', keyEvent('KeyD'));
   assert.equal(input.isDown('right'), true);
+  input.clear();
 });
 
 test('teclas no mapeadas no afectan al estado', () => {
-  const input = createInput();
   emit('keydown', keyEvent('KeyP'));
   assert.equal(input.isDown('throttle'), false);
   assert.equal(input.isDown('brake'), false);
 });
 
-test('los botones táctiles responden a pointerdown/pointerup', () => {
-  const input = createInput();
-  const throttle = buttons.find((button) => button.dataset.action === 'throttle');
-  throttle.handlers.pointerdown(pointerEvent());
+test('tocar con un dedo acelera', () => {
+  pointer('pointerdown', 1);
   assert.equal(input.isDown('throttle'), true);
-  throttle.handlers.pointerup(pointerEvent());
+  pointer('pointerup', 1);
   assert.equal(input.isDown('throttle'), false);
 });
 
-test('perder el foco limpia todas las acciones', () => {
-  const input = createInput();
+test('deslizar hacia un lado gira', () => {
+  pointer('pointerdown', 2);
+  pointer('pointermove', 2, 140, 100);
+  assert.equal(input.isDown('right'), true);
+  assert.equal(input.isDown('left'), false);
+  pointer('pointermove', 2, 60, 100);
+  assert.equal(input.isDown('left'), true);
+  assert.equal(input.isDown('right'), false);
+  pointer('pointerup', 2);
+  assert.equal(input.isDown('left'), false);
+});
+
+test('dos dedos frenan y dejan de acelerar', () => {
+  pointer('pointerdown', 3);
+  pointer('pointerdown', 4, 120, 120);
+  assert.equal(input.isDown('brake'), true);
+  assert.equal(input.isDown('throttle'), false);
+  assert.equal(input.isDown('right'), false);
+  pointer('pointerup', 4);
+  assert.equal(input.isDown('brake'), false);
+  assert.equal(input.isDown('throttle'), true);
+  pointer('pointerup', 3);
+});
+
+test('perder el foco limpia teclado y táctil', () => {
   emit('keydown', keyEvent('ArrowUp'));
-  emit('keydown', keyEvent('ArrowLeft'));
+  pointer('pointerdown', 5);
+  pointer('pointermove', 5, 200, 100);
   emit('blur', {});
   assert.equal(input.isDown('throttle'), false);
-  assert.equal(input.isDown('left'), false);
-  input.clear();
   assert.equal(input.isDown('right'), false);
 });

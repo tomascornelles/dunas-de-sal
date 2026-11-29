@@ -1,14 +1,17 @@
 import { CHECKPOINTS_PER_STAGE } from './config.js';
 
-const ARROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+const ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 
-function arrowTowards(dx, dy) {
-  const angle = Math.atan2(dy, dx);
+function arrowTowards(dx, dy, heading = 0) {
+  // La pista gira en pantalla: la flecha indica la dirección relativa al coche.
+  // heading 0 = norte en coordenadas de juego, que en atan2 es -PI/2.
+  const carAngle = heading - Math.PI / 2;
+  const angle = Math.atan2(dy, dx) - carAngle;
   const index = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
   return ARROWS[index];
 }
 
-export function getRoadbook(world, stage, vehicle) {
+export function getRoadbook(world, stage, vehicle, heading = 0) {
   const targets = world.checkpoints.map((checkpoint, i) => ({
     label: `${i + 1}`,
     x: checkpoint.x,
@@ -24,6 +27,6 @@ export function getRoadbook(world, stage, vehicle) {
     if (i < stage.checkpointIndex) state = 'HECHO';
     else if (i === stage.checkpointIndex) state = '>>';
     else if (i === CHECKPOINTS_PER_STAGE) state = 'BLOQ';
-    return { label: target.label, distance, arrow: arrowTowards(dx, dy), state };
+    return { label: target.label, distance, arrow: arrowTowards(dx, dy, heading), state };
   });
 }

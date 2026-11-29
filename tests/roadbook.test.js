@@ -38,6 +38,14 @@ test('las flechas cubren las 8 direcciones', () => {
   assert.equal(westRows[1].arrow, '↖');
 });
 
+test('las flechas son relativas al rumbo del coche', () => {
+  const world = fakeWorld([[0, -100], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]);
+  const vehicle = { x: 0, y: 0 };
+  assert.equal(getRoadbook(world, { checkpointIndex: 0 }, vehicle, 0)[0].arrow, '↑');
+  assert.equal(getRoadbook(world, { checkpointIndex: 0 }, vehicle, Math.PI / 2)[0].arrow, '←');
+  assert.equal(getRoadbook(world, { checkpointIndex: 0 }, vehicle, Math.PI)[0].arrow, '↓');
+});
+
 test('los estados reflejan checkpoints pasados, activo, bloqueado y pendiente', () => {
   const world = fakeWorld(Array.from({ length: 6 }, () => [100, 100]));
   const rows = getRoadbook(world, { checkpointIndex: 2 }, { x: 0, y: 0 });

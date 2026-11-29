@@ -9,6 +9,7 @@ import { createAudio } from './audio.js';
 import { stageTimes, RIVALS } from './rivals.js';
 import { createParticles, updateParticles } from './particles.js';
 import { render } from './render.js';
+import { showHud, hideHud, updateHud } from './hud.js';
 import { stageSeed } from './rng.js';
 import { resizeViewport, viewport } from './viewport.js';
 import {
@@ -60,7 +61,7 @@ function updateFavicon() {
 }
 updateFavicon();
 
-const input = createInput();
+const input = createInput(canvas);
 
 let run = null;
 let world = null;
@@ -135,6 +136,7 @@ function startStage(saved = null) {
   input.clear();
   ui.hide();
   hideEditor();
+  showHud();
   persist();
 }
 
@@ -148,6 +150,7 @@ async function showMenu() {
   camera = null;
   ui.hide();
   hideEditor();
+  hideHud();
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#1A1410';
   ctx.fillRect(0, 0, viewport.width, viewport.height);
@@ -458,7 +461,10 @@ function frame(now) {
     stage.kits = run.kits;
     stage.credits = run.credits;
   }
-  if (world && stage && vehicle && camera) render(ctx, assets, vehicle, camera, world, stage, particles);
+  if (world && stage && vehicle) {
+    updateHud(world, stage, vehicle);
+    render(ctx, assets, vehicle, world, particles);
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

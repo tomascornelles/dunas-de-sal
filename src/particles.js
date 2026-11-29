@@ -40,11 +40,11 @@ export function updateParticles(particles, vehicle, dt, offRoad = false) {
   }
 }
 
-export function drawParticles(ctx, particles, camera) {
+export function drawParticles(ctx, particles) {
   for (const particle of particles) {
     const alpha = Math.max(0, Math.min(0.75, particle.life * 0.75));
-    const x = Math.round(particle.x - camera.x);
-    const y = Math.round(particle.y - camera.y);
+    const x = Math.round(particle.x);
+    const y = Math.round(particle.y);
     const size = Math.max(1, Math.round(particle.size));
 
     ctx.globalAlpha = alpha * 0.45;

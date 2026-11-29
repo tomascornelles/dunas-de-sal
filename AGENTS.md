@@ -3,10 +3,12 @@
 ## Estado del repo
 - PWA: fases 1 a 8 del plan implementadas. Sin trabajo pendiente acordado; los eventos aleatorios entre etapas se descartaron a propósito.
 - Al probar cambios de versión de IndexedDB, cierra antes las pestañas antiguas: una conexión abierta bloquea la actualización y `open()` no responde.
-- El canvas ocupa toda la ventana: `src/viewport.js` calcula la resolución interna como `innerWidth/escala × innerHeight/escala` (1x–4x, defecto 3x, guardada en `settings`). `world.js` y `render.js` usan `viewport.width/height`, no constantes. Con menos de 300 px de ancho interno se usa un HUD compacto sin roadbook.
+- El canvas ocupa toda la ventana: `src/viewport.js` calcula la resolución interna como `innerWidth/escala × innerHeight/escala` (1x–4x, defecto 3x, guardada en `settings`). `world.js` y `render.js` usan `viewport.width/height`, no constantes.
+- El vehículo apunta siempre arriba y se ancla en `(viewport.width/2, viewport.height*2/3)`. `render.js` rota el mundo con `ctx.rotate(-vehicle.angle)` e `imageSmoothingEnabled = true`; el coche se dibuja después sin rotar y con suavizado desactivado. Solo se usan los dos primeros frames de cada fila del atlas de vehículos.
+- El HUD ya no se dibuja en canvas: `src/hud.js` actualiza un overlay HTML (`#hud` en `index.html`) con CSS responsive. `getRoadbook` recibe `vehicle.angle` para convertir las flechas a direcciones relativas al rumbo.
 - `src/world.js` genera el mapa con `mulberry32`; `src/stage.js` gestiona recursos, pickups, CP en orden y fin de etapa; `src/roadbook.js` calcula distancias y flechas.
 - El mapa es de **320 × 320 tiles**. El trazado es ida al este → bajada → vuelta al oeste, con 24 tiles de margen sin pista en los cuatro bordes y ~750 tiles de recorrido central (2–3 min por etapa). Hay 14 pickups y ~1400 intentos de obstáculos por etapa. Los tiempos base de rivales están calibrados a ~150 s.
-- La cámara **no se suaviza ni se limita al mapa**: `updateCamera` coloca siempre al vehículo en el centro de la pantalla. Fuera del mapa se ve el fondo oscuro del canvas.
+- La cámara **no se suaviza ni se limita al mapa**: `updateCamera` coloca al vehículo en `(ancho/2, alto*2/3)`. Fuera del mapa se ve el fondo oscuro del canvas.
 - `src/particles.js` genera una nube de polvo detrás del vehículo; emite más partículas fuera del camino (se le pasa `!isOnRoad(...)` desde `main.js`).
 - `src/main.js` es una máquina de estados (`menu`, `route`, `vehicle`, `playing`, `results`, `gameover`, `complete`, `records`). `src/ui.js` dibuja los menús en DOM sobre el canvas; `src/storage.js` encapsula IndexedDB.
 - Guardado: base de datos **versión 3**. `runs` (partida activa), `stageStates` (clave compuesta `[runId, stageIndex]`), `records` (mejor tiempo por `ruta-vehículo`), `settings`, `assets` (Blobs de PNG/audio, clave = id de ranura) y `vehicles` (catálogo de coches creados por el jugador). Se guarda al iniciar etapa, cada 1 s, al terminar y al ocultar la pestaña.
@@ -25,7 +27,8 @@
 - `npm run dev` — servidor estático propio en `http://localhost:8000` (puerto vía `PORT`). Necesario porque el service worker no funciona desde `file://`.
 - `npm test` — suite con `node:test`, sin dependencias. Cubre config, rng, formato, mundo/colisiones/cámara, etapa/recursos, roadbook, rivales, partículas, vehículo, catálogo, storage (con `tests/helpers/mock-idb.js`), viewport, input y assets.
 - No hay framework, bundler ni linter. Los módulos de DOM/WebAudio (`ui`, `editor`, `audio`, `main`, `render`) no tienen tests unitarios: se verifican en el navegador con `npm run dev`.
-- Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar; botones táctiles con `data-action` en `index.html`. Vehículo por defecto: `rover`.
+- Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar, P/Esc pausa, F/G kits. En móvil no hay botones: `src/input.js` usa punteros sobre el canvas (un dedo acelera, deslizar gira, dos dedos frenan). Vehículo por defecto: `rover`.
+- El tile de camino es arena compactada clara con guijarros (`tools/pixels.js`); tras cambiarlo hay que ejecutar `npm run assets`.
 - Si cambias archivos del app shell (`index.html`, `src/*.js`, assets), sube `CACHE` en `sw.js` para que el service worker sirva la versión nueva.
 
 ## Antes de preguntar al usuario

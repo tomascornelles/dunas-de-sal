@@ -119,10 +119,10 @@ test('resolveCollisions mantiene el vehículo dentro del mapa', () => {
 test('la cámara centra el vehículo sin límites ni suavizado', () => {
   const camera = createCamera(world);
   assert.equal(camera.x, world.start.x - 160);
-  assert.equal(camera.y, world.start.y - 90);
+  assert.equal(camera.y, world.start.y - 120);
 
   const vehicle = { x: -100, y: WORLD_H + 100 };
   updateCamera(camera, vehicle, 0.016);
   assert.equal(camera.x, -100 - 160);
-  assert.equal(camera.y, WORLD_H + 100 - 90);
+  assert.equal(camera.y, WORLD_H + 100 - 120);
 });

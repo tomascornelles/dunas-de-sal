@@ -18,30 +18,9 @@
         position: fixed;
         inset: 0;
         image-rendering: pixelated;
+        touch-action: none;
         background: #1A1410;
       }
-      #touch {
-        position: fixed;
-        inset: auto 0 0;
-        display: none;
-        justify-content: space-between;
-        padding: 12px;
-        pointer-events: none;
-      }
-      #touch button {
-        pointer-events: auto;
-        width: 64px;
-        height: 64px;
-        border: 2px solid #F5E6C8;
-        border-radius: 8px;
-        background: rgba(26, 20, 16, 0.75);
-        color: #F5E6C8;
-        font-size: 24px;
-        touch-action: none;
-        user-select: none;
-      }
-      #touch .driving { display: flex; gap: 12px; }
-      @media (pointer: coarse) { #touch { display: flex; } }
       #ui {
         position: fixed;
         inset: 0;
@@ -53,9 +32,10 @@
         font-family: monospace;
         z-index: 10;
       }
-      #ui[hidden] { display: none; }
+      #ui[hidden], #hud[hidden] { display: none; }
       #ui .panel {
         min-width: 300px;
+        max-width: 92vw;
         max-height: 92vh;
         overflow: auto;
         padding: 20px;
@@ -63,93 +43,98 @@
         background: #1A1410;
         border: 3px solid #C99A5B;
       }
-      #ui tr.player { color: #D4A017; font-weight: bold; }
-      #ui h3 { color: #D4A017; font-size: 11px; margin: 10px 0 4px; }
       #ui h1 { margin: 0 0 10px; color: #D4A017; font-size: 20px; letter-spacing: 2px; }
-      #ui p { font-size: 11px; line-height: 1.6; }
+      #ui h3 { color: #D4A017; font-size: 12px; margin: 10px 0 4px; }
+      #ui p { font-size: 12px; line-height: 1.6; }
       #ui button {
         display: block;
         width: 100%;
         margin: 6px 0;
-        padding: 8px;
+        padding: 10px;
         background: #4A3428;
         color: #F5E6C8;
         border: 2px solid #E8C38A;
         font-family: monospace;
-        font-size: 11px;
+        font-size: 13px;
         cursor: pointer;
       }
       #ui button:hover { background: #9C6B3F; }
-      #ui table { margin: 10px auto; border-collapse: collapse; font-size: 10px; }
-      #ui th, #ui td { padding: 4px 10px; border-bottom: 1px solid #7A5C45; }
-      #editor {
+      #ui button:disabled { opacity: 0.4; cursor: default; }
+      #ui table { margin: 10px auto; border-collapse: collapse; font-size: 11px; }
+      #ui th, #ui td { padding: 4px 8px; border-bottom: 1px solid #7A5C45; }
+      #ui tr.player { color: #D4A017; font-weight: bold; }
+
+      #hud {
         position: fixed;
         inset: 0;
-        z-index: 20;
-        overflow: auto;
-        background: rgba(26, 20, 16, 0.97);
+        z-index: 5;
+        pointer-events: none;
         color: #F5E6C8;
         font-family: monospace;
-        padding: 16px;
+        font-size: 12px;
       }
-      #editor[hidden] { display: none; }
-      .ed-panel { max-width: 1100px; margin: 0 auto; }
-      .ed-panel h1 { color: #D4A017; font-size: 18px; letter-spacing: 2px; }
-      .ed-panel h2, .ed-panel h3 { color: #E8C38A; font-size: 12px; }
-      .ed-body { display: flex; gap: 16px; align-items: flex-start; }
-      .ed-slots { display: flex; flex-wrap: wrap; gap: 12px; flex: 1; }
-      .ed-group { min-width: 130px; }
-      .ed-group h3 { margin: 0 0 6px; border-bottom: 1px solid #7A5C45; }
-      .ed-detail { flex: 1; min-width: 320px; }
-      .ed-preview, .ed-screen {
-        image-rendering: pixelated;
-        max-width: 100%;
-        background: #4A3428;
+      .hud-panel {
+        position: absolute;
+        background: rgba(26, 20, 16, 0.82);
         border: 2px solid #C99A5B;
-        touch-action: none;
+        padding: 8px 10px;
       }
-      .ed-button, .ed-actions button, #editor button {
-        margin: 4px;
-        padding: 6px 8px;
-        background: #4A3428;
-        color: #F5E6C8;
-        border: 2px solid #E8C38A;
-        font-family: monospace;
+      .hud-left { top: 8px; left: 8px; min-width: 210px; }
+      .hud-right { top: 8px; right: 8px; min-width: 196px; }
+      .hud-row { display: flex; justify-content: space-between; gap: 12px; line-height: 1.5; }
+      .hud-label { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; }
+      .hud-title { color: #D4A017; margin-bottom: 4px; }
+      .bar { height: 8px; background: #4A3428; border: 1px solid #7A5C45; margin-top: 2px; }
+      .bar-fill { height: 100%; width: 100%; }
+      .bar-fill.fuel { background: #D4A017; }
+      .bar-fill.wear { background: #C0392B; }
+      .rb-row { display: flex; justify-content: space-between; gap: 10px; line-height: 1.45; }
+      .rb-row.done { color: #9C6B3F; }
+      .rb-row.active { color: #D4A017; font-weight: bold; }
+      .hud-hint {
+        position: absolute;
+        left: 8px;
+        bottom: 8px;
+        color: #E8C38A;
         font-size: 11px;
-        cursor: pointer;
+        text-shadow: 1px 1px #1A1410;
       }
-      .ed-group button { display: block; width: 100%; text-align: left; }
-      .ed-group-header { color: #D4A017; border-color: #D4A017; }
-      #editor label { display: block; margin: 4px 0; font-size: 11px; }
-      #editor input[type="number"], #editor input[type="text"] {
-        width: 80px;
-        background: #1A1410;
-        color: #F5E6C8;
-        border: 1px solid #C99A5B;
-        font-family: monospace;
+      @media (max-width: 620px) {
+        #hud { font-size: 11px; }
+        .hud-left { min-width: 168px; padding: 6px 8px; }
+        .hud-right { min-width: 152px; padding: 6px 8px; }
+        .hud-label { font-size: 10px; }
+        .rb-row { gap: 6px; }
+        .hud-hint { font-size: 10px; }
       }
-      .ed-group button.is-custom { border-color: #D4A017; color: #D4A017; }
-      .ed-swatch { width: 20px; height: 20px; padding: 0; }
-      .ed-swatch.selected { outline: 2px solid #FFFFFF; }
-      .ed-palette { margin: 8px 0; }
-      .ed-pixel { margin-top: 12px; border-top: 1px solid #7A5C45; padding-top: 8px; }
-      .ed-actions { display: flex; flex-wrap: wrap; }
+      @media (max-height: 480px) {
+        .hud-right { min-width: 140px; }
+        .hud-hint { display: none; }
+      }
     </style>
   </head>
   <body>
     <canvas id="game" width="320" height="180" aria-label="Dunas de Sal"></canvas>
+
+    <div id="hud" hidden>
+      <div class="hud-panel hud-left">
+        <div class="hud-row"><strong id="hud-stage">ETAPA 1/5</strong><span id="hud-time">00:00</span></div>
+        <div class="hud-label"><span>COMBUSTIBLE</span><span id="hud-fuel-text">100%</span></div>
+        <div class="bar"><div id="hud-fuel" class="bar-fill fuel"></div></div>
+        <div class="hud-label"><span>DESGASTE</span><span id="hud-wear-text">0%</span></div>
+        <div class="bar"><div id="hud-wear" class="bar-fill wear"></div></div>
+        <div class="hud-row"><span id="hud-cp">CP 0/5</span><span id="hud-speed">0 km/h</span></div>
+        <div class="hud-row"><span id="hud-kits">F:0 G:0</span><span id="hud-credits">0 cr</span></div>
+      </div>
+      <div class="hud-panel hud-right">
+        <div class="hud-title">ROADBOOK</div>
+        <div id="hud-roadbook"></div>
+      </div>
+      <div class="hud-hint">TOCAR: ACELERAR · DESLIZAR: GIRAR · DOS DEDOS: FRENAR · P: PAUSA</div>
+    </div>
+
     <div id="ui" hidden></div>
     <div id="editor" hidden></div>
-    <div id="touch">
-      <div class="driving">
-        <button type="button" data-action="left" aria-label="Girar a la izquierda">◀</button>
-        <button type="button" data-action="right" aria-label="Girar a la derecha">▶</button>
-      </div>
-      <div class="driving">
-        <button type="button" data-action="brake" aria-label="Frenar">▼</button>
-        <button type="button" data-action="throttle" aria-label="Acelerar">▲</button>
-      </div>
-    </div>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

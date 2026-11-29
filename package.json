@@ -1,0 +1,12 @@
+{
+  "name": "dunas-de-sal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PWA de rally pixel-art, local-first y sin dependencias de produccion",
+  "scripts": {
+    "assets": "node tools/generate-assets.mjs",
+    "dev": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.js"
+  }
+}

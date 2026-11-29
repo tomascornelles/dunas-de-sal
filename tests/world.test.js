@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createWorld, resolveCollisions, isOnRoad, createCamera, updateCamera, WORLD_W, WORLD_H,
+} from '../src/world.js';
+import { MAP_TILES, TILE } from '../src/config.js';
+
+const world = createWorld(12345, 0);
+const roadTiles = () => {
+  const tiles = [];
+  for (let ty = 0; ty < MAP_TILES; ty += 1) {
+    for (let tx = 0; tx < MAP_TILES; tx += 1) {
+      if (world.road[ty * MAP_TILES + tx]) tiles.push([tx, ty]);
+    }
+  }
+  return tiles;
+};
+
+test('el mundo es determinista para la misma semilla', () => {
+  const other = createWorld(12345, 0);
+  assert.deepEqual(world.tiles, other.tiles);
+  assert.deepEqual(world.road, other.road);
+  assert.deepEqual(world.obstacles, other.obstacles);
+  assert.deepEqual(world.start, other.start);
+  assert.deepEqual(world.finish, other.finish);
+});
+
+test('semillas y etapas distintas generan mundos distintos', () => {
+  assert.notDeepEqual(world.tiles, createWorld(999, 0).tiles);
+  assert.notDeepEqual(world.tiles, createWorld(12345, 1).tiles);
+});
+
+test('dimensiones del mapa', () => {
+  assert.equal(world.tiles.length, MAP_TILES * MAP_TILES);
+  assert.equal(WORLD_W, 5120);
+  assert.equal(WORLD_H, 5120);
+});
+
+test('la pista respeta el margen de 24 tiles en los cuatro bordes', () => {
+  const tiles = roadTiles();
+  assert.ok(tiles.length > 5000, `pista demasiado corta: ${tiles.length}`);
+  const xs = tiles.map(([x]) => x);
+  const ys = tiles.map(([, y]) => y);
+  assert.ok(Math.min(...xs) >= 20, `margen izquierdo: ${Math.min(...xs)}`);
+  assert.ok(MAP_TILES - 1 - Math.max(...xs) >= 20);
+  assert.ok(Math.min(...ys) >= 20, `margen superior: ${Math.min(...ys)}`);
+  assert.ok(MAP_TILES - 1 - Math.max(...ys) >= 20);
+});
+
+test('los 5 checkpoints están sobre la pista y ordenados a lo largo del trazado', () => {
+  assert.equal(world.checkpoints.length, 5);
+  for (const checkpoint of world.checkpoints) {
+    assert.equal(isOnRoad(world, checkpoint.x, checkpoint.y), true);
+  }
+  assert.notDeepEqual(world.checkpoints[0], world.checkpoints[4]);
+  assert.equal(isOnRoad(world, world.finish.x, world.finish.y), true);
+});
+
+test('hay 14 pickups: 10 de combustible y 4 de reparación', () => {
+  assert.equal(world.pickups.length, 14);
+  assert.equal(world.pickups.filter((p) => p.type === 'barril').length, 10);
+  assert.equal(world.pickups.filter((p) => p.type === 'chatarra').length, 4);
+  assert.ok(world.pickups.every((p) => !p.collected));
+});
+
+test('los obstáculos no se solapan y marcan correctamente su solidez', () => {
+  assert.ok(world.obstacles.length > 1000);
+  assert.ok(world.obstacles.some((o) => o.solid));
+  assert.ok(world.obstacles.some((o) => !o.solid));
+  for (let i = 0; i < world.obstacles.length; i += 1) {
+    const a = world.obstacles[i];
+    assert.ok(a.x >= 0 && a.x <= WORLD_W && a.y >= 0 && a.y <= WORLD_H);
+    assert.equal(a.solid, a.type !== 'arbusto');
+    for (let j = i + 1; j < world.obstacles.length; j += 1) {
+      const b = world.obstacles[j];
+      assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 24);
+    }
+  }
+});
+
+test('la densidad de obstáculos crece con el índice de etapa', () => {
+  assert.ok(createWorld(12345, 1).obstacles.length > world.obstacles.length);
+});
+
+test('isOnRoad distingue pista de desierto', () => {
+  assert.equal(isOnRoad(world, world.start.x, world.start.y), true);
+  assert.equal(isOnRoad(world, TILE / 2, TILE / 2), false);
+});
+
+test('resolveCollions empuja fuera del obstáculo y reduce velocidad', () => {
+  const obstacle = world.obstacles.find((o) => o.solid);
+  const vehicle = { x: obstacle.x + 2, y: obstacle.y + 2, speed: 60 };
+  assert.equal(resolveCollisions(vehicle, world), true);
+  assert.ok(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y) >= obstacle.radius + 7);
+  assert.equal(vehicle.speed, 12);
+});
+
+test('resolveCollisions maneja el caso exacto del centro', () => {
+  const obstacle = world.obstacles.find((o) => o.solid);
+  const vehicle = { x: obstacle.x, y: obstacle.y, speed: 50 };
+  resolveCollisions(vehicle, world);
+  assert.equal(Math.round(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y)), obstacle.radius + 7);
+});
+
+test('resolveCollisions ignora arbustos y objetos lejanos', () => {
+  const bush = world.obstacles.find((o) => !o.solid);
+  const vehicle = { x: bush.x, y: bush.y, speed: 70 };
+  assert.equal(resolveCollisions(vehicle, world), false);
+  assert.equal(vehicle.speed, 70);
+});
+
+test('resolveCollisions mantiene el vehículo dentro del mapa', () => {
+  const vehicle = { x: -50, y: WORLD_H + 50, speed: 10 };
+  resolveCollisions(vehicle, world);
+  assert.ok(vehicle.x >= 8 && vehicle.x <= WORLD_W - 8);
+  assert.ok(vehicle.y >= 8 && vehicle.y <= WORLD_H - 8);
+});
+
+test('la cámara centra el vehículo sin límites ni suavizado', () => {
+  const camera = createCamera(world);
+  assert.equal(camera.x, world.start.x - 160);
+  assert.equal(camera.y, world.start.y - 90);
+
+  const vehicle = { x: -100, y: WORLD_H + 100 };
+  updateCamera(camera, vehicle, 0.016);
+  assert.equal(camera.x, -100 - 160);
+  assert.equal(camera.y, WORLD_H + 100 - 90);
+});

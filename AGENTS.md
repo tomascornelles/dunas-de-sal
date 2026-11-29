@@ -1,0 +1,41 @@
+# AGENTS.md — Dunas de Sal
+
+## Estado del repo
+- PWA: fases 1 a 8 del plan implementadas. Sin trabajo pendiente acordado; los eventos aleatorios entre etapas se descartaron a propósito.
+- Al probar cambios de versión de IndexedDB, cierra antes las pestañas antiguas: una conexión abierta bloquea la actualización y `open()` no responde.
+- El canvas ocupa toda la ventana: `src/viewport.js` calcula la resolución interna como `innerWidth/escala × innerHeight/escala` (1x–4x, defecto 3x, guardada en `settings`). `world.js` y `render.js` usan `viewport.width/height`, no constantes. Con menos de 300 px de ancho interno se usa un HUD compacto sin roadbook.
+- `src/world.js` genera el mapa con `mulberry32`; `src/stage.js` gestiona recursos, pickups, CP en orden y fin de etapa; `src/roadbook.js` calcula distancias y flechas.
+- El mapa es de **320 × 320 tiles**. El trazado es ida al este → bajada → vuelta al oeste, con 24 tiles de margen sin pista en los cuatro bordes y ~750 tiles de recorrido central (2–3 min por etapa). Hay 14 pickups y ~1400 intentos de obstáculos por etapa. Los tiempos base de rivales están calibrados a ~150 s.
+- La cámara **no se suaviza ni se limita al mapa**: `updateCamera` coloca siempre al vehículo en el centro de la pantalla. Fuera del mapa se ve el fondo oscuro del canvas.
+- `src/particles.js` genera una nube de polvo detrás del vehículo; emite más partículas fuera del camino (se le pasa `!isOnRoad(...)` desde `main.js`).
+- `src/main.js` es una máquina de estados (`menu`, `route`, `vehicle`, `playing`, `results`, `gameover`, `complete`, `records`). `src/ui.js` dibuja los menús en DOM sobre el canvas; `src/storage.js` encapsula IndexedDB.
+- Guardado: base de datos **versión 3**. `runs` (partida activa), `stageStates` (clave compuesta `[runId, stageIndex]`), `records` (mejor tiempo por `ruta-vehículo`), `settings`, `assets` (Blobs de PNG/audio, clave = id de ranura) y `vehicles` (catálogo de coches creados por el jugador). Se guarda al iniciar etapa, cada 1 s, al terminar y al ocultar la pestaña.
+- Assets: `src/config.js` → `ASSET_SLOTS` define cada ranura y su celda en el atlas. `src/assets.js` reconstruye los atlas desde los PNG generados y aplica encima los Blobs de `assets`. Tras subir/borrar un asset hay que llamar a `clearImageCache(id)` y `applyOverrides`.
+- Editor en `src/editor.js`: secciones en acordeón (una sola abierta), subida de PNG/audio, editor de píxeles con la paleta, botón **Añadir vehículo** (formulario de nombre y estadísticas; guarda el coche en `vehicles` y una copia del sprite del Rover en `assets`) y borrado de coches creados. Los iconos del `manifest` siguen siendo archivos del disco; solo el favicon se actualiza en caliente.
+- Catálogo en `src/catalog.js`: combina los 6 vehículos fijos con los creados por el jugador; `index` decide la fila del atlas y debe coincidir con `buildAssetSlots` en `config.js`. Tras crear/borrar un coche hay que refrescar `assets` y el catálogo a la vez.
+- Audio en `src/audio.js`: WebAudio sintetizado (motor, golpe, pickup, CP, meta, derrota) con sustitución por Blobs de las ranuras `sound-*`. Volumen y activación se guardan en `settings`. Partículas de polvo en `src/particles.js`.
+- `P`/`Esc` pausa dentro de una etapa. `F` y `G` gastan kits de combustible/reparación durante la etapa.
+- Economía (fase 8): los recursos **se arrastran** entre etapas; `startStage({...fresh:true})` reinicia solo posición/CP. Los créditos y kits viven en `run`. El taller se abre al ganar una etapa (excepto la última) y se re-renderiza tras cada compra. No hay recuperación automática al 100 %: ese comportamiento antiguo quedó eliminado.
+- Rivales en `src/rivals.js`: 9 pilotos fijos, tiempos por etapa deterministas con `mulberry32(stageSeed(seedBase, stageIndex))`. **No se dibujan en pista**; solo salen en las tablas del taller y del resultado final. `run.rivalTotals` acumula sus tiempos; el puesto del jugador da `max(10, (11 − puesto) * 12)` créditos extra. `lastResults` conserva las tablas al re-renderizar el taller tras una compra.
+- La densidad de obstáculos crece con `stageIndex`; el consumo no cambia entre etapas (decisión cerrada).
+- `DESIGN.md` es el plan. No asumas que una mecánica o pantalla existe solo porque aparece ahí: verifica el filesystem.
+
+## Comandos exactos
+- `npm run assets` — regenera todos los PNG desde `tools/pixels.js`. Sin dependencias. Ejecútalo tras cualquier cambio en `src/palette.js` o `tools/pixels.js`; los PNG se versionan, pero se generan, no se editan a mano.
+- `npm run dev` — servidor estático propio en `http://localhost:8000` (puerto vía `PORT`). Necesario porque el service worker no funciona desde `file://`.
+- No hay framework, bundler, tests ni linter. No inventes comandos de build/test.
+- Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar; botones táctiles con `data-action` en `index.html`. Vehículo por defecto: `rover`.
+- Si cambias archivos del app shell (`index.html`, `src/*.js`, assets), sube `CACHE` en `sw.js` para que el service worker sirva la versión nueva.
+
+## Antes de preguntar al usuario
+- `DESIGN.md` §2 y §12 recogen las decisiones ya confirmadas (stack, assets, vista, mecánica, selector, guardado, título, récords). Léelas primero; no vuelvas a plantearlas como preguntas abiertas.
+
+## Restricciones que no se deducen de los archivos
+- Local-first: sin backend, cuentas ni nube. Persistencia únicamente en IndexedDB (aún por implementar).
+- Sin dependencias de producción. No añadas motores ni librerías de imagen sin aprobación.
+- La UI se ha asumido en español (supuesto corregible en `DESIGN.md` §3).
+- La recuperación de combustible y desgaste al 100 % entre etapas es **provisional a propósito**, no un bug a corregir.
+- Render pixel-art: resolución interna 320×180, `imageSmoothingEnabled = false`, escalado entero.
+
+## Convención
+- Si cambias una decisión de diseño, actualiza `DESIGN.md` en el mismo cambio para que no quede obsoleto.

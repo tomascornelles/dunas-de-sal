@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#C99A5B">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./assets/icons/icon-192.png" type="image/png">
+    <title>Dunas de Sal</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #1A1410;
+        overflow: hidden;
+      }
+      #game {
+        position: fixed;
+        inset: 0;
+        image-rendering: pixelated;
+        background: #1A1410;
+      }
+      #touch {
+        position: fixed;
+        inset: auto 0 0;
+        display: none;
+        justify-content: space-between;
+        padding: 12px;
+        pointer-events: none;
+      }
+      #touch button {
+        pointer-events: auto;
+        width: 64px;
+        height: 64px;
+        border: 2px solid #F5E6C8;
+        border-radius: 8px;
+        background: rgba(26, 20, 16, 0.75);
+        color: #F5E6C8;
+        font-size: 24px;
+        touch-action: none;
+        user-select: none;
+      }
+      #touch .driving { display: flex; gap: 12px; }
+      @media (pointer: coarse) { #touch { display: flex; } }
+      #ui {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(26, 20, 16, 0.92);
+        color: #F5E6C8;
+        font-family: monospace;
+        z-index: 10;
+      }
+      #ui[hidden] { display: none; }
+      #ui .panel {
+        min-width: 300px;
+        max-height: 92vh;
+        overflow: auto;
+        padding: 20px;
+        text-align: center;
+        background: #1A1410;
+        border: 3px solid #C99A5B;
+      }
+      #ui tr.player { color: #D4A017; font-weight: bold; }
+      #ui h3 { color: #D4A017; font-size: 11px; margin: 10px 0 4px; }
+      #ui h1 { margin: 0 0 10px; color: #D4A017; font-size: 20px; letter-spacing: 2px; }
+      #ui p { font-size: 11px; line-height: 1.6; }
+      #ui button {
+        display: block;
+        width: 100%;
+        margin: 6px 0;
+        padding: 8px;
+        background: #4A3428;
+        color: #F5E6C8;
+        border: 2px solid #E8C38A;
+        font-family: monospace;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      #ui button:hover { background: #9C6B3F; }
+      #ui table { margin: 10px auto; border-collapse: collapse; font-size: 10px; }
+      #ui th, #ui td { padding: 4px 10px; border-bottom: 1px solid #7A5C45; }
+      #editor {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        overflow: auto;
+        background: rgba(26, 20, 16, 0.97);
+        color: #F5E6C8;
+        font-family: monospace;
+        padding: 16px;
+      }
+      #editor[hidden] { display: none; }
+      .ed-panel { max-width: 1100px; margin: 0 auto; }
+      .ed-panel h1 { color: #D4A017; font-size: 18px; letter-spacing: 2px; }
+      .ed-panel h2, .ed-panel h3 { color: #E8C38A; font-size: 12px; }
+      .ed-body { display: flex; gap: 16px; align-items: flex-start; }
+      .ed-slots { display: flex; flex-wrap: wrap; gap: 12px; flex: 1; }
+      .ed-group { min-width: 130px; }
+      .ed-group h3 { margin: 0 0 6px; border-bottom: 1px solid #7A5C45; }
+      .ed-detail { flex: 1; min-width: 320px; }
+      .ed-preview, .ed-screen {
+        image-rendering: pixelated;
+        max-width: 100%;
+        background: #4A3428;
+        border: 2px solid #C99A5B;
+        touch-action: none;
+      }
+      .ed-button, .ed-actions button, #editor button {
+        margin: 4px;
+        padding: 6px 8px;
+        background: #4A3428;
+        color: #F5E6C8;
+        border: 2px solid #E8C38A;
+        font-family: monospace;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .ed-group button { display: block; width: 100%; text-align: left; }
+      .ed-group-header { color: #D4A017; border-color: #D4A017; }
+      #editor label { display: block; margin: 4px 0; font-size: 11px; }
+      #editor input[type="number"], #editor input[type="text"] {
+        width: 80px;
+        background: #1A1410;
+        color: #F5E6C8;
+        border: 1px solid #C99A5B;
+        font-family: monospace;
+      }
+      .ed-group button.is-custom { border-color: #D4A017; color: #D4A017; }
+      .ed-swatch { width: 20px; height: 20px; padding: 0; }
+      .ed-swatch.selected { outline: 2px solid #FFFFFF; }
+      .ed-palette { margin: 8px 0; }
+      .ed-pixel { margin-top: 12px; border-top: 1px solid #7A5C45; padding-top: 8px; }
+      .ed-actions { display: flex; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" width="320" height="180" aria-label="Dunas de Sal"></canvas>
+    <div id="ui" hidden></div>
+    <div id="editor" hidden></div>
+    <div id="touch">
+      <div class="driving">
+        <button type="button" data-action="left" aria-label="Girar a la izquierda">◀</button>
+        <button type="button" data-action="right" aria-label="Girar a la derecha">▶</button>
+      </div>
+      <div class="driving">
+        <button type="button" data-action="brake" aria-label="Frenar">▼</button>
+        <button type="button" data-action="throttle" aria-label="Acelerar">▲</button>
+      </div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

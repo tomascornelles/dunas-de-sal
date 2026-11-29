@@ -1,0 +1,466 @@
+import { SCALES, buildAssetSlots } from './config.js';
+import { loadAssets, applyOverrides } from './assets.js';
+import { createInput } from './input.js';
+import { createVehicle, updateVehicle } from './vehicle.js';
+import { createWorld, createCamera, updateCamera, resolveCollisions, isOnRoad } from './world.js';
+import { createStage, updateStage } from './stage.js';
+import { loadVehicleCatalog } from './catalog.js';
+import { createAudio } from './audio.js';
+import { stageTimes, RIVALS } from './rivals.js';
+import { createParticles, updateParticles } from './particles.js';
+import { render } from './render.js';
+import { stageSeed } from './rng.js';
+import { resizeViewport, viewport } from './viewport.js';
+import {
+  saveRun, getActiveRun, saveStageState, getStageState,
+  saveRecord, getRecord, getRecords, getSetting, setSetting, getAllAssets,
+} from './storage.js';
+import * as ui from './ui.js';
+import { showEditor, hideEditor } from './editor.js';
+
+const COSTS = { fuel: 40, repair: 40, fuelKit: 70, repairKit: 70 };
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const savedScale = await getSetting('pixelScale');
+const initialScale = SCALES.includes(savedScale?.value) ? savedScale.value : 3;
+resizeViewport(canvas, initialScale);
+
+window.addEventListener('resize', () => resizeViewport(canvas));
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(console.error);
+  });
+}
+
+let catalog = await loadVehicleCatalog();
+const audio = createAudio();
+const soundRecords = await getAllAssets();
+await audio.loadOverrides(soundRecords);
+
+window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+window.addEventListener('keydown', () => audio.unlock(), { once: true });
+
+let assets = await loadAssets(
+  soundRecords,
+  catalog.length,
+  buildAssetSlots(catalog.filter((vehicle) => vehicle.custom)),
+);
+
+const savedAudio = await getSetting('audioEnabled');
+if (savedAudio && savedAudio.value === false) audio.setEnabled(false);
+const savedVolume = await getSetting('volume');
+if (typeof savedVolume?.value === 'number') audio.setVolume(savedVolume.value);
+
+function updateFavicon() {
+  const link = document.querySelector('link[rel="icon"]');
+  if (link) link.href = assets.icon192Url;
+}
+updateFavicon();
+
+const input = createInput();
+
+let run = null;
+let world = null;
+let stage = null;
+let vehicle = null;
+let camera = null;
+let mode = 'menu';
+let paused = false;
+let stageResolved = false;
+let saveAccumulator = 0;
+const particles = createParticles();
+let lastResults = { stageResults: [], standings: [] };
+
+function makeStageState() {
+  return {
+    runId: run.id,
+    stageIndex: run.stageIndex,
+    seed: stageSeed(run.seedBase, run.stageIndex),
+    elapsed: stage.elapsed,
+    fuel: stage.fuel,
+    wear: stage.wear,
+    checkpointIndex: stage.checkpointIndex,
+    x: vehicle.x,
+    y: vehicle.y,
+    angle: vehicle.angle,
+    speed: vehicle.speed,
+    pickups: world.pickups.map((pickup) => pickup.collected),
+    checkpoints: world.checkpoints.map((checkpoint) => checkpoint.passed),
+  };
+}
+
+async function persist() {
+  if (!run || !stage || !world || !vehicle) return;
+  try {
+    await Promise.all([saveRun(run), saveStageState(makeStageState())]);
+  } catch (error) {
+    console.error('No se pudo guardar la partida', error);
+  }
+}
+
+function startStage(saved = null) {
+  world = createWorld(run.seedBase, run.stageIndex);
+  stage = createStage(run.stageIndex + 1, run.routeLength, saved);
+  const definition = catalog.find((item) => item.id === run.vehicleId) || catalog[0];
+  vehicle = createVehicle(definition.id, definition.index, definition.stats);
+
+  if (saved) {
+    world.pickups.forEach((pickup, i) => {
+      pickup.collected = saved.fresh ? false : Boolean(saved.pickups?.[i]);
+    });
+    world.checkpoints.forEach((checkpoint, i) => {
+      checkpoint.passed = saved.fresh ? false : Boolean(saved.checkpoints?.[i]);
+    });
+    vehicle.x = saved.fresh ? world.start.x : saved.x;
+    vehicle.y = saved.fresh ? world.start.y : saved.y;
+    vehicle.angle = saved.fresh ? 0 : saved.angle;
+    vehicle.speed = saved.fresh ? 0 : saved.speed ?? 0;
+  } else {
+    vehicle.x = world.start.x;
+    vehicle.y = world.start.y;
+  }
+
+  run.stageEntry = { fuel: stage.fuel, wear: stage.wear };
+  stage.kits = run.kits;
+  stage.credits = run.credits;
+  camera = createCamera(world);
+  mode = 'playing';
+  paused = false;
+  stageResolved = false;
+  saveAccumulator = 0;
+  particles.length = 0;
+  input.clear();
+  ui.hide();
+  hideEditor();
+  persist();
+}
+
+async function showMenu() {
+  mode = 'menu';
+  paused = false;
+  run = null;
+  world = null;
+  stage = null;
+  vehicle = null;
+  camera = null;
+  ui.hide();
+  hideEditor();
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1A1410';
+  ctx.fillRect(0, 0, viewport.width, viewport.height);
+  const hasSave = Boolean(await getActiveRun());
+  ui.showMenu({
+    hasSave,
+    onNew: showRouteSelection,
+    onContinue: continueRun,
+    onRecords: showRecordsScreen,
+    onEditor: showEditorScreen,
+    onOptions: showOptionsScreen,
+  });
+}
+
+function showRouteSelection() {
+  mode = 'route';
+  ui.showRouteSelector(showVehicleSelection, showMenu);
+}
+
+function showVehicleSelection(routeLength) {
+  mode = 'vehicle';
+  ui.showVehicleSelector(catalog, (vehicle) => startNewRun(routeLength, vehicle), showRouteSelection);
+}
+
+async function startNewRun(routeLength, vehicle) {
+  run = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    routeLength,
+    vehicleId: vehicle.id,
+    stageIndex: 0,
+    seedBase: Math.floor(Math.random() * 0x7FFFFFFF),
+    status: 'active',
+    startedAt: Date.now(),
+    totalTimeMs: 0,
+    credits: 0,
+    kits: { fuel: 0, repair: 0 },
+    rivalTotals: Object.fromEntries(RIVALS.map((rival) => [rival.id, 0])),
+  };
+  await saveRun(run);
+  startStage();
+}
+
+async function continueRun() {
+  const found = await getActiveRun();
+  if (!found) {
+    showMenu();
+    return;
+  }
+  run = found;
+  run.credits ??= 0;
+  run.kits ??= { fuel: 0, repair: 0 };
+  run.rivalTotals ??= Object.fromEntries(RIVALS.map((rival) => [rival.id, 0]));
+  const saved = await getStageState(run.id, run.stageIndex);
+  startStage(saved);
+}
+
+async function showRecordsScreen() {
+  mode = 'records';
+  const names = Object.fromEntries(catalog.map((vehicle) => [vehicle.id, vehicle.name]));
+  ui.showRecords(await getRecords(), names, showMenu);
+}
+
+function showEditorScreen() {
+  mode = 'editor';
+  ui.hide();
+  input.clear();
+  showEditor({
+    assets,
+    audio,
+    catalog,
+    onBack: showMenu,
+    onChanged: () => updateFavicon(),
+    onCatalogChanged: (next) => { catalog = next; },
+  });
+}
+
+function showOptionsScreen() {
+  mode = 'options';
+  ui.showOptions({
+    scale: viewport.scale,
+    audioEnabled: audio.isEnabled(),
+    volume: audio.getVolume(),
+    onScale: async (value) => {
+      resizeViewport(canvas, value);
+      await setSetting('pixelScale', value);
+      showOptionsScreen();
+    },
+    onToggleAudio: async () => {
+      const enabled = !audio.isEnabled();
+      audio.setEnabled(enabled);
+      await setSetting('audioEnabled', enabled);
+      showOptionsScreen();
+    },
+    onVolume: async (delta) => {
+      const value = Math.max(0, Math.min(1, Math.round((audio.getVolume() + delta) * 10) / 10));
+      audio.setVolume(value);
+      await setSetting('volume', value);
+      showOptionsScreen();
+    },
+    onBack: showMenu,
+  });
+}
+
+function buildStandings(playerTimeMs) {
+  return [
+    ...RIVALS.map((rival) => ({
+      name: rival.name,
+      timeMs: run.rivalTotals[rival.id] ?? 0,
+      isPlayer: false,
+    })),
+    { name: 'TÚ', timeMs: playerTimeMs, isPlayer: true },
+  ].sort((a, b) => a.timeMs - b.timeMs);
+}
+
+function showWorkshopScreen(earned = 0, bonus = 0, stageResults, standings) {
+  if (stageResults) lastResults.stageResults = stageResults;
+  if (standings) lastResults.standings = standings;
+  mode = 'workshop';
+  ui.showWorkshop({
+    stageNumber: stage.stageNumber,
+    elapsed: stage.elapsed,
+    checkpointIndex: stage.checkpointIndex,
+    fuel: stage.fuel,
+    wear: stage.wear,
+    credits: run.credits,
+    kits: run.kits,
+    costs: COSTS,
+    earned,
+    bonus,
+    stageResults: lastResults.stageResults,
+    standings: lastResults.standings,
+    onBuyFuel: () => buy('fuel'),
+    onBuyRepair: () => buy('repair'),
+    onBuyFuelKit: () => buy('fuelKit'),
+    onBuyRepairKit: () => buy('repairKit'),
+    onNext: advanceStage,
+    onMenu: showMenu,
+  });
+}
+
+async function buy(kind) {
+  const cost = COSTS[kind];
+  if (run.credits < cost) return;
+  run.credits -= cost;
+  if (kind === 'fuel') stage.fuel = Math.min(100, stage.fuel + 25);
+  else if (kind === 'repair') stage.wear = Math.max(0, stage.wear - 25);
+  else if (kind === 'fuelKit') run.kits.fuel += 1;
+  else if (kind === 'repairKit') run.kits.repair += 1;
+
+  audio.play('pickup');
+  await saveRun(run);
+  await persist();
+  showWorkshopScreen();
+}
+
+async function onStageEnd() {
+  stageResolved = true;
+
+  if (stage.status === 'won') {
+    const playerTimeMs = Math.round(stage.elapsed * 1000);
+    run.totalTimeMs += playerTimeMs;
+
+    const rivalsStage = stageTimes(run.seedBase, run.stageIndex);
+    for (const rival of rivalsStage) {
+      run.rivalTotals[rival.id] = (run.rivalTotals[rival.id] ?? 0) + rival.timeMs;
+    }
+    const stageResults = [
+      ...rivalsStage,
+      { name: 'TÚ', timeMs: playerTimeMs, isPlayer: true },
+    ].sort((a, b) => a.timeMs - b.timeMs);
+    const position = stageResults.findIndex((row) => row.isPlayer) + 1;
+    const bonus = Math.max(10, (11 - position) * 12);
+    run.credits += bonus;
+
+    if (run.stageIndex + 1 >= run.routeLength) {
+      run.status = 'complete';
+      await saveRun(run);
+      const id = `${run.routeLength}-${run.vehicleId}`;
+      const previous = await getRecord(id);
+      const isRecord = !previous || run.totalTimeMs < previous.bestTimeMs;
+      if (isRecord) {
+        await saveRecord({
+          id,
+          routeLength: run.routeLength,
+          vehicleId: run.vehicleId,
+          bestTimeMs: run.totalTimeMs,
+          date: Date.now(),
+        });
+      }
+      mode = 'complete';
+      ui.showRunComplete({
+        routeLength: run.routeLength,
+        vehicleName: catalog.find((item) => item.id === run.vehicleId)?.name || run.vehicleId,
+        totalTimeMs: run.totalTimeMs,
+        isRecord,
+        standings: buildStandings(run.totalTimeMs),
+        onMenu: showMenu,
+      });
+    } else {
+      const earned = 30 + stage.checkpointIndex * 10
+        + Math.max(0, Math.round(180 - stage.elapsed));
+      run.credits += earned;
+      await saveRun(run);
+      showWorkshopScreen(earned, bonus, stageResults, buildStandings(run.totalTimeMs));
+    }
+  } else {
+    run.status = 'failed';
+    await saveRun(run);
+    mode = 'gameover';
+    ui.showGameOver({
+      stageNumber: stage.stageNumber,
+      reason: stage.reason,
+      elapsed: stage.elapsed,
+      onRetry: retryStage,
+      onMenu: showMenu,
+    });
+  }
+
+  await persist();
+}
+
+async function advanceStage() {
+  run.stageIndex += 1;
+  run.status = 'active';
+  await saveRun(run);
+  startStage({ fuel: stage.fuel, wear: stage.wear, elapsed: 0, checkpointIndex: 0, fresh: true });
+}
+
+async function retryStage() {
+  run.status = 'active';
+  await saveRun(run);
+  const entry = run.stageEntry || { fuel: 100, wear: 0 };
+  startStage({ ...entry, elapsed: 0, checkpointIndex: 0, fresh: true });
+}
+
+function togglePause() {
+  if (mode !== 'playing') return;
+  if (paused) {
+    paused = false;
+    input.clear();
+    ui.hide();
+  } else {
+    paused = true;
+    input.clear();
+    ui.showPause({ onResume: togglePause, onMenu: showMenu });
+  }
+}
+
+window.addEventListener('keydown', (event) => {
+  if (event.repeat) return;
+  if (event.code === 'KeyP' || event.code === 'Escape') {
+    event.preventDefault();
+    togglePause();
+    return;
+  }
+  if (mode !== 'playing' || paused || !stage || stage.status !== 'running') return;
+
+  if (event.code === 'KeyF' && run.kits.fuel > 0 && stage.fuel < 100) {
+    run.kits.fuel -= 1;
+    stage.fuel = Math.min(100, stage.fuel + 30);
+    audio.play('pickup');
+    persist();
+  } else if (event.code === 'KeyG' && run.kits.repair > 0 && stage.wear > 0) {
+    run.kits.repair -= 1;
+    stage.wear = Math.max(0, stage.wear - 30);
+    audio.play('pickup');
+    persist();
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode === 'playing') persist();
+});
+
+let previous = performance.now();
+function frame(now) {
+  const dt = Math.min((now - previous) / 1000, 0.05);
+  previous = now;
+
+  if (mode === 'playing' && !paused && stage?.status === 'running') {
+    updateVehicle(vehicle, input, dt);
+    const collided = resolveCollisions(vehicle, world);
+    if (collided) audio.play('hit');
+
+    const pickupsBefore = world.pickups.map((pickup) => pickup.collected);
+    const checkpointsBefore = stage.checkpointIndex;
+    updateStage(stage, world, vehicle, collided, dt);
+    if (world.pickups.some((pickup, i) => pickup.collected && !pickupsBefore[i])) audio.play('pickup');
+    if (stage.checkpointIndex > checkpointsBefore) audio.play('checkpoint');
+    if (stage.status === 'won') audio.play('finish');
+    if (stage.status === 'lost') audio.play('fail');
+
+    audio.setEngine(vehicle.speed);
+    updateParticles(particles, vehicle, dt, !isOnRoad(world, vehicle.x, vehicle.y));
+    updateCamera(camera, vehicle, dt);
+
+    saveAccumulator += dt;
+    if (saveAccumulator >= 1) {
+      saveAccumulator = 0;
+      persist();
+    }
+    if (stage.status !== 'running' && !stageResolved) onStageEnd();
+  } else {
+    audio.setEngine(0);
+  }
+
+  if (run && stage) {
+    stage.kits = run.kits;
+    stage.credits = run.credits;
+  }
+  if (world && stage && vehicle && camera) render(ctx, assets, vehicle, camera, world, stage, particles);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+showMenu();

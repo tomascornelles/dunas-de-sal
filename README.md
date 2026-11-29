@@ -58,7 +58,7 @@ npm run assets    # regenera todos los PNG desde tools/pixels.js
 | `F` | Usar kit de combustible |
 | `G` | Usar kit de reparación |
 
-En móvil no hay botones: **tocar la pantalla acelera**, **deslizar el dedo hacia un lado gira** y **tocar con dos dedos frena**. El HUD es un overlay HTML, independiente de la resolución interna del canvas, para que los textos se lean con nitidez.
+En móvil no hay botones: **tocar la pantalla acelera**, **deslizar el dedo hacia la derecha gira a la izquierda (y al revés)** y **tocar con dos dedos frena**. El giro es analógico y progresivo: cuanto más se desliza, más se gira, y la dirección se suaviza en la física del vehículo. El HUD es un overlay HTML, independiente de la resolución interna del canvas, para que los textos se lean con nitidez.
 
 ---
 

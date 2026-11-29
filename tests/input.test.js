@@ -57,16 +57,31 @@ test('tocar con un dedo acelera', () => {
   assert.equal(input.isDown('throttle'), false);
 });
 
-test('deslizar hacia un lado gira', () => {
+test('el gesto de giro está invertido y es analógico', () => {
   pointer('pointerdown', 2);
   pointer('pointermove', 2, 140, 100);
-  assert.equal(input.isDown('right'), true);
-  assert.equal(input.isDown('left'), false);
-  pointer('pointermove', 2, 60, 100);
   assert.equal(input.isDown('left'), true);
   assert.equal(input.isDown('right'), false);
-  pointer('pointerup', 2);
+  assert.ok(input.axis('steer') < 0);
+
+  pointer('pointermove', 2, 60, 100);
+  assert.equal(input.isDown('right'), true);
   assert.equal(input.isDown('left'), false);
+  assert.ok(input.axis('steer') > 0);
+
+  pointer('pointermove', 2, 100, 100);
+  assert.equal(input.axis('steer'), 0);
+  pointer('pointerup', 2);
+});
+
+test('el eje combina teclado y gesto sin salir de [-1,1]', () => {
+  emit('keydown', keyEvent('ArrowRight'));
+  assert.equal(input.axis('steer'), 1);
+  pointer('pointerdown', 6);
+  pointer('pointermove', 6, 170, 100);
+  assert.ok(input.axis('steer') <= 1);
+  pointer('pointerup', 6);
+  emit('keyup', keyEvent('ArrowRight'));
 });
 
 test('dos dedos frenan y dejan de acelerar', () => {

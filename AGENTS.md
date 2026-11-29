@@ -27,7 +27,7 @@
 - `npm run dev` — servidor estático propio en `http://localhost:8000` (puerto vía `PORT`). Necesario porque el service worker no funciona desde `file://`.
 - `npm test` — suite con `node:test`, sin dependencias. Cubre config, rng, formato, mundo/colisiones/cámara, etapa/recursos, roadbook, rivales, partículas, vehículo, catálogo, storage (con `tests/helpers/mock-idb.js`), viewport, input y assets.
 - No hay framework, bundler ni linter. Los módulos de DOM/WebAudio (`ui`, `editor`, `audio`, `main`, `render`) no tienen tests unitarios: se verifican en el navegador con `npm run dev`.
-- Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar, P/Esc pausa, F/G kits. En móvil no hay botones: `src/input.js` usa punteros sobre el canvas (un dedo acelera, deslizar gira, dos dedos frenan). Vehículo por defecto: `rover`.
+- Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar, P/Esc pausa, F/G kits. En móvil no hay botones: `src/input.js` usa punteros sobre el canvas (un dedo acelera, deslizar **invertido** gira con intensidad analógica, dos dedos frenan). `vehicle.steer` aplica una rampa de suavizado y `VEHICLE_STATS.turn` está reducido. Vehículo por defecto: `rover`.
 - El tile de camino es arena compactada clara con guijarros (`tools/pixels.js`); tras cambiarlo hay que ejecutar `npm run assets`.
 - Si cambias archivos del app shell (`index.html`, `src/*.js`, assets), sube `CACHE` en `sw.js` para que el service worker sirva la versión nueva.
 

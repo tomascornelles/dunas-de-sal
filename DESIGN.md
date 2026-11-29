@@ -176,7 +176,8 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 
 ### Controles
 - Teclado: ↑/W acelerar, ↓/S frenar y marcha atrás, ←→/A D girar, P/Esc pausa.
-- Táctil: tocar y mantener acelera; deslizar horizontalmente más de 24 px gira al lado correspondiente; tocar con dos dedos frena y deja de acelerar.
+- Táctil: tocar y mantener acelera; deslizar horizontalmente gira en sentido **invertido** (derecha → giro a la izquierda) con intensidad analógica; tocar con dos dedos frena y deja de acelerar.
+- El giro se suaviza con una rampa en `vehicle.steer` y tasas de giro reducidas, para evitar cambios bruscos de rumbo.
 - Las flechas del roadbook se calculan relativas al rumbo del coche, porque en pantalla es la pista la que gira.
 
 ### Física

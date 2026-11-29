@@ -59,6 +59,17 @@ test('la dirección se mapea a 8 frame y el sentido cambia en reversa', () => {
   assert.ok(vehicle.angle < Math.PI);
 });
 
+test('el giro se suaviza en lugar de aplicarse de golpe', () => {
+  const vehicle = createVehicle('rover', 3, VEHICLE_STATS.rover);
+  vehicle.speed = 50;
+  const steering = input('right');
+  updateVehicle(vehicle, steering, 0.016);
+  const firstStep = vehicle.angle;
+  for (let i = 0; i < 30; i += 1) updateVehicle(vehicle, steering, 0.016);
+  assert.ok(vehicle.angle > firstStep * 3);
+  assert.ok(vehicle.steer > 0.8 && vehicle.steer <= 1);
+});
+
 test('el frame de animación alterna solo en movimiento', () => {
   const vehicle = createVehicle('rover', 3, VEHICLE_STATS.rover);
   vehicle.speed = 70;

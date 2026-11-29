@@ -4,6 +4,7 @@ const WORLD_W = MAP_TILES * TILE;
 const WORLD_H = MAP_TILES * TILE;
 const TWO_PI = Math.PI * 2;
 const EIGHTH = Math.PI / 4;
+const STEER_RESPONSE = 3.5;
 
 export function createVehicle(id = 'rover', index = 0, stats = VEHICLE_STATS.rover) {
   return {
@@ -14,6 +15,7 @@ export function createVehicle(id = 'rover', index = 0, stats = VEHICLE_STATS.rov
     y: WORLD_H / 2,
     angle: 0,
     speed: 0,
+    steer: 0,
     dir: 0,
     frame: 0,
     animTime: 0,
@@ -30,10 +32,14 @@ export function updateVehicle(vehicle, input, dt) {
   }
   vehicle.speed = Math.max(-stats.reverse, Math.min(stats.maxSpeed, vehicle.speed));
 
-  const steer = (input.isDown('right') ? 1 : 0) - (input.isDown('left') ? 1 : 0);
-  if (steer && Math.abs(vehicle.speed) > 1) {
+  const targetSteer = input.axis?.('steer')
+    ?? ((input.isDown('right') ? 1 : 0) - (input.isDown('left') ? 1 : 0));
+  vehicle.steer += (targetSteer - vehicle.steer) * Math.min(1, dt * STEER_RESPONSE);
+  vehicle.steer = Math.max(-1, Math.min(1, vehicle.steer));
+
+  if (Math.abs(vehicle.steer) > 0.01 && Math.abs(vehicle.speed) > 1) {
     const factor = Math.min(1, Math.abs(vehicle.speed) / 25) * (vehicle.speed < 0 ? -1 : 1);
-    vehicle.angle += steer * stats.turn * factor * dt;
+    vehicle.angle += vehicle.steer * stats.turn * factor * dt;
   }
   vehicle.angle = ((vehicle.angle % TWO_PI) + TWO_PI) % TWO_PI;
 

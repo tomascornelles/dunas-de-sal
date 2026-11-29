@@ -88,9 +88,10 @@
       .bar-fill { height: 100%; width: 100%; }
       .bar-fill.fuel { background: #D4A017; }
       .bar-fill.wear { background: #C0392B; }
-      .rb-row { display: flex; justify-content: space-between; gap: 10px; line-height: 1.45; }
-      .rb-row.done { color: #9C6B3F; }
-      .rb-row.active { color: #D4A017; font-weight: bold; }
+      .rb-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .rb-next-label { color: #D4A017; font-weight: bold; }
+      .rb-next-distance { font-size: 14px; }
+      .rb-next-arrow { font-size: 34px; line-height: 1; color: #F5E6C8; }
       .hud-hint {
         position: absolute;
         left: 8px;
@@ -104,7 +105,8 @@
         .hud-left { min-width: 168px; padding: 6px 8px; }
         .hud-right { min-width: 152px; padding: 6px 8px; }
         .hud-label { font-size: 10px; }
-        .rb-row { gap: 6px; }
+        .rb-next-arrow { font-size: 28px; }
+        .rb-next-distance { font-size: 12px; }
         .hud-hint { font-size: 10px; }
       }
       @media (max-height: 480px) {

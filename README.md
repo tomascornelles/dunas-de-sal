@@ -11,7 +11,7 @@ Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin
 - **Seis vehículos** con estadísticas propias (moto, quad, buggy, rover, competición y camión) y creación de vehículos personalizados desde el editor.
 - **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo apunta siempre hacia arriba y se ancla a 1/3 del borde inferior; es la pista la que gira de forma continua.
 - **Recursos**: combustible, desgaste, 14 pickups por etapa, 5 checkpoints que hay que pasar en orden y meta bloqueada hasta completarlos.
-- **Roadbook** estilo Dakar con distancias, flechas y estado de cada checkpoint.
+- **Roadbook** estilo Dakar: muestra solo el siguiente checkpoint (o la meta), con flecha grande, distancia y contador `CP n/5`.
 - **Taller entre etapas**: no hay recuperación gratuita; se ganan créditos por etapa y se gastan en repostar, reparar o comprar kits consumibles.
 - **Clasificaciones**: 9 rivales fantasma con tiempos deterministas por semilla, visibles en el taller y en el resultado final, nunca en pista.
 - **Editor de assets** dentro de la app: subida de PNG y audio, editor de píxeles con la paleta del juego, secciones colapsables, sustitución y restauración de originales.

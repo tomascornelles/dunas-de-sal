@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getRoadbook } from '../src/roadbook.js';
+import { getRoadbook, getNextTarget } from '../src/roadbook.js';
 
 function fakeWorld(targets) {
   return {
@@ -44,6 +44,14 @@ test('las flechas son relativas al rumbo del coche', () => {
   assert.equal(getRoadbook(world, { checkpointIndex: 0 }, vehicle, 0)[0].arrow, '↑');
   assert.equal(getRoadbook(world, { checkpointIndex: 0 }, vehicle, Math.PI / 2)[0].arrow, '←');
   assert.equal(getRoadbook(world, { checkpointIndex: 0 }, vehicle, Math.PI)[0].arrow, '↓');
+});
+
+test('getNextTarget devuelve solo el objetivo actual y luego la meta', () => {
+  const world = fakeWorld(Array.from({ length: 6 }, () => [100, 100]));
+  const vehicle = { x: 0, y: 0 };
+  assert.equal(getNextTarget(world, { checkpointIndex: 0 }, vehicle).label, '1');
+  assert.equal(getNextTarget(world, { checkpointIndex: 3 }, vehicle).label, '4');
+  assert.equal(getNextTarget(world, { checkpointIndex: 5 }, vehicle).label, 'META');
 });
 
 test('los estados reflejan checkpoints pasados, activo, bloqueado y pendiente', () => {

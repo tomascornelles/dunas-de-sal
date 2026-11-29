@@ -30,3 +30,8 @@ export function getRoadbook(world, stage, vehicle, heading = 0) {
     return { label: target.label, distance, arrow: arrowTowards(dx, dy, heading), state };
   });
 }
+
+export function getNextTarget(world, stage, vehicle, heading = 0) {
+  const rows = getRoadbook(world, stage, vehicle, heading);
+  return rows[Math.min(stage.checkpointIndex, rows.length - 1)];
+}

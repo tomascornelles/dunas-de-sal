@@ -48,7 +48,7 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 - Sin audio en la primera versión jugable (se añade en el pulido).
 - Seis vehículos con siluetas distintas y estadísticas propias, disponibles desde el inicio.
 - **5 checkpoints por etapa**, que hay que pasar en orden; la meta no se valida hasta completarlos.
-- Indicador de progreso: **roadbook de instrucciones estilo Dakar** (distancia + flechas), no minimapa.
+- Indicador de progreso: **roadbook estilo Dakar** que muestra solo el siguiente objetivo con flecha grande, distancia y contador `CP n/5`; al pasar los cinco muestra la meta. No hay minimapa.
 - El vehículo apunta **siempre hacia arriba** y se ancla a 1/3 del borde inferior; la pista rota alrededor de él con ángulo continuo e interpolación suave, sin saltos de 45°. Solo se usan los dos frames de la vista superior de cada vehículo.
 - Al correr, el vehículo deja una nube de polvo que se intensifica fuera del camino.
 - El HUD se dibuja en HTML/CSS sobre el canvas para que los textos sean nítidos en móvil.

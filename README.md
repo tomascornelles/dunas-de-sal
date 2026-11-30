@@ -10,7 +10,8 @@ Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin
 - **Rutas de 1, 5, 10, 15 o 20 etapas**, con mapa de 320 × 320 tiles por etapa y trazado serpenteante de ida y vuelta (pista de 3 tiles de ancho) con 24 tiles de margen sin pista en los bordes. Los tiles de pista llevan **bordes que se unen** con los tiles vecinos y hay **arcos de salida y meta**.
 - **Coches desde `assets/vehicles/`**: cada imagen PNG (36 × 36) aparece en el garaje con el nombre del archivo sin extensión. `npm run assets` regenera el manifiesto. No hay editor de assets.
 - Velocidad máxima **189 km/h = 189 px/s** en pista (1 px/s = 1 km/h); fuera de pista el rozamiento reduce la velocidad. El coche se mantiene centrado y gira sobre sí mismo mientras el mapa queda fijo; su sombra oscura, con la misma forma, gira también con él.
-- **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo apunta siempre hacia arriba y se ancla a 1/3 del borde inferior; es la pista la que gira de forma continua.
+- **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo se ancla a 1/3 del borde inferior y gira sobre sí mismo; el mapa queda fijo.
+- **Checkpoints**: tres sobre la pista y dos en dunas fuera de ella; se validan al pasar por una de las 8 tiles colindantes.
 - **Recursos**: combustible, desgaste, 14 pickups por etapa, 5 checkpoints que hay que pasar en orden y meta bloqueada hasta completarlos.
 - **Roadbook** estilo Dakar: muestra solo el siguiente checkpoint (o la meta), con flecha grande, distancia y contador `CP n/5`.
 - **Taller entre etapas**: no hay recuperación gratuita; se ganan créditos por etapa y se gastan en repostar, reparar o comprar kits consumibles.
@@ -25,7 +26,7 @@ Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin
 - **Node.js 20 o superior** para los scripts de assets, servidor y tests.
 - Navegador moderno con `Canvas 2D`, `IndexedDB` y `WebAudio`.
 
-El juego en sí no tiene dependencias de producción: es HTML, CSS y módulos JavaScript estándar. La tipografía **Pixelify Sans** (SIL Open Font License) se incluye localmente en `assets/fonts/`, por lo que funciona offline y no depende de Google Fonts en tiempo de ejecución.
+El juego en sí no tiene dependencias de producción: es HTML, CSS y módulos JavaScript estándar. La tipografía **VT323** (SIL Open Font License, tamaño base 20 px e incrementos de 10 px) se incluye localmente en `assets/fonts/`, por lo que funciona offline y no depende de Google Fonts en tiempo de ejecución.
 
 ---
 

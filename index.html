@@ -9,19 +9,19 @@
     <title>Dunas de Sal</title>
     <style>
       @font-face {
-        font-family: 'Pixelify Sans';
+        font-family: 'VT323';
         font-style: normal;
-        font-weight: 100 900;
+        font-weight: 400;
         font-display: swap;
-        src: url('./assets/fonts/pixelify-sans-latin.woff2') format('woff2');
+        src: url('./assets/fonts/vt323-latin.woff2') format('woff2');
         unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
       }
       @font-face {
-        font-family: 'Pixelify Sans';
+        font-family: 'VT323';
         font-style: normal;
-        font-weight: 100 900;
+        font-weight: 400;
         font-display: swap;
-        src: url('./assets/fonts/pixelify-sans-latin-ext.woff2') format('woff2');
+        src: url('./assets/fonts/vt323-latin-ext.woff2') format('woff2');
         unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
       }
       html, body {
@@ -45,7 +45,7 @@
         justify-content: center;
         background: rgba(26, 20, 16, 0.92);
         color: #F5E6C8;
-        font-family: 'Pixelify Sans', monospace;
+        font-family: 'VT323', monospace;
         z-index: 10;
       }
       #ui[hidden], #hud[hidden] { display: none; }
@@ -59,9 +59,9 @@
         background: #1A1410;
         border: 3px solid #C99A5B;
       }
-      #ui h1 { margin: 0 0 10px; color: #D4A017; font-size: 22px; letter-spacing: 2px; }
-      #ui h3 { color: #D4A017; font-size: 11px; margin: 10px 0 4px; }
-      #ui p { font-size: 11px; line-height: 1.6; }
+      #ui h1 { margin: 0 0 10px; color: #D4A017; font-size: 30px; letter-spacing: 2px; }
+      #ui h3 { color: #D4A017; font-size: 20px; margin: 10px 0 4px; }
+      #ui p { font-size: 20px; line-height: 1.6; }
       #ui button {
         display: block;
         width: 100%;
@@ -70,8 +70,8 @@
         background: #4A3428;
         color: #F5E6C8;
         border: 2px solid #E8C38A;
-        font-family: 'Pixelify Sans', monospace;
-        font-size: 11px;
+        font-family: 'VT323', monospace;
+        font-size: 20px;
         cursor: pointer;
       }
       #ui button:hover { background: #9C6B3F; }
@@ -150,7 +150,7 @@
         border: 2px solid #1A1410;
       }
       .pixel-slider:disabled { opacity: 0.35; cursor: default; }
-      #ui table { margin: 10px auto; border-collapse: collapse; font-size: 11px; }
+      #ui table { margin: 10px auto; border-collapse: collapse; font-size: 20px; }
       #ui th, #ui td { padding: 4px 8px; border-bottom: 1px solid #7A5C45; }
       #ui tr.player { color: #D4A017; font-weight: bold; }
 
@@ -171,12 +171,12 @@
         border: 2px solid #F5E6C8;
         background: rgba(26, 20, 16, 0.78);
         color: #F5E6C8;
-        font-family: 'Pixelify Sans', monospace;
-        font-size: 22px;
+        font-family: 'VT323', monospace;
+        font-size: 30px;
         touch-action: none;
         user-select: none;
       }
-      #touch .touch-brake { width: 154px; font-size: 11px; }
+      #touch .touch-brake { width: 154px; font-size: 20px; }
       @media (pointer: coarse) { #touch { display: flex; } }
 
       #hud {
@@ -185,8 +185,8 @@
         z-index: 5;
         pointer-events: none;
         color: #F5E6C8;
-        font-family: 'Pixelify Sans', monospace;
-        font-size: 11px;
+        font-family: 'VT323', monospace;
+        font-size: 20px;
       }
       .hud-panel {
         position: absolute;
@@ -196,9 +196,9 @@
       }
       .hud-left { top: 8px; left: 8px; min-width: 210px; }
       .hud-right { top: 8px; right: 8px; min-width: 240px; }
-      #hud-roadbook { font-size: 22px; }
+      #hud-roadbook { font-size: 30px; }
       .hud-row { display: flex; justify-content: space-between; gap: 12px; line-height: 1.5; }
-      .hud-label { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; }
+      .hud-label { display: flex; justify-content: space-between; margin-top: 4px; font-size: 20px; }
       .hud-title { color: #D4A017; margin-bottom: 4px; }
       .bar { height: 8px; background: #4A3428; border: 1px solid #7A5C45; margin-top: 2px; }
       .bar-fill { height: 100%; width: 100%; }
@@ -206,8 +206,8 @@
       .bar-fill.wear { background: #C0392B; }
       .rb-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       .rb-next-label { color: #D4A017; font-weight: bold; }
-      .rb-next-distance { font-size: 22px; }
-      .rb-next-arrow { font-size: 33px; line-height: 1; color: #F5E6C8; }
+      .rb-next-distance { font-size: 30px; }
+      .rb-next-arrow { font-size: 40px; line-height: 1; color: #F5E6C8; }
       #pause-button {
         position: absolute;
         top: 8px;
@@ -219,8 +219,8 @@
         border: 2px solid #C99A5B;
         background: rgba(26, 20, 16, 0.82);
         color: #F5E6C8;
-        font-family: 'Pixelify Sans', monospace;
-        font-size: 22px;
+        font-family: 'VT323', monospace;
+        font-size: 30px;
         cursor: pointer;
       }
       .hud-lcd-panel {
@@ -238,13 +238,13 @@
       .lcd-main { display: flex; align-items: flex-end; gap: 6px; }
       .lcd-gauges { display: flex; gap: 10px; }
       .lcd-gauge { display: flex; align-items: center; gap: 4px; }
-      .lcd-label { font-size: 11px; color: #D4A017; }
+      .lcd-label { font-size: 20px; color: #D4A017; }
       .lcd-bar { display: flex; gap: 2px; }
       .lcd-bar .bar-seg { width: 6px; height: 11px; background: #3A2A10; }
       .lcd-bar .bar-seg.on { background: #E8B84B; box-shadow: 0 0 3px #D4A017; }
       .lcd-bar.wear .bar-seg.on { background: #C0392B; box-shadow: 0 0 3px #C0392B; }
       .lcd-time-row { display: flex; align-items: center; gap: 6px; }
-      .lcd-colon { color: #E8B84B; font-size: 22px; line-height: 22px; }
+      .lcd-colon { color: #E8B84B; font-size: 30px; line-height: 30px; }
       .lcd-digits { display: flex; gap: 4px; align-items: center; }
       .lcd-digit { position: relative; width: 22px; height: 44px; }
       .lcd-digit .seg { position: absolute; background: #3A2A10; }
@@ -270,25 +270,25 @@
       .lcd-digits.small .seg.e, .lcd-digits.small .seg.f { left: 0; width: 2px; height: 9px; }
       .lcd-digits.small .seg.f { top: 1px; }
       .lcd-digits.small .seg.e { bottom: 1px; }
-      .lcd-unit { font-size: 11px; color: #D4A017; margin-bottom: 4px; }
-      .lcd-meta { font-size: 11px; color: #E8C38A; text-align: center; }
+      .lcd-unit { font-size: 20px; color: #D4A017; margin-bottom: 4px; }
+      .lcd-meta { font-size: 20px; color: #E8C38A; text-align: center; }
       .hud-hint {
         position: absolute;
         left: 8px;
         bottom: 8px;
         color: #E8C38A;
-        font-size: 11px;
+        font-size: 20px;
         text-shadow: 1px 1px #1A1410;
       }
       @media (max-width: 620px) {
-        #hud { font-size: 11px; }
+        #hud { font-size: 20px; }
         .hud-left { min-width: 168px; padding: 6px 8px; }
         .hud-right { min-width: 200px; padding: 6px 8px; }
-        .hud-label { font-size: 11px; }
-        .rb-next-arrow { font-size: 22px; }
-        .rb-next-distance { font-size: 22px; }
-        .hud-hint { font-size: 11px; }
-        #pause-button { width: 38px; height: 38px; font-size: 11px; }
+        .hud-label { font-size: 20px; }
+        .rb-next-arrow { font-size: 30px; }
+        .rb-next-distance { font-size: 30px; }
+        .hud-hint { font-size: 20px; }
+        #pause-button { width: 38px; height: 38px; font-size: 20px; }
       }
       @media (max-height: 480px) {
         .hud-right { min-width: 140px; }
@@ -302,7 +302,7 @@
         gap: 12px;
         padding: 6px 0;
         border-bottom: 1px solid #7A5C45;
-        font-size: 11px;
+        font-size: 20px;
       }
       .garage-row input.garage-name {
         flex: 1;
@@ -310,8 +310,8 @@
         background: #1A1410;
         color: #F5E6C8;
         border: 1px solid #7A5C45;
-        font-family: 'Pixelify Sans', monospace;
-        font-size: 11px;
+        font-family: 'VT323', monospace;
+        font-size: 20px;
         padding: 4px 6px;
       }
     </style>

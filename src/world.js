@@ -95,7 +95,48 @@ export function createWorld(baseSeed, stageIndex = 0) {
     { type: 'archFinish', x: finishPx.x, y: finishPx.y },
   ];
 
-  // 3b.obstáculos en el desierto: más densos cuanto más avanza la ruta
+  // 3b.checkpoints: tres sobre la pista y dos en dunas fuera de ella.
+  const checkpoints = [];
+  const offRoadCheckpoints = new Set([1, 3]);
+  for (let i = 1; i <= 5; i += 1) {
+    const pathIndex = Math.floor((path.length * i) / 6);
+    const point = path[pathIndex];
+    let tx = point.x;
+    let ty = point.y;
+    let offRoad = false;
+
+    if (offRoadCheckpoints.has(i)) {
+      const previous = path[Math.max(0, pathIndex - 1)];
+      const nextPoint = path[Math.min(path.length - 1, pathIndex + 1)];
+      const dx = nextPoint.x - previous.x;
+      const dy = nextPoint.y - previous.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const sign = rnd() < 0.5 ? 1 : -1;
+      const distance = 6 + Math.floor(rnd() * 3);
+      tx = clamp(Math.round(point.x + (-dy / length) * sign * distance), margin + 3, MAP_TILES - margin - 4);
+      ty = clamp(Math.round(point.y + (dx / length) * sign * distance), margin + 3, MAP_TILES - margin - 4);
+      offRoad = true;
+
+      for (let oy = -2; oy <= 2; oy += 1) {
+        for (let ox = -2; ox <= 2; ox += 1) {
+          const cx = tx + ox;
+          const cy = ty + oy;
+          if (cx >= 0 && cy >= 0 && cx < MAP_TILES && cy < MAP_TILES) {
+            tiles[cy * MAP_TILES + cx] = 3;
+          }
+        }
+      }
+    }
+
+    checkpoints.push({
+      x: tx * TILE + TILE / 2,
+      y: ty * TILE + TILE / 2,
+      passed: false,
+      offRoad,
+    });
+  }
+
+  // 3c.obstáculos en el desierto: más densos cuanto más avanza la ruta
   const obstacles = [];
   const attempts = 1400 + stageIndex * 300;
   for (let i = 0; i < attempts; i += 1) {
@@ -106,6 +147,8 @@ export function createWorld(baseSeed, stageIndex = 0) {
 
     const px = tx * TILE + TILE / 2;
     const py = ty * TILE + TILE / 2;
+    if (checkpoints.some((checkpoint) => checkpoint.offRoad
+      && Math.hypot(checkpoint.x - px, checkpoint.y - py) < TILE * 3)) continue;
     if (obstacles.some((other) => Math.hypot(other.x - px, other.y - py) < 24)) continue;
 
     const r = rnd();
@@ -133,16 +176,7 @@ export function createWorld(baseSeed, stageIndex = 0) {
     });
   }
 
-  // 5.checkpoints y meta
-  const checkpoints = [];
-  for (let i = 1; i <= 5; i += 1) {
-    const point = path[Math.floor((path.length * i) / 6)];
-    checkpoints.push({
-      x: point.x * TILE + TILE / 2,
-      y: point.y * TILE + TILE / 2,
-      passed: false,
-    });
-  }
+  // meta
   const last = path[path.length - 1];
   const first = path[0];
   const next = path[1] || first;

@@ -47,10 +47,17 @@ test('la pista respeta el margen de 24 tiles en los cuatro bordes', () => {
   assert.ok(MAP_TILES - 1 - Math.max(...ys) >= 20);
 });
 
-test('los 5 checkpoints están sobre la pista y ordenados a lo largo del trazado', () => {
+test('tres checkpoints están en pista y dos en dunas fuera de ella', () => {
   assert.equal(world.checkpoints.length, 5);
-  for (const checkpoint of world.checkpoints) {
-    assert.equal(isOnRoad(world, checkpoint.x, checkpoint.y), true);
+  const onRoad = world.checkpoints.filter((checkpoint) => isOnRoad(world, checkpoint.x, checkpoint.y));
+  const offRoad = world.checkpoints.filter((checkpoint) => !isOnRoad(world, checkpoint.x, checkpoint.y));
+  assert.equal(onRoad.length, 3);
+  assert.equal(offRoad.length, 2);
+  assert.ok(offRoad.every((checkpoint) => checkpoint.offRoad));
+  for (const checkpoint of offRoad) {
+    const tx = Math.floor(checkpoint.x / TILE);
+    const ty = Math.floor(checkpoint.y / TILE);
+    assert.equal(world.tiles[ty * MAP_TILES + tx], 3);
   }
   assert.notDeepEqual(world.checkpoints[0], world.checkpoints[4]);
   assert.equal(isOnRoad(world, world.finish.x, world.finish.y), true);

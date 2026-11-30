@@ -213,14 +213,14 @@ export function resolveCollisions(vehicle, world) {
   return collided;
 }
 
-function drawObject(ctx, sheet, type, x, y) {
+function drawObject(ctx, sheet, type, x, y, camera) {
   const cell = objectCell[type];
   const sx = (cell % OBJECT_COLS) * OBJECT_CELL;
   const sy = Math.floor(cell / OBJECT_COLS) * OBJECT_CELL;
-  ctx.drawImage(
-    sheet, sx, sy, OBJECT_CELL, OBJECT_CELL,
-    Math.round(x - OBJECT_CELL / 2), Math.round(y - OBJECT_CELL / 2), OBJECT_CELL, OBJECT_CELL,
-  );
+  const px = Math.round(x - camera.x - OBJECT_CELL / 2);
+  const py = Math.round(y - camera.y - OBJECT_CELL / 2);
+  if (px < -OBJECT_CELL || py < -OBJECT_CELL || px > viewport.width || py > viewport.height) return;
+  ctx.drawImage(sheet, sx, sy, OBJECT_CELL, OBJECT_CELL, px, py, OBJECT_CELL, OBJECT_CELL);
 }
 
 function hasRoad(world, tx, ty) {
@@ -237,24 +237,22 @@ function roadMask(world, tx, ty) {
   return mask;
 }
 
-function drawProp(ctx, sheet, type, x, y) {
+function drawProp(ctx, sheet, type, x, y, camera) {
   const cell = propCell[type];
   const sx = (cell % PROP_COLS) * PROP_CELL_W;
   const sy = Math.floor(cell / PROP_COLS) * PROP_CELL_H;
-  ctx.drawImage(
-    sheet, sx, sy, PROP_CELL_W, PROP_CELL_H,
-    Math.round(x - PROP_CELL_W / 2), Math.round(y - PROP_CELL_H + 8),
-    PROP_CELL_W, PROP_CELL_H,
-  );
+  const px = Math.round(x - camera.x - PROP_CELL_W / 2);
+  const py = Math.round(y - camera.y - PROP_CELL_H + 8);
+  if (px < -PROP_CELL_W || py < -PROP_CELL_H || px > viewport.width || py > viewport.height) return;
+  ctx.drawImage(sheet, sx, sy, PROP_CELL_W, PROP_CELL_H, px, py, PROP_CELL_W, PROP_CELL_H);
 }
 
-// Dibuja en coordenadas de mundo; render.js aplica la rotación de la pista.
-export function drawWorld(ctx, assets, world, vehicle, radius) {
-  const startX = Math.max(0, Math.floor((vehicle.x - radius) / TILE));
-  const startY = Math.max(0, Math.floor((vehicle.y - radius) / TILE));
-  const endX = Math.min(MAP_TILES, Math.ceil((vehicle.x + radius) / TILE));
-  const endY = Math.min(MAP_TILES, Math.ceil((vehicle.y + radius) / TILE));
-  const limit = radius + OBJECT_CELL;
+// Mundo fijo en pantalla: la cámara sigue al coche, que está en el centro.
+export function drawWorld(ctx, assets, world, camera) {
+  const startX = Math.max(0, Math.floor(camera.x / TILE));
+  const startY = Math.max(0, Math.floor(camera.y / TILE));
+  const endX = Math.min(MAP_TILES, Math.ceil((camera.x + viewport.width) / TILE));
+  const endY = Math.min(MAP_TILES, Math.ceil((camera.y + viewport.height) / TILE));
 
   for (let ty = startY; ty < endY; ty += 1) {
     for (let tx = startX; tx < endX; tx += 1) {
@@ -264,29 +262,33 @@ export function drawWorld(ctx, assets, world, vehicle, radius) {
         : world.tiles[index(tx, ty)] * TILE;
       ctx.drawImage(
         assets.terrain, tile, 0, TILE, TILE,
-        tx * TILE, ty * TILE, TILE, TILE,
+        Math.round(tx * TILE - camera.x), Math.round(ty * TILE - camera.y), TILE, TILE,
       );
     }
   }
 
-  const nearby = (x, y) => Math.hypot(x - vehicle.x, y - vehicle.y) < limit;
+  const centerX = camera.x + viewport.width / 2;
+  const centerY = camera.y + viewport.height / 2;
+  const limit = Math.hypot(viewport.width, viewport.height) / 2 + OBJECT_CELL;
+  const nearby = (x, y) => Math.hypot(x - centerX, y - centerY) < limit;
+
   for (const object of world.obstacles) {
-    if (nearby(object.x, object.y)) drawObject(ctx, assets.objects, object.type, object.x, object.y);
+    if (nearby(object.x, object.y)) drawObject(ctx, assets.objects, object.type, object.x, object.y, camera);
   }
   for (const arch of world.arches) {
-    if (nearby(arch.x, arch.y)) drawProp(ctx, assets.props, arch.type, arch.x, arch.y);
+    if (nearby(arch.x, arch.y)) drawProp(ctx, assets.props, arch.type, arch.x, arch.y, camera);
   }
   for (const pickup of world.pickups) {
     if (!pickup.collected && nearby(pickup.x, pickup.y)) {
-      drawObject(ctx, assets.objects, pickup.type, pickup.x, pickup.y);
+      drawObject(ctx, assets.objects, pickup.type, pickup.x, pickup.y, camera);
     }
   }
   world.checkpoints.forEach((checkpoint) => {
     if (nearby(checkpoint.x, checkpoint.y)) {
-      drawObject(ctx, assets.objects, 'checkpoint', checkpoint.x, checkpoint.y);
+      drawObject(ctx, assets.objects, 'checkpoint', checkpoint.x, checkpoint.y, camera);
     }
   });
   if (nearby(world.finish.x, world.finish.y)) {
-    drawObject(ctx, assets.objects, 'bandera', world.finish.x, world.finish.y);
+    drawObject(ctx, assets.objects, 'bandera', world.finish.x, world.finish.y, camera);
   }
 }

@@ -50,7 +50,7 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 - La etapa empieza con el ángulo del primer tramo del camino, para que el coche no salga del revés.
 - **5 checkpoints por etapa**, que hay que pasar en orden; la meta no se valida hasta completarlos.
 - Indicador de progreso: **roadbook estilo Dakar** que muestra solo el siguiente objetivo con flecha grande, distancia y contador `CP n/5`; al pasar los cinco muestra la meta. No hay minimapa.
-- El vehículo apunta **siempre hacia arriba** y se ancla a 1/3 del borde inferior; la pista rota alrededor de él con ángulo continuo e interpolación suave, sin saltos de 45°. Solo se usan los dos frames de la vista superior de cada vehículo.
+- El vehículo se ancla a 1/3 del borde inferior y **rota sobre sí mismo**; el mapa permanece fijo y la cámara sigue al coche. Bajo el coche se dibuja una sombra con su mismo perfil, desplazada siempre hacia abajo en pantalla.
 - Al correr, el vehículo deja una nube de polvo que se intensifica fuera del camino.
 - El HUD se dibuja en HTML/CSS sobre el canvas para que los textos sean nítidos en móvil.
 - El canvas se estira visualmente a toda la ventana con CSS; internamente mantiene píxeles cuadrados y muestra más mundo al aumentar la ventana (no escala el spritesheet).
@@ -227,7 +227,7 @@ CP    DIST.   INDICACIÓN   ESTADO
 
 ### Coches
 
-Todos los coches comparten estadísticas (`CAR_STATS`): aceleración 85, velocidad máxima 100 px/s = **180 km/h** (`KMH_PER_PX = 1.8`), marcha atrás 30, freno 150, giro 2,0 y rozamiento 0,9. Fuera de pista se añade un rozamiento extra de 1,8.
+Todos los coches comparten estadísticas (`CAR_STATS`): aceleración 110, velocidad máxima 130 px/s = **180 km/h** (`KMH_PER_PX = 180/130`), marcha atrás 34, freno 155, giro 2,0 y rozamiento 0,9. Fuera de pista se añade un rozamiento extra de 1,8.
 
 ---
 

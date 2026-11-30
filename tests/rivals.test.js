@@ -25,6 +25,6 @@ test('etapas posteriores son más lentas', () => {
 
 test('los tiempos están en el rango de una etapa de 2-3 minutos', () => {
   for (const row of stageTimes(12345, 0)) {
-    assert.ok(row.timeMs > 110000 && row.timeMs < 210000, `${row.name}: ${row.timeMs}`);
+    assert.ok(row.timeMs > 85000 && row.timeMs < 150000, `${row.name}: ${row.timeMs}`);
   }
 });

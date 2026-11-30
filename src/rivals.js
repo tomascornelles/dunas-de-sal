@@ -14,7 +14,7 @@ export const RIVALS = [
 
 export function stageTimes(seedBase, stageIndex) {
   const rnd = mulberry32(stageSeed(seedBase, stageIndex));
-  const base = 150 + stageIndex * 10;
+  const base = 110 + stageIndex * 8;
   return RIVALS.map((rival) => {
     const factor = 1 + ((95 - rival.skill) / 100) * 0.42;
     const jitter = 0.88 + rnd() * 0.24;

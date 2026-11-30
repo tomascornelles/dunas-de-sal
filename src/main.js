@@ -508,7 +508,7 @@ function frame(now) {
   }
   if (world && stage && vehicle) {
     updateHud(world, stage, vehicle);
-    render(ctx, assets, vehicle, world, particles);
+    render(ctx, assets, vehicle, world, camera, particles);
   }
   requestAnimationFrame(frame);
 }

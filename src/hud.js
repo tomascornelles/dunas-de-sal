@@ -29,7 +29,7 @@ export function updateHud(world, stage, vehicle) {
   element('hud-kits').textContent = `F:${stage.kits?.fuel ?? 0} G:${stage.kits?.repair ?? 0}`;
   element('hud-credits').textContent = `${stage.credits ?? 0} cr`;
 
-  const target = getNextTarget(world, stage, vehicle, vehicle.angle);
+  const target = getNextTarget(world, stage, vehicle);
   const label = target.label === 'META' ? 'META' : `CP ${target.label}/5`;
   element('hud-roadbook').innerHTML = `
     <div class="rb-next">

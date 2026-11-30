@@ -41,9 +41,9 @@ export const DEFAULT_CAR_NAMES = [
 export const CAR_IMAGE_SIZE = 36;
 export const CAR_BODY_WIDTH = 18;
 export const CAR_COLLISION_RADIUS = 9;
-export const KMH_PER_PX = 1.8;
+export const KMH_PER_PX = 180 / 130;
 export const CAR_STATS = {
-  accel: 85, maxSpeed: 100, reverse: 30, brake: 150, turn: 2.0, drag: 0.9,
+  accel: 110, maxSpeed: 130, reverse: 34, brake: 155, turn: 2.0, drag: 0.9,
 };
 
 export function carIdFromName(name) {

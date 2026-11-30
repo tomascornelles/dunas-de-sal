@@ -19,9 +19,9 @@ test('createVehicle guarda el coche, el ángulo inicial y las estadísticas', ()
 test('acelerar, frenar y marcha atrás', () => {
   const vehicle = createVehicle('peugeot-205-t16');
   updateVehicle(vehicle, input('throttle'), 1);
-  assert.equal(vehicle.speed, 85);
+  assert.equal(vehicle.speed, CAR_STATS.accel);
   updateVehicle(vehicle, input('brake'), 1);
-  assert.equal(vehicle.speed, -30);
+  assert.equal(vehicle.speed, -CAR_STATS.reverse);
 });
 
 test('sin entradas hay rozamiento y la velocidad se limita', () => {

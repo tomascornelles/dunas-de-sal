@@ -148,13 +148,24 @@
         bottom: 44px;
         transform: translateX(-50%);
         display: flex;
-        align-items: flex-end;
+        flex-direction: column;
+        align-items: center;
         gap: 6px;
         background: rgba(26, 20, 16, 0.9);
         border: 2px solid #C99A5B;
         padding: 6px 10px;
       }
-      .lcd-digits { display: flex; gap: 4px; }
+      .lcd-main { display: flex; align-items: flex-end; gap: 6px; }
+      .lcd-gauges { display: flex; gap: 10px; }
+      .lcd-gauge { display: flex; align-items: center; gap: 4px; }
+      .lcd-label { font-size: 11px; color: #D4A017; }
+      .lcd-bar { display: flex; gap: 2px; }
+      .lcd-bar .bar-seg { width: 6px; height: 11px; background: #3A2A10; }
+      .lcd-bar .bar-seg.on { background: #E8B84B; box-shadow: 0 0 3px #D4A017; }
+      .lcd-bar.wear .bar-seg.on { background: #C0392B; box-shadow: 0 0 3px #C0392B; }
+      .lcd-time-row { display: flex; align-items: center; gap: 6px; }
+      .lcd-colon { color: #E8B84B; font-size: 22px; line-height: 22px; }
+      .lcd-digits { display: flex; gap: 4px; align-items: center; }
       .lcd-digit { position: relative; width: 22px; height: 44px; }
       .lcd-digit .seg { position: absolute; background: #3A2A10; }
       .lcd-digit .seg.on { background: #E8B84B; box-shadow: 0 0 4px #D4A017; }
@@ -165,6 +176,20 @@
       .lcd-digit .seg.e { bottom: 2px; left: 0; width: 4px; height: 18px; }
       .lcd-digit .seg.f { top: 2px; left: 0; width: 4px; height: 18px; }
       .lcd-digit .seg.g { top: 20px; left: 4px; width: 14px; height: 4px; }
+      .lcd-digits.small { gap: 2px; }
+      .lcd-digits.small .lcd-digit { width: 11px; height: 22px; }
+      .lcd-digits.small .seg { background: #3A2A10; }
+      .lcd-digits.small .seg.on { background: #E8B84B; }
+      .lcd-digits.small .seg.a, .lcd-digits.small .seg.d, .lcd-digits.small .seg.g { left: 2px; width: 7px; height: 2px; }
+      .lcd-digits.small .seg.a { top: 0; }
+      .lcd-digits.small .seg.g { top: 10px; }
+      .lcd-digits.small .seg.d { bottom: 0; }
+      .lcd-digits.small .seg.b, .lcd-digits.small .seg.c { right: 0; width: 2px; height: 9px; }
+      .lcd-digits.small .seg.b { top: 1px; }
+      .lcd-digits.small .seg.c { bottom: 1px; }
+      .lcd-digits.small .seg.e, .lcd-digits.small .seg.f { left: 0; width: 2px; height: 9px; }
+      .lcd-digits.small .seg.f { top: 1px; }
+      .lcd-digits.small .seg.e { bottom: 1px; }
       .lcd-unit { font-size: 11px; color: #D4A017; margin-bottom: 4px; }
       .hud-hint {
         position: absolute;
@@ -229,21 +254,61 @@
         <div id="hud-roadbook"></div>
       </div>
       <div class="hud-lcd-panel">
-        <div class="lcd-digits">
-          <div class="lcd-digit">
-            <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
-            <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+        <div class="lcd-main">
+          <div class="lcd-digits" id="lcd-speed">
+            <div class="lcd-digit">
+              <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+              <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+            </div>
+            <div class="lcd-digit">
+              <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+              <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+            </div>
+            <div class="lcd-digit">
+              <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+              <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+            </div>
           </div>
-          <div class="lcd-digit">
-            <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
-            <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+          <span class="lcd-unit">KM/H</span>
+        </div>
+        <div class="lcd-gauges">
+          <div class="lcd-gauge">
+            <span class="lcd-label">FUEL</span>
+            <div class="lcd-bar" id="lcd-fuel">
+              <span class="bar-seg"></span><span class="bar-seg"></span><span class="bar-seg"></span><span class="bar-seg"></span>
+              <span class="bar-seg"></span><span class="bar-seg"></span><span class="bar-seg"></span><span class="bar-seg"></span>
+            </div>
           </div>
-          <div class="lcd-digit">
-            <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
-            <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+          <div class="lcd-gauge">
+            <span class="lcd-label">WEAR</span>
+            <div class="lcd-bar wear" id="lcd-wear">
+              <span class="bar-seg"></span><span class="bar-seg"></span><span class="bar-seg"></span><span class="bar-seg"></span>
+              <span class="bar-seg"></span><span class="bar-seg"></span><span class="bar-seg"></span><span class="bar-seg"></span>
+            </div>
           </div>
         </div>
-        <span class="lcd-unit">KM/H</span>
+        <div class="lcd-time-row">
+          <span class="lcd-label">TIME</span>
+          <div class="lcd-digits small" id="lcd-time">
+            <div class="lcd-digit">
+              <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+              <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+            </div>
+            <div class="lcd-digit">
+              <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+              <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+            </div>
+            <span class="lcd-colon">:</span>
+            <div class="lcd-digit">
+              <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+              <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+            </div>
+            <div class="lcd-digit">
+              <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+              <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+            </div>
+          </div>
+        </div>
         <span id="hud-speed" hidden>0 km/h</span>
       </div>
       <div class="hud-hint">TOCAR: ACELERAR · DESLIZAR: GIRAR · DOS DEDOS: FRENAR · P: PAUSA</div>

@@ -33,13 +33,29 @@ export function updateHud(world, stage, vehicle) {
     0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg',
     5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
   };
-  const digits = String(speed).padStart(3, ' ').slice(-3).split('');
-  document.querySelectorAll('#hud .lcd-digit').forEach((digit, index) => {
-    const active = segments[digits[index]] ?? '';
-    for (const segment of digit.querySelectorAll('.seg')) {
-      segment.classList.toggle('on', active.includes(segment.classList[1]));
-    }
-  });
+
+  function paintDigits(selector, text) {
+    const digits = text.split('');
+    document.querySelectorAll(`${selector} .lcd-digit`).forEach((digit, index) => {
+      const active = segments[digits[index]] ?? '';
+      for (const segment of digit.querySelectorAll('.seg')) {
+        segment.classList.toggle('on', active.includes(segment.classList[1]));
+      }
+    });
+  }
+
+  paintDigits('#lcd-speed', String(speed).padStart(3, ' ').slice(-3));
+  paintDigits('#lcd-time', formatTime(stage.elapsed).replace(':', ''));
+
+  function paintBar(selector, value) {
+    const lit = Math.ceil(Math.max(0, Math.min(100, value)) / 12.5);
+    document.querySelectorAll(`${selector} .bar-seg`).forEach((segment, index) => {
+      segment.classList.toggle('on', index < lit);
+    });
+  }
+
+  paintBar('#lcd-fuel', fuel);
+  paintBar('#lcd-wear', wear);
   element('hud-kits').textContent = `F:${stage.kits?.fuel ?? 0} G:${stage.kits?.repair ?? 0}`;
   element('hud-credits').textContent = `${stage.credits ?? 0} cr`;
 

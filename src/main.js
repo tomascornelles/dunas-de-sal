@@ -1,5 +1,5 @@
-import { CARS, SCALES } from './config.js';
-import { loadAssets, loadCarImages } from './assets.js';
+import { SCALES, carIdFromName } from './config.js';
+import { loadAssets, loadCarImages, loadFolderCars } from './assets.js';
 import { createInput } from './input.js';
 import { createVehicle, updateVehicle } from './vehicle.js';
 import { createWorld, createCamera, updateCamera, resolveCollisions, isOnRoad } from './world.js';
@@ -44,7 +44,21 @@ const savedVolume = await getSetting('volume');
 if (typeof savedVolume?.value === 'number') audio.setVolume(savedVolume.value);
 
 let assets = await loadAssets();
-assets.cars = await loadCarImages(await getAllAssets());
+let cars = [];
+let uploadedRecords = [];
+
+async function refreshCars() {
+  uploadedRecords = (await getAllAssets()).filter((record) => record.id.startsWith('car-'));
+  const folder = await loadFolderCars();
+  const uploaded = uploadedRecords.map((record) => ({
+    id: record.id.slice(4),
+    name: (record.name || record.id.slice(4)).replace(/\.[^.]+$/, ''),
+    uploaded: true,
+  }));
+  cars = [...folder.cars, ...uploaded.filter((car) => !folder.cars.some((item) => item.id === car.id))];
+  assets.cars = { ...folder.images, ...await loadCarImages(uploadedRecords) };
+}
+await refreshCars();
 
 const savedInvert = await getSetting('invertSteer');
 const input = createInput(canvas, savedInvert?.value !== false);
@@ -153,7 +167,7 @@ function showRouteSelection() {
 
 function showCarSelection(routeLength) {
   mode = 'car';
-  ui.showCarSelector(CARS, (car) => startNewRun(routeLength, car), showRouteSelection);
+  ui.showCarSelector(cars, (car) => startNewRun(routeLength, car), showRouteSelection);
 }
 
 async function startNewRun(routeLength, car) {
@@ -181,7 +195,7 @@ async function continueRun() {
     return;
   }
   run = found;
-  run.carId ??= CARS[0].id;
+  run.carId ??= cars[0]?.id;
   run.credits ??= 0;
   run.kits ??= { fuel: 0, repair: 0 };
   run.rivalTotals ??= Object.fromEntries(RIVALS.map((rival) => [rival.id, 0]));
@@ -191,22 +205,22 @@ async function continueRun() {
 
 async function showRecordsScreen() {
   mode = 'records';
-  const names = Object.fromEntries(CARS.map((car) => [car.id, car.name]));
+  const names = Object.fromEntries(cars.map((car) => [car.id, car.name]));
   ui.showRecords(await getRecords(), names, showMenu);
 }
 
 async function showGarageScreen() {
   mode = 'garage';
   ui.hide();
-  const records = await getAllAssets();
-  const loaded = new Set(records.map((record) => record.id));
   const statuses = Object.fromEntries(
-    CARS.map((car) => [car.id, loaded.has(`car-${car.id}`)]),
+    cars.map((car) => [car.id, Boolean(assets.cars[car.id])]),
   );
-  ui.showGarage(CARS, statuses, async (carId, file) => {
+  ui.showGarage(cars, statuses, async (file) => {
     if (!file) return;
-    await saveAsset({ id: `car-${carId}`, blob: file, name: file.name, addedAt: Date.now() });
-    assets.cars = await loadCarImages(await getAllAssets());
+    const name = file.name.replace(/\.[^.]+$/, '');
+    const id = carIdFromName(name);
+    await saveAsset({ id: `car-${id}`, blob: file, name: file.name, addedAt: Date.now() });
+    await refreshCars();
     showGarageScreen();
   }, showMenu);
 }
@@ -327,7 +341,7 @@ async function onStageEnd() {
       mode = 'complete';
       ui.showRunComplete({
         routeLength: run.routeLength,
-        vehicleName: CARS.find((car) => car.id === run.carId)?.name || run.carId,
+        vehicleName: cars.find((car) => car.id === run.carId)?.name || run.carId,
         totalTimeMs: run.totalTimeMs,
         isRecord,
         standings: buildStandings(run.totalTimeMs),

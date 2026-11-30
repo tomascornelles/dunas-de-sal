@@ -32,7 +32,7 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 | Récords | Mejor tiempo por longitud de ruta y vehículo |
 | Rivales | 9 competidores fantasma, visibles solo en clasificaciones |
 | Canvas | Ocupa toda la ventana; resolución interna = ventana / escala (1x–4x, defecto 3x) |
-| Coches | Cinco coches fijos; el jugador sube su imagen de 36×36 desde el garaje |
+| Coches | PNG en `assets/vehicles/`; el nombre del archivo sin extensión es el nombre del coche |
 | Assets propios | Solo imágenes de coche, guardadas como Blob en IndexedDB. Sin editor de assets |
 | Audio | WebAudio sintetizado por defecto + sonidos subidos que lo sustituyen |
 | Entrega actual | Fases 1–7 implementadas |
@@ -100,7 +100,7 @@ Tiles de terreno: arena clara, arena media, arena oscura, duna, camino, camino d
 
 ### 4.3 Garaje de coches
 
-El menú **Garaje** muestra los cinco coches fijos con su nombre y permite subir para cada uno una imagen PNG de 36 × 36 px. La imagen se guarda como Blob en la tienda `assets` de IndexedDB con la clave `car-<id>` y se usa tal cual en pantalla (sin editores, sin spritesheets y sin vehículos adicionales). Si no hay imagen, se dibuja un rectángulo de reserva.
+El menú **Garaje** muestra los PNG de `assets/vehicles/`. `tools/list-vehicles.mjs` (ejecutado por `npm run assets`) genera `manifest.json` con `{file, name}`; el nombre mostrado es el archivo sin extensión. También se puede subir un coche adicional desde la app, guardado como Blob en IndexedDB con clave `car-<id>`. Si falta imagen se dibuja un rectángulo de reserva.
 
 Los sonidos siguen siendo sintetizados con WebAudio; no hay subida de audio.
 
@@ -227,7 +227,7 @@ CP    DIST.   INDICACIÓN   ESTADO
 
 ### Coches
 
-Los cinco coches comparten estadísticas (`CAR_STATS`): aceleración 60, velocidad máxima 70, marcha atrás 26, freno 120, giro 2,1 y rozamiento 0,9. Cada uno se distingue solo por su imagen, subida desde el garaje.
+Todos los coches comparten estadísticas (`CAR_STATS`): aceleración 85, velocidad máxima 100 px/s = **180 km/h** (`KMH_PER_PX = 1.8`), marcha atrás 30, freno 150, giro 2,0 y rozamiento 0,9. Fuera de pista se añade un rozamiento extra de 1,8.
 
 ---
 

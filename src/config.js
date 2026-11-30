@@ -30,17 +30,22 @@ export const PROP_COLS = 2;
 export const OBJECT_CELL = 32;
 export const OBJECT_COLS = 4;
 
-// Los únicos coches del juego. La imagen se sube desde el garaje (36x36).
-export const CARS = [
-  { id: 'audi-quattro-s1', name: 'AUDI Quattro S1' },
-  { id: 'peugeot-205-t16', name: 'PEUGEOT 205 T16' },
-  { id: 'mitsubishi-pajero-evo', name: 'MITSUBISHI Pajero Evo' },
-  { id: 'nissan-navara', name: 'NISSAN Navara' },
-  { id: 'volkswagen-touraeg', name: 'VOLKSWAGEN Touraeg' },
+// Nombres de los coches iniciales; el garaje lee los PNG de assets/vehicles/.
+export const DEFAULT_CAR_NAMES = [
+  'AUDI Quattro S1',
+  'PEUGEOT 205 T16',
+  'MITSUBISHI Pajero Evo',
+  'NISSAN Navara',
+  'VOLKSWAGEN Touraeg',
 ];
 export const CAR_IMAGE_SIZE = 36;
 export const CAR_BODY_WIDTH = 18;
 export const CAR_COLLISION_RADIUS = 9;
+export const KMH_PER_PX = 1.8;
 export const CAR_STATS = {
-  accel: 60, maxSpeed: 70, reverse: 26, brake: 120, turn: 2.1, drag: 0.9,
+  accel: 85, maxSpeed: 100, reverse: 30, brake: 150, turn: 2.0, drag: 0.9,
 };
+
+export function carIdFromName(name) {
+  return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}

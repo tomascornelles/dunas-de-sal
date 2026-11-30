@@ -97,17 +97,20 @@ export function showGarage(cars, statuses, onUpload, onBack) {
   bind({ back: onBack });
   render(`
     <h1>GARAJE</h1>
-    <p>Sube una imagen de 36×36 por coche (el vehículo ocupa 18×36)</p>
+    <p>Coches disponibles (imágenes de 36×36 desde assets/vehicles)</p>
     ${cars.map((car) => `
       <div class="garage-row">
-        <span>${car.name} · ${statuses[car.id] ? 'IMAGEN CARGADA' : 'SIN IMAGEN'}</span>
-        <input type="file" accept="image/*" data-car="${car.id}">
+        <span>${car.name} · ${statuses[car.id] ? 'IMAGEN LISTA' : 'SIN IMAGEN'}</span>
       </div>`).join('')}
+    <div class="garage-row">
+      <span>AÑADIR COCHE (nombre = archivo)</span>
+      <input id="garage-upload" type="file" accept="image/*">
+    </div>
     <button data-action="back">VOLVER</button>
   `);
-  for (const input of root.querySelectorAll('[data-car]')) {
-    input.addEventListener('change', (event) => onUpload(input.dataset.car, event.target.files[0]));
-  }
+  root.querySelector('#garage-upload').addEventListener('change', (event) => {
+    onUpload(event.target.files[0]);
+  });
 }
 
 export function showResults({ stageNumber, elapsed, checkpointIndex, fuel, wear, onNext, onMenu }) {

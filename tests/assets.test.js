@@ -16,7 +16,7 @@ globalThis.Image = class {
   }
 };
 
-const { loadAssets, loadCarImages } = await import('../src/assets.js');
+const { loadAssets, loadCarImages, loadFolderCars } = await import('../src/assets.js');
 
 test('loadAssets carga los cuatro atlas del juego', async () => {
   const assets = await loadAssets();
@@ -34,6 +34,19 @@ test('loadCarImages decodifica solo las imágenes de coches', async () => {
   ]);
   assert.deepEqual(Object.keys(cars), ['audi-quattro-s1']);
   assert.equal(cars['audi-quattro-s1']._src, 'blob:fake');
+});
+
+test('loadFolderCars usa el manifiesto y el nombre de archivo sin extensión', async () => {
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => [{ file: 'AUDI Quattro S1.png', name: 'AUDI Quattro S1' }],
+  });
+  const { cars, images } = await loadFolderCars();
+  assert.deepEqual(cars, [{
+    id: 'audi-quattro-s1', name: 'AUDI Quattro S1', file: 'AUDI Quattro S1.png', folder: true,
+  }]);
+  assert.ok(images['audi-quattro-s1']);
+  assert.equal(images['audi-quattro-s1']._src, './assets/vehicles/AUDI Quattro S1.png');
 });
 
 test('loadCarImages ignora imágenes corruptas', async () => {

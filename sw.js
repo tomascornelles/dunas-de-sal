@@ -1,4 +1,4 @@
-const CACHE = 'dunas-de-sal-v34';
+const CACHE = 'dunas-de-sal-v35';
 
 const SHELL = [
   './',
@@ -33,14 +33,22 @@ const ASSETS = [
   './assets/sprites/props.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
+  './assets/vehicles/manifest.json',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll([...SHELL, ...ASSETS]))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll([...SHELL, ...ASSETS]);
+    try {
+      const response = await fetch('./assets/vehicles/manifest.json');
+      const manifest = await response.json();
+      await cache.addAll(manifest.map((car) => `./assets/vehicles/${car.file}`));
+    } catch {
+      // Sin coche en disco se usa el rectángulo de reserva.
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {

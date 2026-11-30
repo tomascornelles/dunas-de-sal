@@ -1,3 +1,5 @@
+import { carIdFromName } from './config.js';
+
 const SHEETS = {
   terrain: './assets/sprites/terrain.png',
   objects: './assets/sprites/objects.png',
@@ -29,6 +31,22 @@ export async function loadAssets() {
     Object.entries(SHEETS).map(async ([name, src]) => [name, await loadImage(src)]),
   );
   return Object.fromEntries(entries);
+}
+
+export async function loadFolderCars() {
+  const response = await fetch('./assets/vehicles/manifest.json');
+  const manifest = response.ok ? await response.json() : [];
+  const cars = manifest.map((item) => ({
+    id: carIdFromName(item.name),
+    name: item.name,
+    file: item.file,
+    folder: true,
+  }));
+  const images = {};
+  await Promise.all(cars.map(async (car) => {
+    images[car.id] = await loadImage(`./assets/vehicles/${car.file}`);
+  }));
+  return { cars, images };
 }
 
 export async function loadCarImages(records) {

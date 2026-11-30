@@ -1,28 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CARS, CAR_IMAGE_SIZE, CAR_BODY_WIDTH, CAR_COLLISION_RADIUS, CAR_STATS,
+  DEFAULT_CAR_NAMES, CAR_IMAGE_SIZE, CAR_BODY_WIDTH, CAR_COLLISION_RADIUS,
+  CAR_STATS, KMH_PER_PX, carIdFromName,
   SCALES, DEFAULT_SCALE, ROUTE_LENGTHS,
   TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS,
   MAP_TILES, CHECKPOINTS_PER_STAGE,
 } from '../src/config.js';
 
-test('los cinco coches del rally están fijados', () => {
-  assert.deepEqual(CARS.map((car) => car.name), [
+test('los nombres iniciales de los coches sirven para los placeholders', () => {
+  assert.deepEqual(DEFAULT_CAR_NAMES, [
     'AUDI Quattro S1',
     'PEUGEOT 205 T16',
     'MITSUBISHI Pajero Evo',
     'NISSAN Navara',
     'VOLKSWAGEN Touraeg',
   ]);
-  assert.equal(new Set(CARS.map((car) => car.id)).size, 5);
+  assert.equal(carIdFromName('AUDI Quattro S1'), 'audi-quattro-s1');
+  assert.equal(carIdFromName('Peugeot 205 T16.png'), 'peugeot-205-t16-png');
 });
 
-test('formato de imagen y colisión del coche', () => {
+test('formato de imagen, colisión y velocidad máxima', () => {
   assert.equal(CAR_IMAGE_SIZE, 36);
   assert.equal(CAR_BODY_WIDTH, 18);
   assert.equal(CAR_COLLISION_RADIUS, 9);
-  assert.equal(CAR_STATS.maxSpeed, 70);
+  assert.equal(CAR_STATS.maxSpeed * KMH_PER_PX, 180);
 });
 
 test('constantes de juego coherentes', () => {

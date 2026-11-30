@@ -19,9 +19,9 @@ test('createVehicle guarda el coche, el ángulo inicial y las estadísticas', ()
 test('acelerar, frenar y marcha atrás', () => {
   const vehicle = createVehicle('peugeot-205-t16');
   updateVehicle(vehicle, input('throttle'), 1);
-  assert.equal(vehicle.speed, 60);
+  assert.equal(vehicle.speed, 85);
   updateVehicle(vehicle, input('brake'), 1);
-  assert.equal(vehicle.speed, -26);
+  assert.equal(vehicle.speed, -30);
 });
 
 test('sin entradas hay rozamiento y la velocidad se limita', () => {
@@ -30,7 +30,7 @@ test('sin entradas hay rozamiento y la velocidad se limita', () => {
   updateVehicle(vehicle, input(), 1);
   assert.ok(Math.abs(vehicle.speed - 6) < 0.001);
   updateVehicle(vehicle, input('throttle'), 10);
-  assert.equal(vehicle.speed, 70);
+  assert.equal(vehicle.speed, CAR_STATS.maxSpeed);
 });
 
 test('fuera de pista hay más rozamiento y se pierde velocidad', () => {

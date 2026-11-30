@@ -5,7 +5,7 @@
   "type": "module",
   "description": "PWA de rally pixel-art, local-first y sin dependencias de produccion",
   "scripts": {
-    "assets": "node tools/generate-assets.mjs",
+    "assets": "node tools/generate-assets.mjs && node tools/list-vehicles.mjs",
     "dev": "node tools/serve.mjs",
     "test": "node --test tests/*.test.js"
   }

@@ -38,7 +38,7 @@ test('dimensiones del mapa', () => {
 
 test('la pista respeta el margen de 24 tiles en los cuatro bordes', () => {
   const tiles = roadTiles();
-  assert.ok(tiles.length > 5000, `pista demasiado corta: ${tiles.length}`);
+  assert.ok(tiles.length > 1500 && tiles.length < 4000, `pista demasiado ancha o corta: ${tiles.length}`);
   const xs = tiles.map(([x]) => x);
   const ys = tiles.map(([, y]) => y);
   assert.ok(Math.min(...xs) >= 20, `margen izquierdo: ${Math.min(...xs)}`);

@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 const listeners = {};
@@ -16,6 +16,7 @@ const canvas = {
 
 const { createInput } = await import('../src/input.js');
 const input = createInput(canvas);
+beforeEach(() => input.clear());
 
 function emit(type, event) {
   for (const handler of listeners[type] || []) handler(event);
@@ -72,6 +73,17 @@ test('el gesto de giro está invertido y es analógico', () => {
   pointer('pointermove', 2, 100, 100);
   assert.equal(input.axis('steer'), 0);
   pointer('pointerup', 2);
+});
+
+test('un deslizamiento corto gira poco y uno largo gira más', () => {
+  pointer('pointerdown', 7);
+  pointer('pointermove', 7, 115, 100);
+  const small = Math.abs(input.axis('steer'));
+  pointer('pointermove', 7, 10, 100);
+  const large = Math.abs(input.axis('steer'));
+  assert.ok(small > 0 && small < 0.2);
+  assert.ok(large > small * 4);
+  pointer('pointerup', 7);
 });
 
 test('el eje combina teclado y gesto sin salir de [-1,1]', () => {

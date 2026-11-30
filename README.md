@@ -7,7 +7,7 @@ Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin
 ## Características
 
 - **PWA offline**: manifiesto, service worker con caché del app shell y de los assets.
-- **Rutas de 1, 5, 10, 15 o 20 etapas**, con mapa de 320 × 320 tiles por etapa y trazado serpenteante de ida y vuelta con 24 tiles de margen sin pista en los bordes. Los tiles de pista llevan **bordes que se unen** con los tiles vecinos y hay **arcos de salida y meta**.
+- **Rutas de 1, 5, 10, 15 o 20 etapas**, con mapa de 320 × 320 tiles por etapa y trazado serpenteante de ida y vuelta (pista de 3 tiles de ancho) con 24 tiles de margen sin pista en los bordes. Los tiles de pista llevan **bordes que se unen** con los tiles vecinos y hay **arcos de salida y meta**.
 - **Seis vehículos** con estadísticas propias (moto, quad, buggy, rover, competición y camión) y creación de vehículos personalizados desde el editor.
 - **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo apunta siempre hacia arriba y se ancla a 1/3 del borde inferior; es la pista la que gira de forma continua.
 - **Recursos**: combustible, desgaste, 14 pickups por etapa, 5 checkpoints que hay que pasar en orden y meta bloqueada hasta completarlos.
@@ -58,7 +58,7 @@ npm run assets    # regenera todos los PNG desde tools/pixels.js
 | `F` | Usar kit de combustible |
 | `G` | Usar kit de reparación |
 
-En móvil no hay botones: **tocar la pantalla acelera**, **deslizar el dedo hacia la derecha gira a la izquierda (y al revés)** y **tocar con dos dedos frena**. El giro es analógico y progresivo: cuanto más se desliza, más se gira, y la dirección se suaviza en la física del vehículo. El HUD es un overlay HTML, independiente de la resolución interna del canvas, para que los textos se lean con nitidez.
+En móvil no hay botones: **tocar la pantalla acelera**, **deslizar el dedo hacia la derecha gira a la izquierda (y al revés)** y **tocar con dos dedos frena**. El giro es analógico y progresivo: se necesitan unos 150 px de deslizamiento para girar al máximo, y la dirección se suaviza en la física del vehículo. El HUD es un overlay HTML, independiente de la resolución interna del canvas, para que los textos se lean con nitidez.
 
 ---
 

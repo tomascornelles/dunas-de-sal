@@ -165,7 +165,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 - La dificultad solo escala la densidad de obstáculos; consumo y desgaste no cambian entre etapas.
 - Pasos:
   1. Relleno de arena con variantes según ruido simple.
-  2. Camino serpenteante de ida y vuelta (este → sur → oeste), ancho 5 tiles, con 24 tiles de margen sin pista en los cuatro bordes del mapa. Unos 750 tiles de recorrido central, con tiles de pista autoconectados (16 variantes según vecinos N/E/S/W) y arcos en salida y meta. Sin muros.
+  2. Camino serpenteante de ida y vuelta (este → sur → oeste), ancho 3 tiles, con 24 tiles de margen sin pista en los cuatro bordes del mapa. Unos 750 tiles de recorrido central, con tiles de pista autoconectados (16 variantes según vecinos N/E/S/W) y arcos en salida y meta. Sin muros.
   3. Obstáculos (rocas, cactus, palmeras) con densidad creciente según el índice de etapa.
   4. 14 pickups (10 de combustible y 4 de reparación) repartidos por el camino y fuera de él.
   5. Cinco checkpoints repartidos a lo largo del camino, con distancia y dirección entre ellos.
@@ -177,7 +177,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 
 ### Controles
 - Teclado: ↑/W acelerar, ↓/S frenar y marcha atrás, ←→/A D girar, P/Esc pausa.
-- Táctil: tocar y mantener acelera; deslizar horizontalmente gira en sentido **invertido** (derecha → giro a la izquierda) con intensidad analógica; tocar con dos dedos frena y deja de acelerar.
+- Táctil: tocar y mantener acelera; deslizar horizontalmente gira en sentido **invertido** (derecha → giro a la izquierda) con intensidad analógica y baja sensibilidad (150 px para el giro máximo); tocar con dos dedos frena y deja de acelerar.
 - El giro se suaviza con una rampa en `vehicle.steer` y tasas de giro reducidas, para evitar cambios bruscos de rumbo.
 - Las flechas del roadbook se calculan relativas al rumbo del coche, porque en pantalla es la pista la que gira.
 

@@ -26,7 +26,7 @@ export function createWorld(baseSeed, stageIndex = 0) {
     tiles[i] = r < 0.55 ? 0 : r < 0.85 ? 1 : r < 0.95 ? 2 : 3;
   }
 
-  function carve(x, y, radius = 2) {
+  function carve(x, y, radius = 1) {
     for (let dy = -radius; dy <= radius; dy += 1) {
       for (let dx = -radius; dx <= radius; dx += 1) {
         const tx = x + dx;

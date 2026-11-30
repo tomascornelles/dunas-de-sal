@@ -6,7 +6,7 @@ const KEY_MAP = {
 };
 
 const SWIPE_THRESHOLD = 24;
-const SWIPE_FULL = 70;
+const SWIPE_FULL = 150;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 

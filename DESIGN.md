@@ -100,7 +100,7 @@ Tiles de terreno: arena clara, arena media, arena oscura, duna, camino, camino d
 
 ### 4.3 Garaje de coches
 
-El menú **Garaje** muestra los PNG de `assets/vehicles/`. `tools/list-vehicles.mjs` (ejecutado por `npm run assets`) genera `manifest.json` con `{file, name}`; el nombre mostrado es el archivo sin extensión. También se puede subir un coche adicional desde la app, guardado como Blob en IndexedDB con clave `car-<id>`. Si falta imagen se dibuja un rectángulo de reserva.
+El menú **Garaje** muestra los PNG de `assets/vehicles/` con su imagen y un nombre editable (guardado en `settings`), que también se usa en el selector. `tools/list-vehicles.mjs` (ejecutado por `npm run assets`) genera `manifest.json` con `{file, name}`; el nombre mostrado es el archivo sin extensión. También se puede subir un coche adicional desde la app, guardado como Blob en IndexedDB con clave `car-<id>`. Si falta imagen se dibuja un rectángulo de reserva.
 
 Los sonidos siguen siendo sintetizados con WebAudio; no hay subida de audio.
 

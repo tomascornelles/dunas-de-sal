@@ -100,7 +100,13 @@ export function showCarSelector(cars, images, onPick, onBack) {
   }
 }
 
-export function showGarage(cars, statuses, images, onUpload, onBack) {
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+}
+
+export function showGarage(cars, namesMap, images, onRename, onUpload, onBack) {
   bind({ back: onBack, upload: () => root.querySelector('#garage-upload').click() });
   render(`
     <h1>GARAJE</h1>
@@ -108,12 +114,18 @@ export function showGarage(cars, statuses, images, onUpload, onBack) {
     ${cars.map((car) => `
       <div class="garage-row">
         <img class="garage-car" src="${images[car.id]?.src || ''}" alt="">
-        <span>${car.name} · ${statuses[car.id] ? 'IMAGEN LISTA' : 'SIN IMAGEN'}</span>
+        <input class="garage-name" type="text" data-name="${escapeHtml(car.id)}"
+          value="${escapeHtml(namesMap[car.id] ?? car.name)}" aria-label="Nombre del coche">
       </div>`).join('')}
-    <button data-action="upload">SUBIR COCHE (nombre = archivo)</button>
+    <button data-action="upload">SUBIR COCHE</button>
     <input id="garage-upload" type="file" accept="image/*" hidden>
     <button data-action="back">VOLVER</button>
   `);
+  for (const input of root.querySelectorAll('[data-name]')) {
+    input.addEventListener('change', (event) => {
+      onRename(input.dataset.name, event.target.value.trim());
+    });
+  }
   root.querySelector('#garage-upload').addEventListener('change', (event) => {
     onUpload(event.target.files[0]);
   });

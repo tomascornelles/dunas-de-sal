@@ -1,6 +1,6 @@
 // Genera el manifiesto de coches de assets/vehicles a partir de los archivos presentes.
 // El nombre mostrado en el garaje es el nombre de archivo sin extensión.
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,9 +29,19 @@ const manifest = files.map((file) => ({
   name: sanitizeName(file),
 }));
 
-writeFileSync(
-  path.join(DIR, 'manifest.json'),
-  `${JSON.stringify(manifest, null, 2)}\n`,
-);
+const manifestPath = path.join(DIR, 'manifest.json');
+const content = `${JSON.stringify(manifest, null, 2)}\n`;
+let previous = '';
+try {
+  previous = readFileSync(manifestPath, 'utf8');
+} catch {
+  previous = null;
+}
+if (previous === content) {
+  console.log(`Manifiesto sin cambios (${files.length} coches)`);
+} else {
+  writeFileSync(manifestPath, content);
+  console.log(`Manifiesto actualizado (${files.length} coches)`);
+}
 console.log(`Coches en assets/vehicles: ${files.length}`);
 for (const car of manifest) console.log(`  ${car.name}`);

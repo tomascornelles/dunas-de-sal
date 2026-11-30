@@ -46,6 +46,7 @@ if (typeof savedVolume?.value === 'number') audio.setVolume(savedVolume.value);
 let assets = await loadAssets();
 let cars = [];
 let uploadedRecords = [];
+let carNames = (await getSetting('carNames'))?.value || {};
 
 async function refreshCars() {
   uploadedRecords = (await getAllAssets()).filter((record) => record.id.startsWith('car-'));
@@ -56,6 +57,9 @@ async function refreshCars() {
     uploaded: true,
   }));
   cars = [...folder.cars, ...uploaded.filter((car) => !folder.cars.some((item) => item.id === car.id))];
+  for (const car of cars) {
+    if (carNames[car.id]) car.name = carNames[car.id];
+  }
   assets.cars = { ...folder.images, ...await loadCarImages(uploadedRecords) };
 }
 await refreshCars();
@@ -212,10 +216,13 @@ async function showRecordsScreen() {
 async function showGarageScreen() {
   mode = 'garage';
   ui.hide();
-  const statuses = Object.fromEntries(
-    cars.map((car) => [car.id, Boolean(assets.cars[car.id])]),
-  );
-  ui.showGarage(cars, statuses, assets.cars, async (file) => {
+  ui.showGarage(cars, carNames, assets.cars, async (id, value) => {
+    if (!value) return;
+    carNames[id] = value;
+    await setSetting('carNames', carNames);
+    await refreshCars();
+    showGarageScreen();
+  }, async (file) => {
     if (!file) return;
     const name = file.name.replace(/\.[^.]+$/, '');
     const id = carIdFromName(name);

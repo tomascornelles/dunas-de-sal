@@ -13,7 +13,8 @@
 - `src/main.js` es una máquina de estados (`menu`, `route`, `vehicle`, `playing`, `results`, `gameover`, `complete`, `records`). `src/ui.js` dibuja los menús en DOM sobre el canvas; `src/storage.js` encapsula IndexedDB.
 - Guardado: base de datos **versión 4**. `runs` (partida activa con `carId`), `stageStates` (clave compuesta `[runId, stageIndex]`), `records` (mejor tiempo por `ruta-coche`), `settings` y `assets` (imágenes de coche con clave `car-<id>`). El store `vehicles` se eliminó en la migración a v4. Se guarda al iniciar etapa, cada 1 s, al terminar y al ocultar la pestaña.
 - Los coches se leen de `assets/vehicles/`: `tools/list-vehicles.mjs` genera `manifest.json` con `{file, name}` y `npm run assets` lo actualiza. El nombre se sanea desde el archivo sin extensión (guiones/subrayados → espacio, mayúscula inicial por palabra); actualmente hay siete PNG reales del usuario. No hay editor de assets ni catálogo dinámico (`editor.js` y `catalog.js` se eliminaron).
-- `ui.showCarSelector` y `ui.showGarage` reciben el mapa de imágenes y muestran miniaturas de 36×36. El input de archivo va oculto tras un botón estilizado (`data-action="upload"`) y `render()` añade la clase `secondary` a todo botón “VOLVER”.
+- `ui.showCarSelector` y `ui.showGarage` reciben el mapa de imágenes y muestran miniaturas de 36×36. El input de archivo va oculto tras un botón estilizado (`data-action="upload"`) y `render()` añade la clase `secondary` a todo botón “VOLVER”. El garaje permite renombrar cualquier coche; los nombres se guardan en `settings.carNames` y `refreshCars()` los aplica.
+- `render.js` añade agitación de cámara y líneas de velocidad proporcionales a `speed / CAR_STATS.maxSpeed`.
 - `loadFolderCars()` en `src/assets.js` carga el manifiesto y las imágenes; `refreshCars()` en `main.js` combina esos coches con los subidos desde la app (Blobs `car-<id>` en `assets`). `carIdFromName()` deriva el id. Coche dibujado a 36×36 apuntando arriba, `CAR_COLLISION_RADIUS = 9`.
 - Velocidad: `CAR_STATS.maxSpeed = 100` px/s y `KMH_PER_PX = 1.8` → **180 km/h** en pista; fuera de pista `OFF_ROAD_DRAG = 1.8` reduce la velocidad.
 - `world.startAngle` es el rumbo del primer tramo; `startStage` lo usa para que el coche no salga del revés. Al reanudar se usa el ángulo guardado.
@@ -48,6 +49,7 @@
 
 ## Preferencias del usuario
 - El usuario quiere que **siempre se le pregunte** antes de hacer commit o push (y antes de cualquier acción con efecto externo). No des por sentada la autorización de mensajes anteriores: pregunta en cada ocasión, aunque la respuesta haya sido afirmativa antes.
+- **No reemplazar ni borrar assets modificados a mano sin preguntar.** `npm run assets` omite los PNG cambiados a mano (usa `npm run assets -- --force` solo con confirmación explícita). `tools/list-vehicles.mjs` solo reescribe `manifest.json` si cambió.
 
 ## Convención
 - Si cambias una decisión de diseño, actualiza `DESIGN.md` en el mismo cambio para que no quede obsoleto.

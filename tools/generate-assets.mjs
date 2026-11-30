@@ -1,7 +1,7 @@
 // Genera todos los PNG del juego sin dependencias externas.
 // Uso: npm run assets
 import zlib from 'node:zlib';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PALETTE } from '../src/palette.js';
@@ -201,8 +201,15 @@ function encodePNG(w, h, buf) {
   ]);
 }
 
+const FORCE = process.argv.includes('--force');
+
 function savePNG(file, w, h, buf) {
-  writeFileSync(file, encodePNG(w, h, buf));
+  const data = encodePNG(w, h, buf);
+  if (existsSync(file) && !FORCE && !readFileSync(file).equals(data)) {
+    console.log(`OMITIDO (modificado a mano): ${path.relative(ROOT, file)}`);
+    return;
+  }
+  writeFileSync(file, data);
   console.log(`${path.relative(ROOT, file)}  ${w}x${h}`);
 }
 

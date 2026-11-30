@@ -138,6 +138,7 @@ function startStage(saved = null) {
   input.clear();
   ui.hide();
   showHud();
+  audio.setActive(true);
   persist();
 }
 
@@ -151,6 +152,7 @@ async function showMenu() {
   camera = null;
   ui.hide();
   hideHud();
+  audio.setActive(false);
   ctx.fillStyle = '#1A1410';
   ctx.fillRect(0, 0, viewport.width, viewport.height);
   const hasSave = Boolean(await getActiveRun());
@@ -249,10 +251,9 @@ function showOptionsScreen() {
       await setSetting('audioEnabled', enabled);
       showOptionsScreen();
     },
-    onVolume: async (delta) => {
-      const value = Math.max(0, Math.min(1, Math.round((audio.getVolume() + delta) * 10) / 10));
-      audio.setVolume(value);
-      await setSetting('volume', value);
+    onVolume: async (value) => {
+      audio.setVolume(Math.max(0, Math.min(1, value)));
+      await setSetting('volume', audio.getVolume());
       showOptionsScreen();
     },
     onBack: showMenu,
@@ -394,6 +395,7 @@ async function retryStage() {
 function showPauseScreen() {
   paused = true;
   input.clear();
+  audio.setActive(false);
   ui.showPause({
     inverted: input.isInverted(),
     audioEnabled: audio.isEnabled(),
@@ -411,10 +413,9 @@ function showPauseScreen() {
       await setSetting('audioEnabled', enabled);
       showPauseScreen();
     },
-    onVolume: async (delta) => {
-      const value = Math.max(0, Math.min(1, Math.round((audio.getVolume() + delta) * 10) / 10));
-      audio.setVolume(value);
-      await setSetting('volume', value);
+    onVolume: async (value) => {
+      audio.setVolume(Math.max(0, Math.min(1, value)));
+      await setSetting('volume', audio.getVolume());
       showPauseScreen();
     },
     onScale: async (value) => {
@@ -432,6 +433,7 @@ function togglePause() {
   if (paused) {
     paused = false;
     input.clear();
+    audio.setActive(true);
     ui.hide();
   } else {
     showPauseScreen();

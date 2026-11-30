@@ -98,6 +98,11 @@ export function createAudio() {
       enabled = value;
       if (master && context) master.gain.value = value ? volume : 0;
     },
+    setActive(active) {
+      if (!context) return;
+      if (active) context.resume();
+      else context.suspend();
+    },
     setVolume(value) {
       volume = value;
       if (master && context && enabled) master.gain.value = value;

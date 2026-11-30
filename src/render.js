@@ -35,7 +35,8 @@ export function render(ctx, assets, vehicle, world, camera, particles) {
     ctx.save();
     ctx.translate(anchorX, anchorY + 3);
     ctx.rotate(vehicle.angle);
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.75;
+    ctx.filter = 'brightness(0.15)';
     ctx.drawImage(
       image,
       -CAR_IMAGE_SIZE / 2,

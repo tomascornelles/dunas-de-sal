@@ -1,4 +1,4 @@
-import { CHECKPOINTS_PER_STAGE, VEHICLE_STATS } from './config.js';
+import { CHECKPOINTS_PER_STAGE, CAR_STATS } from './config.js';
 import { isOnRoad } from './world.js';
 
 const CP_RADIUS = 16;
@@ -29,7 +29,7 @@ export function updateStage(stage, world, vehicle, collided, dt) {
   if (stage.status !== 'running') return;
 
   stage.elapsed += dt;
-  const maxSpeed = vehicle.stats?.maxSpeed ?? VEHICLE_STATS[vehicle.id]?.maxSpeed ?? 70;
+  const maxSpeed = vehicle.stats?.maxSpeed ?? CAR_STATS.maxSpeed;
   const moving = Math.abs(vehicle.speed) > 1;
 
   const burn = moving ? 0.6 + 0.9 * (Math.abs(vehicle.speed) / maxSpeed) : 0.12;

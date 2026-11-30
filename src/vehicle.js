@@ -1,4 +1,4 @@
-import { MAP_TILES, TILE, VEHICLE_STATS } from './config.js';
+import { CAR_IMAGE_SIZE, CAR_STATS, MAP_TILES, TILE } from './config.js';
 
 const WORLD_W = MAP_TILES * TILE;
 const WORLD_H = MAP_TILES * TILE;
@@ -8,30 +8,28 @@ const STEER_RESPONSE = 3.5;
 const STEER_CURVE = 1.6;
 const OFF_ROAD_DRAG = 1.8;
 
-export function createVehicle(id = 'rover', index = 0, stats = VEHICLE_STATS.rover) {
+export function createVehicle(carId, angle = 0) {
   return {
-    id,
-    index,
-    stats,
+    id: carId,
+    stats: CAR_STATS,
     x: WORLD_W / 2,
     y: WORLD_H / 2,
-    angle: 0,
+    angle,
     speed: 0,
     steer: 0,
     dir: 0,
-    frame: 0,
-    animTime: 0,
+    size: CAR_IMAGE_SIZE,
   };
 }
 
 export function updateVehicle(vehicle, input, dt, offRoad = false) {
-  const stats = vehicle.stats || VEHICLE_STATS[vehicle.id] || VEHICLE_STATS.rover;
+  const stats = vehicle.stats;
+  const throttle = input.isDown('throttle');
+  const brake = input.isDown('brake');
 
-  if (input.isDown('throttle')) vehicle.speed += stats.accel * dt;
-  if (input.isDown('brake')) vehicle.speed -= stats.brake * dt;
-  if (!input.isDown('throttle') && !input.isDown('brake')) {
-    vehicle.speed -= vehicle.speed * stats.drag * dt;
-  }
+  if (throttle) vehicle.speed += stats.accel * dt;
+  if (brake) vehicle.speed -= stats.brake * dt;
+  if (!throttle && !brake) vehicle.speed -= vehicle.speed * stats.drag * dt;
   if (offRoad) vehicle.speed -= vehicle.speed * OFF_ROAD_DRAG * dt;
   vehicle.speed = Math.max(-stats.reverse, Math.min(stats.maxSpeed, vehicle.speed));
 
@@ -53,6 +51,4 @@ export function updateVehicle(vehicle, input, dt, offRoad = false) {
   vehicle.y = Math.max(8, Math.min(WORLD_H - 8, vehicle.y));
 
   vehicle.dir = Math.round(vehicle.angle / EIGHTH) % 8;
-  vehicle.animTime += dt * Math.min(1, Math.abs(vehicle.speed) / 30);
-  vehicle.frame = Math.floor(vehicle.animTime / 0.12) % 2;
 }

@@ -1,4 +1,4 @@
-import { FRAME_H, FRAME_W } from './config.js';
+import { CAR_IMAGE_SIZE } from './config.js';
 import { drawWorld, ANCHOR_Y } from './world.js';
 import { drawParticles } from './particles.js';
 import { viewport } from './viewport.js';
@@ -21,10 +21,19 @@ export function render(ctx, assets, vehicle, world, particles) {
   ctx.restore();
 
   ctx.imageSmoothingEnabled = false;
-  const sy = vehicle.index * 2 * FRAME_H + vehicle.frame * FRAME_H;
-  ctx.drawImage(
-    assets.vehicles,
-    0, sy, FRAME_W, FRAME_H,
-    Math.round(anchorX - FRAME_W / 2), Math.round(anchorY - FRAME_H / 2), FRAME_W, FRAME_H,
-  );
+  const image = assets.cars?.[vehicle.id];
+  if (image) {
+    ctx.drawImage(
+      image,
+      Math.round(anchorX - CAR_IMAGE_SIZE / 2),
+      Math.round(anchorY - CAR_IMAGE_SIZE / 2),
+      CAR_IMAGE_SIZE,
+      CAR_IMAGE_SIZE,
+    );
+  } else {
+    ctx.fillStyle = '#C0392B';
+    ctx.fillRect(
+      Math.round(anchorX - 9), Math.round(anchorY - 18), 18, 36,
+    );
+  }
 }

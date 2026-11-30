@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { PALETTE } from '../src/palette.js';
 import {
   CHAR_TO_COLOR, TERRAIN, TERRAIN_ORDER, OBJECTS, OBJECT_ORDER,
-  UI_ICONS, UI_ORDER, VEHICLE_PARTS, APP_ICON_RECTS,
+  UI_ICONS, UI_ORDER, APP_ICON_RECTS,
   PROPS, PROP_ORDER, ROAD_TILES,
 } from './pixels.js';
 import { PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE } from '../src/config.js';
@@ -206,33 +206,6 @@ function savePNG(file, w, h, buf) {
   console.log(`${path.relative(ROOT, file)}  ${w}x${h}`);
 }
 
-function buildVehicle(parts, withDust) {
-  const buf = canvas(16, 24);
-  for (const [color, x, y, w, h] of parts) fillRect(buf, 16, 24, x, y, w, h, colorFor(color));
-  if (withDust) {
-    for (const [x, y] of [[4, 21], [11, 21], [5, 23], [10, 23]]) {
-      putPixel(buf, 16, 24, x, y, RGBA.sandMid);
-    }
-  }
-  return buf;
-}
-
-function generateVehicles() {
-  const ids = Object.keys(VEHICLE_PARTS);
-  const buf = canvas(8 * 16, ids.length * 2 * 24);
-  ids.forEach((id, vehicleIndex) => {
-    for (let frame = 0; frame < 2; frame += 1) {
-      const base = buildVehicle(VEHICLE_PARTS[id], frame === 1);
-      for (let dir = 0; dir < 8; dir += 1) {
-        const rotated = rotateFit(base, 16, 24, dir * 45, 16, 24);
-        blit(buf, 8 * 16, rotated, 16, 24, dir * 16, vehicleIndex * 48 + frame * 24);
-      }
-    }
-  });
-  savePNG(path.join(SPRITES, 'vehicles.png'), 8 * 16, ids.length * 2 * 24, buf);
-  return ids;
-}
-
 function generateTerrain() {
   const width = (TERRAIN_ORDER.length + ROAD_TILES.length) * 16;
   const buf = canvas(width, 16);
@@ -281,8 +254,6 @@ function generateIcons() {
 
 mkdirSync(SPRITES, { recursive: true });
 mkdirSync(ICONS, { recursive: true });
-const ids = generateVehicles();
-console.log(`Orden de vehiculos: ${ids.join(', ')}`);
 generateTerrain();
 generateObjects();
 generateUI();

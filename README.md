@@ -8,13 +8,13 @@ Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin
 
 - **PWA offline**: manifiesto, service worker con caché del app shell y de los assets.
 - **Rutas de 1, 5, 10, 15 o 20 etapas**, con mapa de 320 × 320 tiles por etapa y trazado serpenteante de ida y vuelta (pista de 3 tiles de ancho) con 24 tiles de margen sin pista en los bordes. Los tiles de pista llevan **bordes que se unen** con los tiles vecinos y hay **arcos de salida y meta**.
-- **Seis vehículos** con estadísticas propias (moto, quad, buggy, rover, competición y camión) y creación de vehículos personalizados desde el editor.
+- **Cinco coches del rally** (AUDI Quattro S1, PEUGEOT 205 T16, MITSUBISHI Pajero Evo, NISSAN Navara y VOLKSWAGEN Touraeg). Sus imágenes se suben desde el garaje; no hay editor de assets ni otros vehículos.
 - **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo apunta siempre hacia arriba y se ancla a 1/3 del borde inferior; es la pista la que gira de forma continua.
 - **Recursos**: combustible, desgaste, 14 pickups por etapa, 5 checkpoints que hay que pasar en orden y meta bloqueada hasta completarlos.
 - **Roadbook** estilo Dakar: muestra solo el siguiente checkpoint (o la meta), con flecha grande, distancia y contador `CP n/5`.
 - **Taller entre etapas**: no hay recuperación gratuita; se ganan créditos por etapa y se gastan en repostar, reparar o comprar kits consumibles.
 - **Clasificaciones**: 9 rivales fantasma con tiempos deterministas por semilla, visibles en el taller y en el resultado final, nunca en pista.
-- **Editor de assets** dentro de la app: subida de PNG y audio, editor de píxeles con la paleta del juego, secciones colapsables, sustitución y restauración de originales.
+- **Garaje** para subir la imagen (36 × 36) de cada uno de los cinco coches. No hay editor de assets ni vehículos adicionales.
 - **Resolución dinámica**: el canvas ocupa toda la ventana, con escala de píxel configurable (1x–4x, por defecto 3x).
 
 ---
@@ -64,7 +64,7 @@ En móvil no hay botones de conducción: **tocar la pantalla acelera**, **desliz
 
 ## Cómo se juega
 
-1. **Menú principal**: nueva partida, continuar, editor de assets, opciones o récords.
+1. **Menú principal**: nueva partida, continuar, garaje, opciones o récords.
 2. **Selector de ruta**: elige 1, 5, 10, 15 o 20 etapas.
 3. **Selector de vehículo**: elige uno de los disponibles.
 4. **Etapa**: conduce, pasa los 5 checkpoints en orden y llega a la meta antes de quedarte sin combustible o destruir el coche.
@@ -90,12 +90,12 @@ Para recuperar desgaste y combustible usa los pickups del mapa, los kits (`F`/`G
 Los PNG por defecto se **generan**, no se editan a mano:
 
 - `src/palette.js`: paleta compartida.
-- `tools/pixels.js`: matrices de píxeles y formas de los vehículos.
+- `tools/pixels.js`: matrices de píxeles del terreno, objetos, interfaz y arcos.
 - `tools/generate-assets.mjs`: escritor de PNG con `zlib`, sin librerías externas.
 
-Salida en `assets/sprites/` (vehículos, terreno, objetos, interfaz y decoración de pista) y `assets/icons/` (iconos PWA). Ejecuta `npm run assets` tras cambiar la paleta o las definiciones.
+Salida en `assets/sprites/` (terreno, objetos, interfaz y arcos) y `assets/icons/` (iconos PWA). Ejecuta `npm run assets` tras cambiar la paleta o las definiciones. Las imágenes de los coches **no** se generan: se suben desde el garaje.
 
-El **editor de assets** del menú permite sustituir cualquier ranura por un PNG propio, pintarla píxel a píxel, subir sonidos y crear vehículos nuevos con un formulario de estadísticas. Todo se guarda como `Blob` en IndexedDB y prevalece sobre los archivos generados. Los iconos del manifiesto PWA siguen siendo los archivos del disco; el favicon del documento sí se actualiza en caliente.
+El **garaje** permite subir, para cada uno de los cinco coches, una imagen de **36 × 36 px** (el vehículo ocupa los 18 × 36 centrales). Se guarda como `Blob` en IndexedDB y se dibuja tal cual, apuntando hacia arriba. La pista de cada etapa comienza orientada en la dirección inicial del trazado para que el coche no salga del revés.
 
 ---
 
@@ -109,8 +109,7 @@ Todo se guarda en IndexedDB (base de datos `dakar-game`, versión 3), sin envío
 | `stageStates` | Estado de etapa por `(runId, stageIndex)`: recursos, posición y checkpoints |
 | `records` | Mejor tiempo por combinación de ruta y vehículo |
 | `settings` | Escala de píxel, audio y volumen |
-| `assets` | PNG y sonidos subidos por el jugador |
-| `vehicles` | Vehículos creados en el editor |
+| `assets` | Imágenes de los cinco coches subidas desde el garaje |
 
 Se guarda al iniciar etapa, cada segundo, al terminar y al ocultar la pestaña.
 
@@ -132,7 +131,6 @@ src/
   rivals.js             Competidores fantasma
   storage.js            IndexedDB
   assets.js             Composición de atlas con assets propios
-  editor.js             Editor de assets
   ui.js / hud.js        Menús y HUD en DOM
   input.js              Teclado y gestos táctiles
   audio.js / particles.js

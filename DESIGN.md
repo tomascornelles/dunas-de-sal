@@ -32,8 +32,8 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 | Récords | Mejor tiempo por longitud de ruta y vehículo |
 | Rivales | 9 competidores fantasma, visibles solo en clasificaciones |
 | Canvas | Ocupa toda la ventana; resolución interna = ventana / escala (1x–4x, defecto 3x) |
-| Assets propios | Editor dentro de la app: subir PNG/audio, editor de píxeles, guardar en IndexedDB como Blob |
-| Editor | Secciones colapsables (solo una abierta) y formulario para crear vehículos jugables |
+| Coches | Cinco coches fijos; el jugador sube su imagen de 36×36 desde el garaje |
+| Assets propios | Solo imágenes de coche, guardadas como Blob en IndexedDB. Sin editor de assets |
 | Audio | WebAudio sintetizado por defecto + sonidos subidos que lo sustituyen |
 | Entrega actual | Fases 1–7 implementadas |
 
@@ -43,10 +43,11 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 
 - Resolución interna **320 × 180 px** (16:9), escalada por enteros al viewport (`image-rendering: pixelated`, `imageSmoothingEnabled = false`).
 - Tile de **16 × 16 px**. Mapa por etapa de **320 × 320 tiles** (5120 × 5120 px) con cámara centrada en el coche.
-- Vehículos de **16 × 24 px** de referencia (la moto más estrecha, el camión más largo), con **8 orientaciones × 2 frames** de animación (ruedas/polvo).
+- Imágenes de coche de **36 × 36 px**, con el vehículo ocupando los **18 × 36 px** centrales (radio de colisión 9 px). Siempre apuntan hacia arriba; gira la pista, no el sprite.
 - Interfaz en **español**.
 - Sin audio en la primera versión jugable (se añade en el pulido).
-- Seis vehículos con siluetas distintas y estadísticas propias, disponibles desde el inicio.
+- Cinco coches fijos: AUDI Quattro S1, PEUGEOT 205 T16, MITSUBISHI Pajero Evo, NISSAN Navara y VOLKSWAGEN Touraeg, con estadísticas comunes.
+- La etapa empieza con el ángulo del primer tramo del camino, para que el coche no salga del revés.
 - **5 checkpoints por etapa**, que hay que pasar en orden; la meta no se valida hasta completarlos.
 - Indicador de progreso: **roadbook estilo Dakar** que muestra solo el siguiente objetivo con flecha grande, distancia y contador `CP n/5`; al pasar los cinco muestra la meta. No hay minimapa.
 - El vehículo apunta **siempre hacia arriba** y se ancla a 1/3 del borde inferior; la pista rota alrededor de él con ángulo continuo e interpolación suave, sin saltos de 45°. Solo se usan los dos frames de la vista superior de cada vehículo.
@@ -88,7 +89,6 @@ Paleta propuesta (16 colores, tema desierto):
 
 | Archivo | Contenido | Dimensiones |
 |---|---|---|
-| `assets/sprites/vehicles.png` | 6 vehículos × 8 direcciones × 2 frames | 128 × 288 px (6 filas de 48) |
 | `assets/sprites/terrain.png` | 8 tiles de terreno | 128 × 16 px |
 | `assets/sprites/objects.png` | roca, cactus, palmera, arbusto, barril, chatarra, CP, bandera | atlas 128 × 64 px |
 | `assets/sprites/ui.png` | iconos de combustible, desgaste, reloj, flechas del roadbook | 64 × 32 px |
@@ -98,25 +98,17 @@ Paleta propuesta (16 colores, tema desierto):
 
 Tiles de terreno: arena clara, arena media, arena oscura, duna, camino, camino desgastado, sombra, charco. El camino es arena compactada clara con guijarros dispersos, sin rayas paralelas.
 
-### 4.3 Ranuras editables y editor
+### 4.3 Garaje de coches
 
-`src/config.js` define `ASSET_SLOTS`: 6 vehículos (fila de 128×48), 8 tiles de terreno (16×16), 8 objetos (32×32), 8 iconos de UI (16×16) y 2 iconos PWA (192/512). Cada ranura puede sustituirse desde el menú **Editor de assets**:
+El menú **Garaje** muestra los cinco coches fijos con su nombre y permite subir para cada uno una imagen PNG de 36 × 36 px. La imagen se guarda como Blob en la tienda `assets` de IndexedDB con la clave `car-<id>` y se usa tal cual en pantalla (sin editores, sin spritesheets y sin vehículos adicionales). Si no hay imagen, se dibuja un rectángulo de reserva.
 
-- **Subir PNG**: se guarda como Blob en la tienda `assets` de IndexedDB y se aplica sobre el atlas correspondiente.
-- **Editor de píxeles**: cuadrícula con la paleta compartida, lápiz/borrador/limpiar y guardado como PNG en la misma ranura.
-- **Quitar custom**: restaura el sprite generado.
-
-Los PNG generados siguen sirviendo de base y se reconstruyen al cargar; los assets del usuario tienen prioridad y funcionan offline.
-
-El editor muestra las categorías como acordeón: solo una queda abierta. En **Coches** hay un formulario **Añadir vehículo** (nombre, aceleración, velocidad máxima, marcha atrás, freno, giro y rozamiento). El coche nuevo se crea con una copia del sprite del Rover como base, aparece de inmediato en el selector y puede pintarse o sustituirse después. También puede borrarse.
-
-La categoría **Sonidos** tiene seis ranuras (motor, golpe, recogida, checkpoint, meta y derrota). Sin archivos propios se usan sonidos sintetizados con WebAudio.
+Los sonidos siguen siendo sintetizados con WebAudio; no hay subida de audio.
 
 ### 4.4 Generador de PNG
 
 `tools/generate-assets.mjs`:
 
-- Los píxeles se definen en `tools/pixels.js` (fuente de la verdad): **matrices de caracteres de color** para terreno/objetos/UI y **listas de rectas** para los vehículos.
+- Los píxeles se definen en `tools/pixels.js` (fuente de la verdad): **matrices de caracteres de color** para terreno/objetos/UI y **listas de rectas** para los arcos.
 - El script convierte cada matriz a PNG usando `zlib.deflateSync` + CRC32, **sin dependencias externas**.
 - Comando: `npm run assets` → regenera todos los PNG.
 - Ventajas: no hace falta Aseprite, los assets son deterministas y se versionan como código; cambiar un color es cambiar una línea.
@@ -233,24 +225,17 @@ CP    DIST.   INDICACIÓN   ESTADO
 - Ocupa una esquina de la pantalla; se puede plegar/desplegar con una tecla (`R`) o un botón táctil.
 - La meta permanece bloqueada hasta que los 5 CP se hayan pasado en orden.
 
-### Vehículos (6 modelos, siluetas distintas)
+### Coches
 
-| Modelo | Velocidad | Agarre | Consumo | Resistencia |
-|---|---|---|---|---|
-| Moto | Muy alta | Baja | Baja | Muy baja |
-| Quad | Alta | Media | Media | Baja |
-| Buggy | Alta | Media | Alta | Baja |
-| Rover | Media | Alta | Media | Media |
-| Coche de competición | Muy alta | Alta | Alta | Media |
-| Camión | Baja | Media | Alta | Muy alta |
+Los cinco coches comparten estadísticas (`CAR_STATS`): aceleración 60, velocidad máxima 70, marcha atrás 26, freno 120, giro 2,1 y rozamiento 0,9. Cada uno se distingue solo por su imagen, subida desde el garaje.
 
 ---
 
 ## 8. Flujo de partida
 
-1. **Menú principal** → Nueva partida / Continuar / Récords.
+1. **Menú principal** → Nueva partida / Continuar / Garaje / Opciones / Récords.
 2. **Selector de ruta**: 1, 5, 10, 15 o 20 etapas.
-3. **Selector de vehículo**: Moto / Quad / Buggy / Rover / Coche de competición / Camión.
+3. **Selector de coche**: los cinco coches del rally.
 4. **Etapa 1..N**: conducción, CP en orden → meta o derrota.
    - Derrota → pantalla de fin de partida (guardar récord si procede).
    - Meta → pantalla de resultados (tiempo, combustible restante, desgaste) → **recuperación automática al 100 %** → etapa siguiente.
@@ -289,8 +274,8 @@ Guardado: al iniciar etapa, cada ~1 s, al cambiar de etapa, al cerrar/ocultar la
 | 3 ✅ | Mundo procedural + colisiones | Etapa recorrible con semilla (hecho) |
 | 4 ✅ | Vehículo, recursos, HUD | Etapa jugable con meta/derrota (hecho) |
 | 5 ✅ | Selector, flujo de etapas, IndexedDB | Partida completa 1–20 etapas, guardado (hecho) |
-| 6 ✅ | Resolución dinámica, editor de assets y opciones | Canvas a toda ventana + editor (hecho) |
-| 7 ✅ | Audio sintetizado/subible, partículas y mejoras del editor | Prototipo presentable (hecho) |
+| 6 ✅ | Resolución dinámica y opciones | Canvas a toda ventana (hecho) |
+| 7 ✅ | Audio sintetizado y partículas | Prototipo presentable (hecho) |
 | 8 ✅ | Taller, kits consumibles y 9 rivales fantasma | Gamificación hecha (sin eventos) |
 | — | `npm test`: 75 pruebas unitarias sin dependencias | Verificación automática de la lógica |
 
@@ -298,6 +283,6 @@ Guardado: al iniciar etapa, cada ~1 s, al cambiar de etapa, al cerrar/ocultar la
 
 ## 12. Estado de las decisiones
 
-**Todo cerrado para empezar a implementar:** título *Dunas de Sal*, tono de ficción desierto, 6 vehículos con siluetas distintas, 5 CP por etapa en orden, roadbook de instrucciones, audio en el pulido, mapas de 320 × 320 tiles con trazado serpenteante y margen de 24 tiles, sin minimapa, dificultad = más obstáculos, récords por ruta y vehículo.
+**Decisiones vigentes:** título *Dunas de Sal*, tono de ficción desierto, cinco coches fijos con imagen subida desde el garaje, 5 CP por etapa en orden, roadbook de instrucciones, audio sintetizado, mapas de 320 × 320 tiles con trazado serpenteante y margen de 24 tiles, sin minimapa, dificultad = más obstáculos, récords por ruta y coche.
 
-Fases 1 a 8 completadas: `npm run assets` genera los PNG y `npm run dev` sirve la PWA en `http://localhost:8000`. Partida completa, canvas a toda la ventana, editor de assets, audio y partículas, taller con créditos y kits, y nueve rivales fantasma con clasificaciones. Según lo acordado, no se incluyeron eventos aleatorios ni rivales visibles en pista.
+Fases 1 a 8 completadas: `npm run assets` genera los PNG y `npm run dev` sirve la PWA en `http://localhost:8000`. Partida completa con cinco coches del garaje, canvas a toda la ventana, audio y partículas, taller con créditos y kits, y nueve rivales fantasma con clasificaciones. Según lo acordado, no se incluyeron eventos aleatorios ni rivales visibles en pista.

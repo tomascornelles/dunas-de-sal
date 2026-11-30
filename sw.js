@@ -1,4 +1,4 @@
-const CACHE = 'dunas-de-sal-v32';
+const CACHE = 'dunas-de-sal-v34';
 
 const SHELL = [
   './',
@@ -10,8 +10,6 @@ const SHELL = [
   './src/palette.js',
   './src/rng.js',
   './src/viewport.js',
-  './src/editor.js',
-  './src/catalog.js',
   './src/audio.js',
   './src/particles.js',
   './src/assets.js',
@@ -29,7 +27,6 @@ const SHELL = [
 ];
 
 const ASSETS = [
-  './assets/sprites/vehicles.png',
   './assets/sprites/terrain.png',
   './assets/sprites/objects.png',
   './assets/sprites/ui.png',

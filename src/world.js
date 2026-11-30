@@ -1,7 +1,7 @@
 import {
   MAP_TILES, TILE,
   OBJECT_IDS, OBJECT_CELL, OBJECT_COLS,
-  PROP_IDS, PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE,
+  PROP_IDS, PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE, CAR_COLLISION_RADIUS,
 } from './config.js';
 import { mulberry32, stageSeed } from './rng.js';
 import { viewport } from './viewport.js';
@@ -144,9 +144,13 @@ export function createWorld(baseSeed, stageIndex = 0) {
     });
   }
   const last = path[path.length - 1];
+  const first = path[0];
+  const next = path[1] || first;
+  const startAngle = Math.atan2(next.x - first.x, first.y - next.y);
 
   return {
     seed,
+    startAngle,
     stageIndex,
     tiles,
     road,
@@ -187,7 +191,7 @@ export function resolveCollisions(vehicle, world) {
     if (!object.solid) continue;
     const dx = vehicle.x - object.x;
     const dy = vehicle.y - object.y;
-    const minimum = object.radius + 7;
+    const minimum = object.radius + CAR_COLLISION_RADIUS;
     const distanceSq = dx * dx + dy * dy;
     if (distanceSq >= minimum * minimum) continue;
 

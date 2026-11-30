@@ -34,14 +34,14 @@ export function hide() {
   callbacks = {};
 }
 
-export function showMenu({ hasSave, onNew, onContinue, onRecords, onEditor, onOptions }) {
-  bind({ new: onNew, continue: onContinue, records: onRecords, editor: onEditor, options: onOptions });
+export function showMenu({ hasSave, onNew, onContinue, onRecords, onGarage, onOptions }) {
+  bind({ new: onNew, continue: onContinue, records: onRecords, garage: onGarage, options: onOptions });
   render(`
     <h1>DUNAS DE SAL</h1>
     <p>Rally pixel-art · 100 % local</p>
     <button data-action="new">NUEVA PARTIDA</button>
     ${hasSave ? '<button data-action="continue">CONTINUAR PARTIDA</button>' : ''}
-    <button data-action="editor">EDITOR DE ASSETS</button>
+    <button data-action="garage">GARAJE</button>
     <button data-action="options">OPCIONES</button>
     <button data-action="records">RÉCORDS</button>
   `);
@@ -80,16 +80,33 @@ export function showRouteSelector(onPick, onBack) {
   }
 }
 
-export function showVehicleSelector(vehicles, onPick, onBack) {
+export function showCarSelector(cars, onPick, onBack) {
   bind({ back: onBack });
   render(`
-    <h1>VEHÍCULO</h1>
+    <h1>COCHE</h1>
     <p>Elige tu montura</p>
-    ${vehicles.map((vehicle) => `<button data-action="pick-${vehicle.id}">${vehicle.name.toUpperCase()}</button>`).join('')}
+    ${cars.map((car) => `<button data-action="pick-${car.id}">${car.name}</button>`).join('')}
     <button data-action="back">VOLVER</button>
   `);
-  for (const vehicle of vehicles) {
-    root.querySelector(`[data-action="pick-${vehicle.id}"]`).addEventListener('click', () => onPick(vehicle));
+  for (const car of cars) {
+    root.querySelector(`[data-action="pick-${car.id}"]`).addEventListener('click', () => onPick(car));
+  }
+}
+
+export function showGarage(cars, statuses, onUpload, onBack) {
+  bind({ back: onBack });
+  render(`
+    <h1>GARAJE</h1>
+    <p>Sube una imagen de 36×36 por coche (el vehículo ocupa 18×36)</p>
+    ${cars.map((car) => `
+      <div class="garage-row">
+        <span>${car.name} · ${statuses[car.id] ? 'IMAGEN CARGADA' : 'SIN IMAGEN'}</span>
+        <input type="file" accept="image/*" data-car="${car.id}">
+      </div>`).join('')}
+    <button data-action="back">VOLVER</button>
+  `);
+  for (const input of root.querySelectorAll('[data-car]')) {
+    input.addEventListener('change', (event) => onUpload(input.dataset.car, event.target.files[0]));
   }
 }
 

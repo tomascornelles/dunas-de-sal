@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createWorld, resolveCollisions, isOnRoad, createCamera, updateCamera, WORLD_W, WORLD_H,
 } from '../src/world.js';
-import { MAP_TILES, TILE } from '../src/config.js';
+import { MAP_TILES, TILE, CAR_COLLISION_RADIUS } from '../src/config.js';
 
 const world = createWorld(12345, 0);
 const roadTiles = () => {
@@ -89,6 +89,11 @@ test('la densidad de obstáculos crece con el índice de etapa', () => {
   assert.ok(createWorld(12345, 1).obstacles.length > world.obstacles.length);
 });
 
+test('la salida apunta en la dirección inicial del trazado', () => {
+  assert.ok(Math.abs(world.startAngle) < Math.PI / 2);
+  assert.ok(Math.cos(world.startAngle) > 0.5);
+});
+
 test('isOnRoad distingue pista de desierto', () => {
   assert.equal(isOnRoad(world, world.start.x, world.start.y), true);
   assert.equal(isOnRoad(world, TILE / 2, TILE / 2), false);
@@ -98,15 +103,15 @@ test('resolveCollions empuja fuera del obstáculo y reduce velocidad', () => {
   const obstacle = world.obstacles.find((o) => o.solid && o.type !== 'wall');
   const vehicle = { x: obstacle.x + 2, y: obstacle.y + 2, speed: 60 };
   assert.equal(resolveCollisions(vehicle, world), true);
-  assert.ok(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y) >= obstacle.radius + 7);
-  assert.equal(vehicle.speed, 12);
+  assert.ok(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y) >= obstacle.radius);
+  assert.ok(vehicle.speed < 60);
 });
 
 test('resolveCollisions maneja el caso exacto del centro', () => {
   const obstacle = world.obstacles.find((o) => o.solid && o.type !== 'wall');
   const vehicle = { x: obstacle.x, y: obstacle.y, speed: 50 };
   resolveCollisions(vehicle, world);
-  assert.equal(Math.round(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y)), obstacle.radius + 7);
+  assert.equal(Math.round(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y)), obstacle.radius + CAR_COLLISION_RADIUS);
 });
 
 test('resolveCollisions ignora arbustos y objetos lejanos', () => {

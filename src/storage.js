@@ -1,5 +1,5 @@
 const DB_NAME = 'dakar-game';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 let dbPromise;
 
 function openDB() {
@@ -13,7 +13,7 @@ function openDB() {
       if (!db.objectStoreNames.contains('records')) db.createObjectStore('records', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
       if (!db.objectStoreNames.contains('assets')) db.createObjectStore('assets', { keyPath: 'id' });
-      if (!db.objectStoreNames.contains('vehicles')) db.createObjectStore('vehicles', { keyPath: 'id' });
+      if (db.objectStoreNames.contains('vehicles')) db.deleteObjectStore('vehicles');
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -57,6 +57,3 @@ export const getAsset = (id) => get('assets', id);
 export const getAllAssets = () => getAll('assets');
 export const deleteAsset = (id) => transaction('assets', 'readwrite', (objectStore) => objectStore.delete(id));
 
-export const saveVehicle = (vehicle) => put('vehicles', vehicle);
-export const deleteVehicle = (id) => transaction('vehicles', 'readwrite', (objectStore) => objectStore.delete(id));
-export const getAllVehicles = () => getAll('vehicles');

@@ -7,17 +7,17 @@ const storage = await import('../src/storage.js');
 
 beforeEach(() => idb.reset());
 
-test('la base de datos crea todos los stores en la versión 3', async () => {
+test('la base de datos crea todos los stores en la versión 4', async () => {
   await storage.getRecords();
   const db = await new Promise((resolve, reject) => {
-    const request = indexedDB.open('dakar-game', 3);
+    const request = indexedDB.open('dakar-game', 4);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
-  assert.equal(db.version, 3);
+  assert.equal(db.version, 4);
   assert.deepEqual(
     [...db.objectStoreNames].sort(),
-    ['assets', 'records', 'runs', 'settings', 'stageStates', 'vehicles'],
+    ['assets', 'records', 'runs', 'settings', 'stageStates'],
   );
 });
 
@@ -65,10 +65,3 @@ test('assets permite guardar, listar y borrar Blobs por ranura', async () => {
   assert.equal((await storage.getAllAssets()).length, 1);
 });
 
-test('vehicles guarda y elimina coches creados por el jugador', async () => {
-  await storage.saveVehicle({ id: 'custom-x', name: 'Coche X', maxSpeed: 90 });
-  await storage.saveVehicle({ id: 'custom-y', name: 'Coche Y', maxSpeed: 80 });
-  assert.equal((await storage.getAllVehicles()).length, 2);
-  await storage.deleteVehicle('custom-x');
-  assert.deepEqual((await storage.getAllVehicles()).map((vehicle) => vehicle.id), ['custom-y']);
-});

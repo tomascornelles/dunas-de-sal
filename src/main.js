@@ -1,10 +1,9 @@
-import { SCALES, buildAssetSlots } from './config.js';
-import { loadAssets, applyOverrides } from './assets.js';
+import { CARS, SCALES } from './config.js';
+import { loadAssets, loadCarImages } from './assets.js';
 import { createInput } from './input.js';
 import { createVehicle, updateVehicle } from './vehicle.js';
 import { createWorld, createCamera, updateCamera, resolveCollisions, isOnRoad } from './world.js';
 import { createStage, updateStage } from './stage.js';
-import { loadVehicleCatalog } from './catalog.js';
 import { createAudio } from './audio.js';
 import { stageTimes, RIVALS } from './rivals.js';
 import { createParticles, updateParticles } from './particles.js';
@@ -14,10 +13,10 @@ import { stageSeed } from './rng.js';
 import { resizeViewport, viewport } from './viewport.js';
 import {
   saveRun, getActiveRun, saveStageState, getStageState,
-  saveRecord, getRecord, getRecords, getSetting, setSetting, getAllAssets,
+  saveRecord, getRecord, getRecords, getSetting, setSetting,
+  getAllAssets, saveAsset,
 } from './storage.js';
 import * as ui from './ui.js';
-import { showEditor, hideEditor } from './editor.js';
 
 const COSTS = { fuel: 40, repair: 40, fuelKit: 70, repairKit: 70 };
 
@@ -27,7 +26,6 @@ const ctx = canvas.getContext('2d');
 const savedScale = await getSetting('pixelScale');
 const initialScale = SCALES.includes(savedScale?.value) ? savedScale.value : 3;
 resizeViewport(canvas, initialScale);
-
 window.addEventListener('resize', () => resizeViewport(canvas));
 
 if ('serviceWorker' in navigator) {
@@ -36,30 +34,17 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-let catalog = await loadVehicleCatalog();
 const audio = createAudio();
-const soundRecords = await getAllAssets();
-await audio.loadOverrides(soundRecords);
-
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
-
-let assets = await loadAssets(
-  soundRecords,
-  catalog.length,
-  buildAssetSlots(catalog.filter((vehicle) => vehicle.custom)),
-);
 
 const savedAudio = await getSetting('audioEnabled');
 if (savedAudio && savedAudio.value === false) audio.setEnabled(false);
 const savedVolume = await getSetting('volume');
 if (typeof savedVolume?.value === 'number') audio.setVolume(savedVolume.value);
 
-function updateFavicon() {
-  const link = document.querySelector('link[rel="icon"]');
-  if (link) link.href = assets.icon192Url;
-}
-updateFavicon();
+let assets = await loadAssets();
+assets.cars = await loadCarImages(await getAllAssets());
 
 const savedInvert = await getSetting('invertSteer');
 const input = createInput(canvas, savedInvert?.value !== false);
@@ -106,8 +91,7 @@ async function persist() {
 function startStage(saved = null) {
   world = createWorld(run.seedBase, run.stageIndex);
   stage = createStage(run.stageIndex + 1, run.routeLength, saved);
-  const definition = catalog.find((item) => item.id === run.vehicleId) || catalog[0];
-  vehicle = createVehicle(definition.id, definition.index, definition.stats);
+  vehicle = createVehicle(run.carId, saved && !saved.fresh ? saved.angle : world.startAngle);
 
   if (saved) {
     world.pickups.forEach((pickup, i) => {
@@ -118,7 +102,6 @@ function startStage(saved = null) {
     });
     vehicle.x = saved.fresh ? world.start.x : saved.x;
     vehicle.y = saved.fresh ? world.start.y : saved.y;
-    vehicle.angle = saved.fresh ? 0 : saved.angle;
     vehicle.speed = saved.fresh ? 0 : saved.speed ?? 0;
   } else {
     vehicle.x = world.start.x;
@@ -136,7 +119,6 @@ function startStage(saved = null) {
   particles.length = 0;
   input.clear();
   ui.hide();
-  hideEditor();
   showHud();
   persist();
 }
@@ -150,9 +132,7 @@ async function showMenu() {
   vehicle = null;
   camera = null;
   ui.hide();
-  hideEditor();
   hideHud();
-  const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#1A1410';
   ctx.fillRect(0, 0, viewport.width, viewport.height);
   const hasSave = Boolean(await getActiveRun());
@@ -161,26 +141,26 @@ async function showMenu() {
     onNew: showRouteSelection,
     onContinue: continueRun,
     onRecords: showRecordsScreen,
-    onEditor: showEditorScreen,
+    onGarage: showGarageScreen,
     onOptions: showOptionsScreen,
   });
 }
 
 function showRouteSelection() {
   mode = 'route';
-  ui.showRouteSelector(showVehicleSelection, showMenu);
+  ui.showRouteSelector(showCarSelection, showMenu);
 }
 
-function showVehicleSelection(routeLength) {
-  mode = 'vehicle';
-  ui.showVehicleSelector(catalog, (vehicle) => startNewRun(routeLength, vehicle), showRouteSelection);
+function showCarSelection(routeLength) {
+  mode = 'car';
+  ui.showCarSelector(CARS, (car) => startNewRun(routeLength, car), showRouteSelection);
 }
 
-async function startNewRun(routeLength, vehicle) {
+async function startNewRun(routeLength, car) {
   run = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     routeLength,
-    vehicleId: vehicle.id,
+    carId: car.id,
     stageIndex: 0,
     seedBase: Math.floor(Math.random() * 0x7FFFFFFF),
     status: 'active',
@@ -201,6 +181,7 @@ async function continueRun() {
     return;
   }
   run = found;
+  run.carId ??= CARS[0].id;
   run.credits ??= 0;
   run.kits ??= { fuel: 0, repair: 0 };
   run.rivalTotals ??= Object.fromEntries(RIVALS.map((rival) => [rival.id, 0]));
@@ -210,22 +191,24 @@ async function continueRun() {
 
 async function showRecordsScreen() {
   mode = 'records';
-  const names = Object.fromEntries(catalog.map((vehicle) => [vehicle.id, vehicle.name]));
+  const names = Object.fromEntries(CARS.map((car) => [car.id, car.name]));
   ui.showRecords(await getRecords(), names, showMenu);
 }
 
-function showEditorScreen() {
-  mode = 'editor';
+async function showGarageScreen() {
+  mode = 'garage';
   ui.hide();
-  input.clear();
-  showEditor({
-    assets,
-    audio,
-    catalog,
-    onBack: showMenu,
-    onChanged: () => updateFavicon(),
-    onCatalogChanged: (next) => { catalog = next; },
-  });
+  const records = await getAllAssets();
+  const loaded = new Set(records.map((record) => record.id));
+  const statuses = Object.fromEntries(
+    CARS.map((car) => [car.id, loaded.has(`car-${car.id}`)]),
+  );
+  ui.showGarage(CARS, statuses, async (carId, file) => {
+    if (!file) return;
+    await saveAsset({ id: `car-${carId}`, blob: file, name: file.name, addedAt: Date.now() });
+    assets.cars = await loadCarImages(await getAllAssets());
+    showGarageScreen();
+  }, showMenu);
 }
 
 function showOptionsScreen() {
@@ -329,14 +312,14 @@ async function onStageEnd() {
     if (run.stageIndex + 1 >= run.routeLength) {
       run.status = 'complete';
       await saveRun(run);
-      const id = `${run.routeLength}-${run.vehicleId}`;
+      const id = `${run.routeLength}-${run.carId}`;
       const previous = await getRecord(id);
       const isRecord = !previous || run.totalTimeMs < previous.bestTimeMs;
       if (isRecord) {
         await saveRecord({
           id,
           routeLength: run.routeLength,
-          vehicleId: run.vehicleId,
+          vehicleId: run.carId,
           bestTimeMs: run.totalTimeMs,
           date: Date.now(),
         });
@@ -344,7 +327,7 @@ async function onStageEnd() {
       mode = 'complete';
       ui.showRunComplete({
         routeLength: run.routeLength,
-        vehicleName: catalog.find((item) => item.id === run.vehicleId)?.name || run.vehicleId,
+        vehicleName: CARS.find((car) => car.id === run.carId)?.name || run.carId,
         totalTimeMs: run.totalTimeMs,
         isRecord,
         standings: buildStandings(run.totalTimeMs),

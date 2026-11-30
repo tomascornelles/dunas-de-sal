@@ -1,9 +1,11 @@
-const CACHE = 'dunas-de-sal-v30';
+const CACHE = 'dunas-de-sal-v31';
 
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './assets/fonts/pixelify-sans-latin.woff2',
+  './assets/fonts/pixelify-sans-latin-ext.woff2',
   './src/config.js',
   './src/palette.js',
   './src/rng.js',

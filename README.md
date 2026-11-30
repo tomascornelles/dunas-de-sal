@@ -24,7 +24,7 @@ Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin
 - **Node.js 20 o superior** para los scripts de assets, servidor y tests.
 - Navegador moderno con `Canvas 2D`, `IndexedDB` y `WebAudio`.
 
-El juego en sí no tiene dependencias de producción: es HTML, CSS y módulos JavaScript estándar.
+El juego en sí no tiene dependencias de producción: es HTML, CSS y módulos JavaScript estándar. La tipografía **Pixelify Sans** (SIL Open Font License) se incluye localmente en `assets/fonts/`, por lo que funciona offline y no depende de Google Fonts en tiempo de ejecución.
 
 ---
 

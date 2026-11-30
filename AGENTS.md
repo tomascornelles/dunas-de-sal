@@ -30,6 +30,7 @@
 - Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar, P/Esc pausa, F/G kits. En móvil no hay botones de conducción: `src/input.js` usa punteros sobre el canvas (un dedo acelera, deslizar **invertido** gira con intensidad analógica, dos dedos frenan). `SWIPE_FULL = 150` px para el giro máximo; `vehicle.steer` aplica rampa y `STEER_CURVE = 1.6` cierra el radio progresivamente. Botón `#pause-button` en el HUD (`pointer-events:auto`) llama a `togglePause`. Vehículo por defecto: `rover`.
 - El camino usa 16 tiles autoconectados (`ROAD_TILES` en `tools/pixels.js`, bits N/E/S/W) dibujados según los vecinos de `world.road`; el borde aparece solo hacia el lado sin pista y no hay líneas finas interiores. El atlas de terreno es de 384×16 (8 tiles base + 16 de pista). Hay arcos de salida/meta desde `props.png` (64×48, 2 ranuras `prop-*`). Sin muros. Tras cambiar sprites, `npm run assets`.
 - Fuera de pista: `updateVehicle(..., offRoad=true)` aplica `OFF_ROAD_DRAG = 1.8`; `stage.js` suma `0.6 %/s` de desgaste y `particles.js` emite más polvo. En pista no hay penalización.
+- La UI/HUD usan **Pixelify Sans**, incluida en `assets/fonts/` (woff2 latino y latino-ext, licencia OFL) y declarada en `index.html`. No se carga desde Google Fonts en runtime; los woff2 están en la lista de caché del service worker.
 - Si cambias archivos del app shell (`index.html`, `src/*.js`, assets), sube `CACHE` en `sw.js` para que el service worker sirva la versión nueva.
 
 ## Antes de preguntar al usuario

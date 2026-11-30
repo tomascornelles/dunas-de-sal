@@ -94,6 +94,7 @@ Paleta propuesta (16 colores, tema desierto):
 | `assets/sprites/ui.png` | iconos de combustible, desgaste, reloj, flechas del roadbook | 64 × 32 px |
 | `assets/sprites/props.png` | arco de salida y arco de meta | 64 × 48 px |
 | `assets/icons/icon-192.png`, `icon-512.png` | Iconos PWA | 192 / 512 px |
+| `assets/fonts/pixelify-sans-*.woff2` | Tipografía pixel de UI/HUD (OFL) | variable |
 
 Tiles de terreno: arena clara, arena media, arena oscura, duna, camino, camino desgastado, sombra, charco. El camino es arena compactada clara con guijarros dispersos, sin rayas paralelas.
 

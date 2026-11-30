@@ -1,7 +1,8 @@
-import { CHECKPOINTS_PER_STAGE, CAR_STATS } from './config.js';
+import { CHECKPOINTS_PER_STAGE, CAR_STATS, TILE } from './config.js';
 import { isOnRoad } from './world.js';
 
-const CP_RADIUS = 16;
+// Basta con pasar por cualquiera de las 8 tiles colindantes al checkpoint.
+const CP_RADIUS = TILE * 2;
 const PICKUP_RADIUS = 12;
 
 export function createStage(stageNumber = 1, routeLength = 20, saved = null) {

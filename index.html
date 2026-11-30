@@ -99,6 +99,31 @@
       #ui th, #ui td { padding: 4px 8px; border-bottom: 1px solid #7A5C45; }
       #ui tr.player { color: #D4A017; font-weight: bold; }
 
+      #touch {
+        position: fixed;
+        inset: auto 0 0;
+        display: none;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 12px;
+        pointer-events: none;
+        z-index: 6;
+      }
+      #touch button {
+        pointer-events: auto;
+        width: 64px;
+        height: 64px;
+        border: 2px solid #F5E6C8;
+        background: rgba(26, 20, 16, 0.78);
+        color: #F5E6C8;
+        font-family: 'Pixelify Sans', monospace;
+        font-size: 22px;
+        touch-action: none;
+        user-select: none;
+      }
+      #touch .touch-brake { width: 154px; font-size: 11px; }
+      @media (pointer: coarse) { #touch { display: flex; } }
+
       #hud {
         position: fixed;
         inset: 0;
@@ -115,7 +140,8 @@
         padding: 8px 10px;
       }
       .hud-left { top: 8px; left: 8px; min-width: 210px; }
-      .hud-right { top: 8px; right: 8px; min-width: 196px; }
+      .hud-right { top: 8px; right: 8px; min-width: 240px; }
+      #hud-roadbook { font-size: 22px; }
       .hud-row { display: flex; justify-content: space-between; gap: 12px; line-height: 1.5; }
       .hud-label { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; }
       .hud-title { color: #D4A017; margin-bottom: 4px; }
@@ -125,7 +151,7 @@
       .bar-fill.wear { background: #C0392B; }
       .rb-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       .rb-next-label { color: #D4A017; font-weight: bold; }
-      .rb-next-distance { font-size: 11px; }
+      .rb-next-distance { font-size: 22px; }
       .rb-next-arrow { font-size: 33px; line-height: 1; color: #F5E6C8; }
       #pause-button {
         position: absolute;
@@ -144,9 +170,8 @@
       }
       .hud-lcd-panel {
         position: absolute;
-        left: 50%;
-        bottom: 44px;
-        transform: translateX(-50%);
+        top: 8px;
+        left: 8px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -191,6 +216,7 @@
       .lcd-digits.small .seg.f { top: 1px; }
       .lcd-digits.small .seg.e { bottom: 1px; }
       .lcd-unit { font-size: 11px; color: #D4A017; margin-bottom: 4px; }
+      .lcd-meta { font-size: 11px; color: #E8C38A; text-align: center; }
       .hud-hint {
         position: absolute;
         left: 8px;
@@ -202,10 +228,10 @@
       @media (max-width: 620px) {
         #hud { font-size: 11px; }
         .hud-left { min-width: 168px; padding: 6px 8px; }
-        .hud-right { min-width: 152px; padding: 6px 8px; }
+        .hud-right { min-width: 200px; padding: 6px 8px; }
         .hud-label { font-size: 11px; }
         .rb-next-arrow { font-size: 22px; }
-        .rb-next-distance { font-size: 11px; }
+        .rb-next-distance { font-size: 22px; }
         .hud-hint { font-size: 11px; }
         #pause-button { width: 38px; height: 38px; font-size: 11px; }
       }
@@ -240,15 +266,6 @@
 
     <div id="hud" hidden>
       <button id="pause-button" type="button" aria-label="Pausa">II</button>
-      <div class="hud-panel hud-left">
-        <div class="hud-row"><strong id="hud-stage">ETAPA 1/5</strong><span id="hud-time">00:00</span></div>
-        <div class="hud-label"><span>COMBUSTIBLE</span><span id="hud-fuel-text">100%</span></div>
-        <div class="bar"><div id="hud-fuel" class="bar-fill fuel"></div></div>
-        <div class="hud-label"><span>DESGASTE</span><span id="hud-wear-text">0%</span></div>
-        <div class="bar"><div id="hud-wear" class="bar-fill wear"></div></div>
-        <div class="hud-row"><span id="hud-cp">CP 0/5</span><span>CARRERA</span></div>
-        <div class="hud-row"><span id="hud-kits">F:0 G:0</span><span id="hud-credits">0 cr</span></div>
-      </div>
       <div class="hud-panel hud-right">
         <div class="hud-title">ROADBOOK</div>
         <div id="hud-roadbook"></div>
@@ -310,10 +327,16 @@
           </div>
         </div>
         <span id="hud-speed" hidden>0 km/h</span>
+        <span id="hud-meta" class="lcd-meta">ETAPA 1/5 · CP 0/5</span>
       </div>
       <div class="hud-hint">TOCAR: ACELERAR · DESLIZAR: GIRAR · DOS DEDOS: FRENAR · P: PAUSA</div>
     </div>
 
+    <div id="touch">
+      <button type="button" data-action="left" aria-label="Girar a la izquierda">◀</button>
+      <button type="button" class="touch-brake" data-action="brake" aria-label="Frenar">FRENAR</button>
+      <button type="button" data-action="right" aria-label="Girar a la derecha">▶</button>
+    </div>
     <div id="ui" hidden></div>
     <script type="module" src="./src/main.js"></script>
   </body>

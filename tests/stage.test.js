@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStage, resetStage, updateStage } from '../src/stage.js';
 import { createWorld } from '../src/world.js';
+import { TILE } from '../src/config.js';
 
 const world = createWorld(12345, 0);
 const TILE_OUTSIDE = 10;
@@ -104,6 +105,13 @@ test('los checkpoints solo cuentan en orden', () => {
   assert.equal(stage.checkpointIndex, 1);
   updateStage(stage, world, makeVehicle(second.x, second.y), false, 0.016);
   assert.equal(stage.checkpointIndex, 2);
+});
+
+test('un checkpoint se marca al pasar por una tile colindante', () => {
+  const stage = createStage();
+  const checkpoint = world.checkpoints[0];
+  updateStage(stage, world, makeVehicle(checkpoint.x + TILE * 1.5, checkpoint.y), false, 0.016);
+  assert.equal(stage.checkpointIndex, 1);
 });
 
 test('la meta no valida hasta pasar los 5 checkpoints', () => {

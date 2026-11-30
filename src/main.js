@@ -65,7 +65,7 @@ async function refreshCars() {
 await refreshCars();
 
 const savedInvert = await getSetting('invertSteer');
-const input = createInput(canvas, savedInvert?.value !== false);
+const input = createInput(canvas, savedInvert?.value === true);
 
 let run = null;
 let world = null;

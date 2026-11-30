@@ -14,19 +14,12 @@ export function hideHud() {
 }
 
 export function updateHud(world, stage, vehicle) {
-  element('hud-stage').textContent = `ETAPA ${stage.stageNumber}/${stage.routeLength}`;
-  element('hud-time').textContent = formatTime(stage.elapsed);
-
   const fuel = Math.max(0, Math.min(100, stage.fuel));
   const wear = Math.max(0, Math.min(100, stage.wear));
-  element('hud-fuel').style.width = `${fuel}%`;
-  element('hud-wear').style.width = `${wear}%`;
-  element('hud-fuel-text').textContent = `${Math.round(fuel)}%`;
-  element('hud-wear-text').textContent = `${Math.round(wear)}%`;
-
-  element('hud-cp').textContent = `CP ${stage.checkpointIndex}/5`;
   const speed = Math.round(Math.abs(vehicle.speed) * KMH_PER_PX);
+
   element('hud-speed').textContent = `${speed} km/h`;
+  element('hud-meta').textContent = `ETAPA ${stage.stageNumber}/${stage.routeLength} · CP ${stage.checkpointIndex}/5 · F:${stage.kits?.fuel ?? 0} G:${stage.kits?.repair ?? 0} · ${stage.credits ?? 0} cr`;
 
   const segments = {
     ' ': '',
@@ -56,8 +49,6 @@ export function updateHud(world, stage, vehicle) {
 
   paintBar('#lcd-fuel', fuel);
   paintBar('#lcd-wear', wear);
-  element('hud-kits').textContent = `F:${stage.kits?.fuel ?? 0} G:${stage.kits?.repair ?? 0}`;
-  element('hud-credits').textContent = `${stage.credits ?? 0} cr`;
 
   const target = getNextTarget(world, stage, vehicle);
   const label = target.label === 'META' ? 'META' : `CP ${target.label}/5`;

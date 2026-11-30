@@ -28,7 +28,8 @@
 - `npm test` — suite con `node:test`, sin dependencias. Cubre config, rng, formato, mundo/colisiones/cámara, etapa/recursos, roadbook, rivales, partículas, vehículo, catálogo, storage (con `tests/helpers/mock-idb.js`), viewport, input y assets.
 - No hay framework, bundler ni linter. Los módulos de DOM/WebAudio (`ui`, `editor`, `audio`, `main`, `render`) no tienen tests unitarios: se verifican en el navegador con `npm run dev`.
 - Controles ya cableados: ↑/W acelerar, ↓/S frenar, ←→/A D girar, P/Esc pausa, F/G kits. En móvil no hay botones: `src/input.js` usa punteros sobre el canvas (un dedo acelera, deslizar **invertido** gira con intensidad analógica, dos dedos frenan). `vehicle.steer` aplica una rampa de suavizado y `VEHICLE_STATS.turn` está reducido. Vehículo por defecto: `rover`.
-- El tile de camino es arena compactada clara con guijarros y la pista lleva muros de piedra continuos (`world.js`, ~1500 segmentos) y arcos de salida/meta, dibujados desde `assets/sprites/props.png`. Tras cambiar sprites hay que ejecutar `npm run assets`. Las ranuras `prop-*` están en `ASSET_SLOTS` y el atlas es de 96×48 (celdas de 32×48).
+- El camino usa 16 tiles autoconectados (`ROAD_TILES` en `tools/pixels.js`, bits N/E/S/W) dibujados según los vecinos de `world.road`; el borde aparece solo hacia el lado sin pista y no hay líneas finas interiores. El atlas de terreno es de 384×16 (8 tiles base + 16 de pista). Hay arcos de salida/meta desde `props.png` (64×48, 2 ranuras `prop-*`). Sin muros. Tras cambiar sprites, `npm run assets`.
+- Fuera de pista: `updateVehicle(..., offRoad=true)` aplica `OFF_ROAD_DRAG = 1.8`; `stage.js` suma `0.6 %/s` de desgaste y `particles.js` emite más polvo. En pista no hay penalización.
 - Si cambias archivos del app shell (`index.html`, `src/*.js`, assets), sube `CACHE` en `sw.js` para que el service worker sirva la versión nueva.
 
 ## Antes de preguntar al usuario

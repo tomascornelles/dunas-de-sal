@@ -7,7 +7,7 @@ Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin
 ## Características
 
 - **PWA offline**: manifiesto, service worker con caché del app shell y de los assets.
-- **Rutas de 1, 5, 10, 15 o 20 etapas**, con mapa de 320 × 320 tiles por etapa y trazado serpenteante de ida y vuelta con 24 tiles de margen sin pista en los bordes. La pista tiene **muros de piedra** a ambos lados y **arcos de salida y meta**.
+- **Rutas de 1, 5, 10, 15 o 20 etapas**, con mapa de 320 × 320 tiles por etapa y trazado serpenteante de ida y vuelta con 24 tiles de margen sin pista en los bordes. Los tiles de pista llevan **bordes que se unen** con los tiles vecinos y hay **arcos de salida y meta**.
 - **Seis vehículos** con estadísticas propias (moto, quad, buggy, rover, competición y camión) y creación de vehículos personalizados desde el editor.
 - **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo apunta siempre hacia arriba y se ancla a 1/3 del borde inferior; es la pista la que gira de forma continua.
 - **Recursos**: combustible, desgaste, 14 pickups por etapa, 5 checkpoints que hay que pasar en orden y meta bloqueada hasta completarlos.
@@ -72,6 +72,16 @@ En móvil no hay botones: **tocar la pantalla acelera**, **deslizar el dedo haci
 6. Repite hasta la etapa final, donde se muestra la clasificación final y se guarda el mejor tiempo por ruta y vehículo.
 
 Si pierdes una etapa puedes reintentarla desde el estado en que empezó, sin coste.
+
+### Pista versus fuera de pista
+
+| | En la pista | Fuera de pista |
+|---|---|---|
+| Velocidad | Máxima del vehículo | Rozamiento extra (`1.8`), se pierde velocidad |
+| Desgaste | No aumenta por el terreno | Sube `0.6 %` por segundo al circular |
+| Polvo | Nube ligera | Nube más densa |
+
+Para recuperar desgaste y combustible usa los pickups del mapa, los kits (`F`/`G`) o el taller entre etapas.
 
 ---
 

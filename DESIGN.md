@@ -92,7 +92,7 @@ Paleta propuesta (16 colores, tema desierto):
 | `assets/sprites/terrain.png` | 8 tiles de terreno | 128 × 16 px |
 | `assets/sprites/objects.png` | roca, cactus, palmera, arbusto, barril, chatarra, CP, bandera | atlas 128 × 64 px |
 | `assets/sprites/ui.png` | iconos de combustible, desgaste, reloj, flechas del roadbook | 64 × 32 px |
-| `assets/sprites/props.png` | muro de piedra, arco de salida y arco de meta | 96 × 48 px |
+| `assets/sprites/props.png` | arco de salida y arco de meta | 64 × 48 px |
 | `assets/icons/icon-192.png`, `icon-512.png` | Iconos PWA | 192 / 512 px |
 
 Tiles de terreno: arena clara, arena media, arena oscura, duna, camino, camino desgastado, sombra, charco. El camino es arena compactada clara con guijarros dispersos, sin rayas paralelas.
@@ -165,7 +165,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 - La dificultad solo escala la densidad de obstáculos; consumo y desgaste no cambian entre etapas.
 - Pasos:
   1. Relleno de arena con variantes según ruido simple.
-  2. Camino serpenteante de ida y vuelta (este → sur → oeste), ancho 5 tiles, con 24 tiles de margen sin pista en los cuatro bordes del mapa. Unos 750 tiles de recorrido central, con muros de piedra continuos a los lados y arcos en salida y meta.
+  2. Camino serpenteante de ida y vuelta (este → sur → oeste), ancho 5 tiles, con 24 tiles de margen sin pista en los cuatro bordes del mapa. Unos 750 tiles de recorrido central, con tiles de pista autoconectados (16 variantes según vecinos N/E/S/W) y arcos en salida y meta. Sin muros.
   3. Obstáculos (rocas, cactus, palmeras) con densidad creciente según el índice de etapa.
   4. 14 pickups (10 de combustible y 4 de reparación) repartidos por el camino y fuera de él.
   5. Cinco checkpoints repartidos a lo largo del camino, con distancia y dirección entre ellos.
@@ -184,7 +184,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 ### Física
 - Aceleración, frenado, fricción y agarre. Velocidad máxima distinta por vehículo.
 - Colisión por círculo/AABB contra tiles sólidos: rebote suave, pérdida de velocidad y **aumento de desgaste**.
-- Fuera del camino hay más rozamiento y desgaste (terreno rugoso).
+- Fuera del camino hay rozamiento extra (`OFF_ROAD_DRAG = 1.8`), más desgaste (`0.6 %/s`) y más polvo; dentro de la pista el vehículo mantiene su velocidad máxima.
 
 ### Recursos
 - **Combustible**: baja según aceleración y velocidad; se recupera con barriles.

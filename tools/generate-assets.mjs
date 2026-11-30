@@ -8,9 +8,9 @@ import { PALETTE } from '../src/palette.js';
 import {
   CHAR_TO_COLOR, TERRAIN, TERRAIN_ORDER, OBJECTS, OBJECT_ORDER,
   UI_ICONS, UI_ORDER, VEHICLE_PARTS, APP_ICON_RECTS,
-  PROPS, PROP_ORDER,
+  PROPS, PROP_ORDER, ROAD_TILES,
 } from './pixels.js';
-import { PROP_CELL_W, PROP_CELL_H, PROP_COLS } from '../src/config.js';
+import { PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE } from '../src/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPRITES = path.join(ROOT, 'assets', 'sprites');
@@ -234,9 +234,13 @@ function generateVehicles() {
 }
 
 function generateTerrain() {
-  const buf = canvas(128, 16);
-  TERRAIN_ORDER.forEach((id, i) => drawGrid(buf, 128, 16, TERRAIN[id], i * 16, 0, `terrain.${id}`));
-  savePNG(path.join(SPRITES, 'terrain.png'), 128, 16, buf);
+  const width = (TERRAIN_ORDER.length + ROAD_TILES.length) * 16;
+  const buf = canvas(width, 16);
+  TERRAIN_ORDER.forEach((id, i) => drawGrid(buf, width, 16, TERRAIN[id], i * 16, 0, `terrain.${id}`));
+  ROAD_TILES.forEach((tile, i) => {
+    drawGrid(buf, width, 16, tile, (ROAD_TILE_BASE + i) * 16, 0, `road.${i}`);
+  });
+  savePNG(path.join(SPRITES, 'terrain.png'), width, 16, buf);
 }
 
 function generateObjects() {

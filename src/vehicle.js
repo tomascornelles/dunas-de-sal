@@ -5,6 +5,7 @@ const WORLD_H = MAP_TILES * TILE;
 const TWO_PI = Math.PI * 2;
 const EIGHTH = Math.PI / 4;
 const STEER_RESPONSE = 3.5;
+const OFF_ROAD_DRAG = 1.8;
 
 export function createVehicle(id = 'rover', index = 0, stats = VEHICLE_STATS.rover) {
   return {
@@ -22,7 +23,7 @@ export function createVehicle(id = 'rover', index = 0, stats = VEHICLE_STATS.rov
   };
 }
 
-export function updateVehicle(vehicle, input, dt) {
+export function updateVehicle(vehicle, input, dt, offRoad = false) {
   const stats = vehicle.stats || VEHICLE_STATS[vehicle.id] || VEHICLE_STATS.rover;
 
   if (input.isDown('throttle')) vehicle.speed += stats.accel * dt;
@@ -30,6 +31,7 @@ export function updateVehicle(vehicle, input, dt) {
   if (!input.isDown('throttle') && !input.isDown('brake')) {
     vehicle.speed -= vehicle.speed * stats.drag * dt;
   }
+  if (offRoad) vehicle.speed -= vehicle.speed * OFF_ROAD_DRAG * dt;
   vehicle.speed = Math.max(-stats.reverse, Math.min(stats.maxSpeed, vehicle.speed));
 
   const targetSteer = input.axis?.('steer')

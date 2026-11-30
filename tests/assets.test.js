@@ -41,10 +41,10 @@ test('loadAssets crea los cuatro atlas con las dimensiones correctas', async () 
     [assets.vehicles.width, assets.vehicles.height],
     [128, 288],
   );
-  assert.deepEqual([assets.terrain.width, assets.terrain.height], [128, 16]);
+  assert.deepEqual([assets.terrain.width, assets.terrain.height], [384, 16]);
   assert.deepEqual([assets.objects.width, assets.objects.height], [128, 64]);
   assert.deepEqual([assets.ui.width, assets.ui.height], [64, 32]);
-  assert.deepEqual([assets.props.width, assets.props.height], [96, 48]);
+  assert.deepEqual([assets.props.width, assets.props.height], [64, 48]);
   assert.equal(assets.icon192Url, './assets/icons/icon-192.png');
 });
 

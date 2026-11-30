@@ -67,24 +67,18 @@ test('los obstáculos no se solapan y marcan correctamente su solidez', () => {
   assert.ok(world.obstacles.length > 1000);
   assert.ok(world.obstacles.some((o) => o.solid));
   assert.ok(world.obstacles.some((o) => !o.solid));
-  const scattered = world.obstacles.filter((obstacle) => obstacle.type !== 'wall');
-  for (let i = 0; i < scattered.length; i += 1) {
-    const a = scattered[i];
+  for (let i = 0; i < world.obstacles.length; i += 1) {
+    const a = world.obstacles[i];
     assert.ok(a.x >= 0 && a.x <= WORLD_W && a.y >= 0 && a.y <= WORLD_H);
     assert.equal(a.solid, a.type !== 'arbusto');
-    for (let j = i + 1; j < scattered.length; j += 1) {
-      const b = scattered[j];
+    for (let j = i + 1; j < world.obstacles.length; j += 1) {
+      const b = world.obstacles[j];
       assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 24);
     }
   }
-  const walls = world.obstacles.filter((obstacle) => obstacle.type === 'wall');
-  assert.ok(walls.every((wall) => wall.x >= 0 && wall.y >= 0));
 });
 
-test('la pista tiene muros de piedra y arcos de salida y meta', () => {
-  const walls = world.obstacles.filter((obstacle) => obstacle.type === 'wall');
-  assert.ok(walls.length > 200, `muros: ${walls.length}`);
-  assert.ok(walls.every((wall) => wall.solid && wall.radius === 12));
+test('la pista tiene arcos de salida y meta', () => {
   assert.equal(world.arches.length, 2);
   assert.deepEqual(world.arches.map((arch) => arch.type), ['archStart', 'archFinish']);
   assert.deepEqual(world.arches[0], { type: 'archStart', ...world.start });

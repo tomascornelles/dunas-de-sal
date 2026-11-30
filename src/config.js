@@ -16,6 +16,9 @@ export const TERRAIN_IDS = [
   'sandLight', 'sandMid', 'sandDark', 'dune',
   'camino', 'caminoDesgastado', 'sombra', 'charco',
 ];
+// 16 variantes de pista con borde según los vecinos (bits N/E/S/W).
+export const ROAD_TILE_BASE = 8;
+export const ROAD_TILE_COUNT = 16;
 export const OBJECT_IDS = [
   'rock', 'cactus', 'palmera', 'arbusto',
   'barril', 'chatarra', 'checkpoint', 'bandera',
@@ -24,10 +27,10 @@ export const UI_IDS = [
   'fuel', 'wear', 'clock', 'arrowUp',
   'arrowRight', 'arrowDown', 'arrowLeft', 'checkpoint',
 ];
-export const PROP_IDS = ['wall', 'archStart', 'archFinish'];
+export const PROP_IDS = ['archStart', 'archFinish'];
 export const PROP_CELL_W = 32;
 export const PROP_CELL_H = 48;
-export const PROP_COLS = 3;
+export const PROP_COLS = 2;
 export const OBJECT_CELL = 32;
 export const OBJECT_COLS = 4;
 export const DIRECTIONS = 8;

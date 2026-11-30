@@ -35,6 +35,21 @@ test('sin entradas hay rozamiento y la velocidad se limita', () => {
   assert.equal(vehicle.speed, 70);
 });
 
+test('fuera de pista hay más rozamiento y se pierde velocidad', () => {
+  const onRoad = createVehicle('rover', 3, VEHICLE_STATS.rover);
+  const offRoad = createVehicle('rover', 3, VEHICLE_STATS.rover);
+  onRoad.speed = 60;
+  offRoad.speed = 60;
+  updateVehicle(onRoad, input('throttle'), 0.5, false);
+  updateVehicle(offRoad, input('throttle'), 0.5, true);
+  assert.ok(offRoad.speed < onRoad.speed);
+
+  const coasting = createVehicle('rover', 3, VEHICLE_STATS.rover);
+  coasting.speed = 60;
+  updateVehicle(coasting, input(), 0.5, true);
+  assert.ok(coasting.speed < 60 * (1 - VEHICLE_STATS.rover.drag * 0.5));
+});
+
 test('solo se gira cuando el vehículo se mueve', () => {
   const stopped = createVehicle('rover', 3, VEHICLE_STATS.rover);
   updateVehicle(stopped, input('right'), 0.5);

@@ -431,7 +431,8 @@ function frame(now) {
   previous = now;
 
   if (mode === 'playing' && !paused && stage?.status === 'running') {
-    updateVehicle(vehicle, input, dt);
+    const offRoad = !isOnRoad(world, vehicle.x, vehicle.y);
+    updateVehicle(vehicle, input, dt, offRoad);
     const collided = resolveCollisions(vehicle, world);
     if (collided) audio.play('hit');
 
@@ -444,7 +445,7 @@ function frame(now) {
     if (stage.status === 'lost') audio.play('fail');
 
     audio.setEngine(vehicle.speed);
-    updateParticles(particles, vehicle, dt, !isOnRoad(world, vehicle.x, vehicle.y));
+    updateParticles(particles, vehicle, dt, offRoad);
     updateCamera(camera, vehicle, dt);
 
     saveAccumulator += dt;

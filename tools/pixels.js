@@ -1,23 +1,42 @@
 // Fuente de verdad de los pixelart.
 // Cada caracter es un color de PALETTE; '.' es transparente (o color base en grid).
 // grid(fill, filas) rellena con `fill` y recorta/padea a 16 columnas.
-import { TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS } from '../src/config.js';
+import { TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS, ROAD_TILE_COUNT } from '../src/config.js';
 
 export const TERRAIN_ORDER = TERRAIN_IDS;
 export const OBJECT_ORDER = OBJECT_IDS;
 export const UI_ORDER = UI_IDS;
 export const PROP_ORDER = PROP_IDS;
 
+// Variantes de pista: el borde aparece solo hacia el lado sin pista contigua.
+export const ROAD_TILES = (() => {
+  const tiles = [];
+  for (let mask = 0; mask < ROAD_TILE_COUNT; mask += 1) {
+    const rows = Array.from({ length: 16 }, () => Array(16).fill('b'));
+    const set = (x, y, color) => {
+      if (x >= 0 && x < 16 && y >= 0 && y < 16) rows[y][x] = color;
+    };
+    const bands = [
+      { present: mask & 1, paint: (depth, x) => set(x, depth, 'm') },
+      { present: mask & 2, paint: (depth, y) => set(15 - depth, y, 'm') },
+      { present: mask & 4, paint: (depth, x) => set(x, 15 - depth, 'm') },
+      { present: mask & 8, paint: (depth, y) => set(depth, y, 'm') },
+    ];
+
+    for (const band of bands) {
+      if (band.present) continue;
+      for (let i = 0; i < 16; i += 1) {
+        const thickness = i >= 2 && i <= 13 ? 2 : i >= 1 && i <= 14 ? 1 : 0;
+        for (let depth = 0; depth < thickness; depth += 1) band.paint(depth, i);
+      }
+    }
+    tiles.push(rows.map((row) => row.join('')));
+  }
+  return tiles;
+})();
+
 // Decoración de pista en celdas de 32x48: [color, x, y, ancho, alto].
 export const PROPS = {
-  wall: [
-    ['k', 2, 22, 10, 10], ['r', 3, 23, 8, 8], ['s', 3, 23, 8, 2],
-    ['k', 11, 17, 12, 15], ['r', 12, 18, 10, 13], ['s', 12, 18, 10, 2],
-    ['k', 22, 22, 9, 10], ['r', 23, 23, 7, 8], ['s', 23, 23, 7, 2],
-    ['k', 3, 31, 13, 11], ['r', 4, 32, 11, 9], ['s', 4, 32, 11, 2],
-    ['k', 15, 31, 15, 11], ['r', 16, 32, 13, 9], ['s', 16, 32, 13, 2],
-    ['m', 9, 41, 14, 2],
-  ],
   archStart: [
     ['k', 4, 14, 7, 34], ['w', 5, 15, 5, 32], ['s', 5, 15, 2, 32],
     ['k', 21, 14, 7, 34], ['w', 22, 15, 5, 32], ['s', 22, 15, 2, 32],

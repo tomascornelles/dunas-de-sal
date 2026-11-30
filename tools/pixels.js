@@ -1,12 +1,36 @@
 // Fuente de verdad de los pixelart.
 // Cada caracter es un color de PALETTE; '.' es transparente (o color base en grid).
 // grid(fill, filas) rellena con `fill` y recorta/padea a 16 columnas.
-import { TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS, ROAD_TILE_COUNT } from '../src/config.js';
+import { TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS, ROAD_TILE_COUNT, VILLAGE_IDS } from '../src/config.js';
 
 export const TERRAIN_ORDER = TERRAIN_IDS;
 export const OBJECT_ORDER = OBJECT_IDS;
 export const UI_ORDER = UI_IDS;
 export const PROP_ORDER = PROP_IDS;
+export const VILLAGE_ORDER = VILLAGE_IDS;
+
+// Poblados placeholder de 64x64 que el usuario puede reemplazar a mano.
+export const VILLAGE_RECTS = [
+  [
+    ['s', 6, 48, 52, 4],
+    ['b', 10, 28, 20, 20], ['k', 10, 28, 20, 2], ['r', 8, 22, 24, 8],
+    ['k', 17, 38, 6, 10], ['s', 8, 30, 4, 18],
+    ['b', 36, 34, 16, 14], ['r', 34, 28, 20, 7], ['k', 42, 40, 5, 8],
+    ['g', 58, 38, 4, 12],
+  ],
+  [
+    ['s', 8, 50, 50, 4],
+    ['b', 12, 32, 16, 18], ['r', 10, 26, 20, 7], ['k', 17, 40, 5, 10],
+    ['b', 32, 26, 20, 24], ['r', 30, 18, 24, 9], ['k', 39, 36, 6, 14],
+    ['w', 56, 30, 3, 20], ['g', 52, 32, 8, 6],
+  ],
+  [
+    ['s', 10, 50, 46, 4],
+    ['b', 14, 36, 14, 14], ['r', 12, 30, 18, 7], ['k', 19, 42, 4, 8],
+    ['b', 32, 36, 16, 14], ['r', 30, 30, 20, 7], ['k', 38, 42, 4, 8],
+    ['b', 24, 20, 16, 14], ['r', 22, 14, 20, 7], ['k', 30, 26, 4, 8],
+  ],
+];
 
 // Variantes de pista: el borde aparece solo hacia el lado sin pista contigua.
 export const ROAD_TILES = (() => {

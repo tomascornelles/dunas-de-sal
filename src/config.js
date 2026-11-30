@@ -29,6 +29,9 @@ export const PROP_CELL_H = 48;
 export const PROP_COLS = 2;
 export const OBJECT_CELL = 32;
 export const OBJECT_COLS = 4;
+export const VILLAGE_IDS = ['village1', 'village2', 'village3'];
+export const VILLAGE_CELL = 64;
+export const VILLAGE_COLS = 3;
 
 // Nombres de los coches iniciales; el garaje lee los PNG de assets/vehicles/.
 export const DEFAULT_CAR_NAMES = [

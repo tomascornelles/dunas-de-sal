@@ -22,7 +22,7 @@ test('loadAssets carga los cuatro atlas del juego', async () => {
   const assets = await loadAssets();
   assert.deepEqual(
     Object.keys(assets).sort(),
-    ['objects', 'props', 'terrain', 'ui'],
+    ['objects', 'props', 'terrain', 'ui', 'villages'],
   );
   assert.equal(assets.terrain._src, './assets/sprites/terrain.png');
 });

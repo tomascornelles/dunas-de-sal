@@ -47,7 +47,8 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 - Interfaz en **español**.
 - Sin audio en la primera versión jugable (se añade en el pulido).
 - Cinco coches fijos: AUDI Quattro S1, PEUGEOT 205 T16, MITSUBISHI Pajero Evo, NISSAN Navara y VOLKSWAGEN Touraeg, con estadísticas comunes.
-- Cada etapa usa una semilla aleatoria independiente guardada en `run.stageSeeds`, de modo que la primera etapa no se repite entre partidas; reintentar una etapa conserva su semilla. El trazado varía la separación de las dos pasadas según la semilla.
+- Todas las etapas se generan al empezar el rally: `run.stageSeeds` guarda una semilla aleatoria por etapa (incluida la primera) y `stageWorlds` contiene los mundos ya construidos. Reintentar conserva la etapa; avanzar usa la siguiente ya generada.
+- Hay cinco poblados decorativos por etapa, dibujados desde `assets/sprites/villages.png` (sustituible a mano).
 - La etapa empieza con el ángulo del primer tramo del camino, para que el coche no salga del revés.
 - **5 checkpoints por etapa**, que hay que pasar en orden; la meta no se valida hasta completarlos.
 - Indicador de progreso: **roadbook estilo Dakar** que muestra solo el siguiente objetivo con flecha grande, distancia y contador `CP n/5`; al pasar los cinco muestra la meta. No hay minimapa.

@@ -25,6 +25,13 @@ function currentStageSeed() {
   return run.stageSeeds?.[run.stageIndex] ?? stageSeed(run.seedBase, run.stageIndex);
 }
 
+function buildStageWorlds() {
+  stageWorlds = Array.from({ length: run.routeLength }, (_, index) => {
+    const seed = run.stageSeeds?.[index] ?? stageSeed(run.seedBase, index);
+    return createWorld(seed, index);
+  });
+}
+
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
@@ -73,6 +80,7 @@ const savedInvert = await getSetting('invertSteer');
 const input = createInput(canvas, savedInvert?.value === true);
 
 let run = null;
+let stageWorlds = [];
 let world = null;
 let stage = null;
 let vehicle = null;
@@ -112,7 +120,7 @@ async function persist() {
 }
 
 function startStage(saved = null) {
-  world = createWorld(currentStageSeed(), run.stageIndex);
+  world = stageWorlds[run.stageIndex] || createWorld(currentStageSeed(), run.stageIndex);
   stage = createStage(run.stageIndex + 1, run.routeLength, saved);
   vehicle = createVehicle(run.carId, saved && !saved.fresh ? saved.angle : world.startAngle);
 
@@ -151,6 +159,7 @@ async function showMenu() {
   mode = 'menu';
   paused = false;
   run = null;
+  stageWorlds = [];
   world = null;
   stage = null;
   vehicle = null;
@@ -188,7 +197,7 @@ async function startNewRun(routeLength, car) {
     carId: car.id,
     stageIndex: 0,
     seedBase: randomSeed(),
-    stageSeeds: [randomSeed()],
+    stageSeeds: Array.from({ length: routeLength }, randomSeed),
     status: 'active',
     startedAt: Date.now(),
     totalTimeMs: 0,
@@ -197,6 +206,7 @@ async function startNewRun(routeLength, car) {
     rivalTotals: Object.fromEntries(RIVALS.map((rival) => [rival.id, 0])),
   };
   await saveRun(run);
+  buildStageWorlds();
   startStage();
 }
 
@@ -213,9 +223,12 @@ async function continueRun() {
   run.rivalTotals ??= Object.fromEntries(RIVALS.map((rival) => [rival.id, 0]));
   const saved = await getStageState(run.id, run.stageIndex);
   run.stageSeeds ??= [];
-  if (run.stageSeeds[run.stageIndex] == null) {
-    run.stageSeeds[run.stageIndex] = saved?.seed ?? randomSeed();
+  for (let index = 0; index < run.routeLength; index += 1) {
+    if (run.stageSeeds[index] == null) {
+      run.stageSeeds[index] = index === run.stageIndex && saved?.seed ? saved.seed : randomSeed();
+    }
   }
+  buildStageWorlds();
   startStage(saved);
 }
 
@@ -389,10 +402,7 @@ async function onStageEnd() {
 }
 
 async function advanceStage() {
-  const nextIndex = run.stageIndex + 1;
-  run.stageSeeds ??= [];
-  run.stageSeeds[nextIndex] = randomSeed();
-  run.stageIndex = nextIndex;
+  run.stageIndex += 1;
   run.status = 'active';
   await saveRun(run);
   startStage({ fuel: stage.fuel, wear: stage.wear, elapsed: 0, checkpointIndex: 0, fresh: true });
@@ -437,6 +447,7 @@ function showPauseScreen() {
       showPauseScreen();
     },
     onResume: togglePause,
+    onRestart: retryStage,
     onMenu: showMenu,
   });
 }

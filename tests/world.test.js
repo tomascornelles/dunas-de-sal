@@ -100,6 +100,11 @@ test('la densidad de obstáculos crece con el índice de etapa', () => {
   assert.ok(createWorld(12345, 1).obstacles.length > world.obstacles.length);
 });
 
+test('hay cinco poblados con variantes válidas', () => {
+  assert.equal(world.villages.length, 5);
+  assert.ok(world.villages.every((village) => village.variant >= 0 && village.variant < 3));
+});
+
 test('la salida apunta en la dirección inicial del trazado', () => {
   assert.ok(Math.abs(world.startAngle) < Math.PI / 2);
   assert.ok(Math.cos(world.startAngle) > 0.5);

@@ -8,7 +8,7 @@ import { PALETTE } from '../src/palette.js';
 import {
   CHAR_TO_COLOR, TERRAIN, TERRAIN_ORDER, OBJECTS, OBJECT_ORDER,
   UI_ICONS, UI_ORDER, APP_ICON_RECTS,
-  PROPS, PROP_ORDER, ROAD_TILES,
+  PROPS, PROP_ORDER, VILLAGE_RECTS, VILLAGE_ORDER, ROAD_TILES,
 } from './pixels.js';
 import { PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE } from '../src/config.js';
 
@@ -252,6 +252,17 @@ function generateProps() {
   savePNG(path.join(SPRITES, 'props.png'), w, h, buf);
 }
 
+function generateVillages() {
+  const width = VILLAGE_ORDER.length * 64;
+  const buf = canvas(width, 64);
+  VILLAGE_RECTS.forEach((rects, index) => {
+    for (const [color, x, y, rw, rh] of rects) {
+      fillRect(buf, width, 64, index * 64 + x, y, rw, rh, colorFor(color));
+    }
+  });
+  savePNG(path.join(SPRITES, 'villages.png'), width, 64, buf);
+}
+
 function generateIcons() {
   const buf = canvas(32, 32);
   for (const [color, x, y, w, h] of APP_ICON_RECTS) fillRect(buf, 32, 32, x, y, w, h, colorFor(color));
@@ -265,4 +276,5 @@ generateTerrain();
 generateObjects();
 generateUI();
 generateProps();
+generateVillages();
 generateIcons();

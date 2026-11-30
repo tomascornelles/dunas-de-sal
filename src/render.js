@@ -31,6 +31,20 @@ export function render(ctx, assets, vehicle, world, camera, particles) {
     );
     ctx.restore();
 
+    // Capa intermedia: coche desplazado 3 px antes del coche principal.
+    ctx.save();
+    ctx.translate(anchorX, anchorY + 3);
+    ctx.rotate(vehicle.angle);
+    ctx.globalAlpha = 0.55;
+    ctx.drawImage(
+      image,
+      -CAR_IMAGE_SIZE / 2,
+      -CAR_IMAGE_SIZE / 2,
+      CAR_IMAGE_SIZE,
+      CAR_IMAGE_SIZE,
+    );
+    ctx.restore();
+
     ctx.save();
     ctx.translate(anchorX, anchorY);
     ctx.rotate(vehicle.angle);

@@ -225,12 +225,13 @@ export function showRecords(records, vehicleNames, onBack) {
 
 export function showPause({
   inverted, audioEnabled, volume, scale,
-  onToggleInvert, onToggleAudio, onVolume, onScale, onResume, onMenu,
+  onToggleInvert, onToggleAudio, onVolume, onScale, onResume, onRestart, onMenu,
 }) {
   bind({ back: onResume });
   render(`
     <h1>PAUSA</h1>
     <button data-action="resume">CONTINUAR</button>
+    <button data-action="restart">REINICIAR ETAPA</button>
     <button data-action="invert">INVERTIR GIRO: ${inverted ? 'SÍ' : 'NO'}</button>
     <p>Tamaño del píxel</p>
     <div class="pixel-options segmented">
@@ -241,6 +242,7 @@ export function showPause({
   `);
   root.querySelector('[data-action="menu"]').addEventListener('click', onMenu);
   root.querySelector('[data-action="resume"]').addEventListener('click', onResume);
+  root.querySelector('[data-action="restart"]').addEventListener('click', onRestart);
   root.querySelector('[data-action="invert"]').addEventListener('click', onToggleInvert);
   wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume });
 }

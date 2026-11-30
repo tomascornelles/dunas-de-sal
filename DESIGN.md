@@ -227,7 +227,7 @@ CP    DIST.   INDICACIÓN   ESTADO
 
 ### Coches
 
-Todos los coches comparten estadísticas (`CAR_STATS`): aceleración 110, velocidad máxima 130 px/s = **180 km/h** (`KMH_PER_PX = 180/130`), marcha atrás 34, freno 155, giro 2,0 y rozamiento 0,9. Fuera de pista se añade un rozamiento extra de 1,8.
+Todos los coches comparten estadísticas (`CAR_STATS`): aceleración 150, velocidad máxima **189 px/s = 189 km/h** (`KMH_PER_PX = 1`), marcha atrás 40, freno 170, giro 2,0 y rozamiento 0,9. Fuera de pista se añade un rozamiento extra de 1,8.
 
 ---
 

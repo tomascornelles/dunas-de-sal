@@ -21,7 +21,7 @@ test('acelerar, frenar y marcha atrás', () => {
   updateVehicle(vehicle, input('throttle'), 1);
   assert.equal(vehicle.speed, CAR_STATS.accel);
   updateVehicle(vehicle, input('brake'), 1);
-  assert.equal(vehicle.speed, -CAR_STATS.reverse);
+  assert.equal(vehicle.speed, Math.max(-CAR_STATS.reverse, CAR_STATS.accel - CAR_STATS.brake));
 });
 
 test('sin entradas hay rozamiento y la velocidad se limita', () => {

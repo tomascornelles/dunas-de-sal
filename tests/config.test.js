@@ -24,7 +24,7 @@ test('formato de imagen, colisión y velocidad máxima', () => {
   assert.equal(CAR_IMAGE_SIZE, 36);
   assert.equal(CAR_BODY_WIDTH, 18);
   assert.equal(CAR_COLLISION_RADIUS, 9);
-  assert.equal(Math.round(CAR_STATS.maxSpeed * KMH_PER_PX), 180);
+  assert.equal(Math.round(CAR_STATS.maxSpeed * KMH_PER_PX), 189);
 });
 
 test('constantes de juego coherentes', () => {

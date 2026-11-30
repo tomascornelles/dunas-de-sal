@@ -309,9 +309,6 @@ export function drawWorld(ctx, assets, world, camera) {
   for (const object of world.obstacles) {
     if (nearby(object.x, object.y)) drawObject(ctx, assets.objects, object.type, object.x, object.y, camera);
   }
-  for (const arch of world.arches) {
-    if (nearby(arch.x, arch.y)) drawProp(ctx, assets.props, arch.type, arch.x, arch.y, camera);
-  }
   for (const pickup of world.pickups) {
     if (!pickup.collected && nearby(pickup.x, pickup.y)) {
       drawObject(ctx, assets.objects, pickup.type, pickup.x, pickup.y, camera);
@@ -323,4 +320,16 @@ export function drawWorld(ctx, assets, world, camera) {
     }
   });
   // La meta se marca solo con su arco, sin bandera de checkpoint.
+}
+
+// Se dibuja después del coche: el vehículo pasa por debajo de los arcos.
+export function drawArches(ctx, assets, world, camera) {
+  const centerX = camera.x + viewport.width / 2;
+  const centerY = camera.y + viewport.height / 2;
+  const limit = Math.hypot(viewport.width, viewport.height) / 2 + PROP_CELL_W;
+  for (const arch of world.arches) {
+    if (Math.hypot(arch.x - centerX, arch.y - centerY) < limit) {
+      drawProp(ctx, assets.props, arch.type, arch.x, arch.y, camera);
+    }
+  }
 }

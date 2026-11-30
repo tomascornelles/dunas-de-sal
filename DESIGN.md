@@ -177,7 +177,8 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 
 ### Controles
 - Teclado: ↑/W acelerar, ↓/S frenar y marcha atrás, ←→/A D girar, P/Esc pausa.
-- Táctil: tocar y mantener acelera; deslizar horizontalmente gira en sentido **invertido** (derecha → giro a la izquierda) con intensidad analógica y baja sensibilidad (150 px para el giro máximo); tocar con dos dedos frena y deja de acelerar.
+- Táctil: tocar y mantener acelera; deslizar horizontalmente gira en sentido **invertido** (derecha → giro a la izquierda) con intensidad analógica y baja sensibilidad (150 px para el giro máximo). El radio se cierra de forma progresiva: la curvatura aplicada es `steer^1.6`, por lo que deslizamientos cortos apenas giran y uno completo cierra al máximo. Tocar con dos dedos frena y deja de acelerar.
+- Botón de pausa visible en la parte superior del HUD (`II`), además de `P`/`Esc`.
 - El giro se suaviza con una rampa en `vehicle.steer` y tasas de giro reducidas, para evitar cambios bruscos de rumbo.
 - Las flechas del roadbook se calculan relativas al rumbo del coche, porque en pantalla es la pista la que gira.
 

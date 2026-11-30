@@ -90,10 +90,10 @@ export const ASSET_SLOTS = buildAssetSlots();
 
 // Unidades: px/s y rad/s. Fase 2; la fase 4 ajustará estos valores con la mecánica de recursos.
 export const VEHICLE_STATS = {
-  moto: { accel: 95, maxSpeed: 95, reverse: 30, brake: 140, turn: 2.4, drag: 1.1 },
-  quad: { accel: 80, maxSpeed: 82, reverse: 28, brake: 130, turn: 2.2, drag: 1.0 },
-  buggy: { accel: 85, maxSpeed: 90, reverse: 30, brake: 135, turn: 2.0, drag: 1.0 },
-  rover: { accel: 60, maxSpeed: 70, reverse: 26, brake: 120, turn: 1.8, drag: 0.9 },
-  race: { accel: 100, maxSpeed: 110, reverse: 32, brake: 150, turn: 1.9, drag: 1.1 },
-  camion: { accel: 40, maxSpeed: 55, reverse: 24, brake: 100, turn: 1.4, drag: 0.8 },
+  moto: { accel: 95, maxSpeed: 95, reverse: 30, brake: 140, turn: 2.8, drag: 1.1 },
+  quad: { accel: 80, maxSpeed: 82, reverse: 28, brake: 130, turn: 2.5, drag: 1.0 },
+  buggy: { accel: 85, maxSpeed: 90, reverse: 30, brake: 135, turn: 2.3, drag: 1.0 },
+  rover: { accel: 60, maxSpeed: 70, reverse: 26, brake: 120, turn: 2.1, drag: 0.9 },
+  race: { accel: 100, maxSpeed: 110, reverse: 32, brake: 150, turn: 2.2, drag: 1.1 },
+  camion: { accel: 40, maxSpeed: 55, reverse: 24, brake: 100, turn: 1.6, drag: 0.8 },
 };

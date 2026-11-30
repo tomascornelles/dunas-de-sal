@@ -5,6 +5,7 @@ const WORLD_H = MAP_TILES * TILE;
 const TWO_PI = Math.PI * 2;
 const EIGHTH = Math.PI / 4;
 const STEER_RESPONSE = 3.5;
+const STEER_CURVE = 1.6;
 const OFF_ROAD_DRAG = 1.8;
 
 export function createVehicle(id = 'rover', index = 0, stats = VEHICLE_STATS.rover) {
@@ -41,7 +42,8 @@ export function updateVehicle(vehicle, input, dt, offRoad = false) {
 
   if (Math.abs(vehicle.steer) > 0.01 && Math.abs(vehicle.speed) > 1) {
     const factor = Math.min(1, Math.abs(vehicle.speed) / 25) * (vehicle.speed < 0 ? -1 : 1);
-    vehicle.angle += vehicle.steer * stats.turn * factor * dt;
+    const curved = Math.sign(vehicle.steer) * Math.abs(vehicle.steer) ** STEER_CURVE;
+    vehicle.angle += curved * stats.turn * factor * dt;
   }
   vehicle.angle = ((vehicle.angle % TWO_PI) + TWO_PI) % TWO_PI;
 

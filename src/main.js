@@ -399,6 +399,11 @@ function togglePause() {
   }
 }
 
+document.getElementById('pause-button').addEventListener('click', (event) => {
+  event.stopPropagation();
+  togglePause();
+});
+
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
   if (event.code === 'KeyP' || event.code === 'Escape') {

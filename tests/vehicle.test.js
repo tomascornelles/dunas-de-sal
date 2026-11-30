@@ -74,6 +74,21 @@ test('la dirección se mapea a 8 frame y el sentido cambia en reversa', () => {
   assert.ok(vehicle.angle < Math.PI);
 });
 
+test('el radio se cierra progresivamente con la intensidad del giro', () => {
+  const gentle = createVehicle('rover', 3, VEHICLE_STATS.rover);
+  const hard = createVehicle('rover', 3, VEHICLE_STATS.rover);
+  gentle.speed = 60;
+  hard.speed = 60;
+  const softInput = { isDown: () => false, axis: () => 0.3 };
+  const fullInput = { isDown: () => false, axis: () => 1 };
+  for (let i = 0; i < 30; i += 1) {
+    updateVehicle(gentle, softInput, 0.016);
+    updateVehicle(hard, fullInput, 0.016);
+  }
+  assert.ok(gentle.angle > 0);
+  assert.ok(hard.angle > gentle.angle * 5);
+});
+
 test('el giro se suaviza en lugar de aplicarse de golpe', () => {
   const vehicle = createVehicle('rover', 3, VEHICLE_STATS.rover);
   vehicle.speed = 50;

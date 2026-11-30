@@ -142,6 +142,30 @@
         font-size: 22px;
         cursor: pointer;
       }
+      .hud-lcd-panel {
+        position: absolute;
+        left: 50%;
+        bottom: 44px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        background: rgba(26, 20, 16, 0.9);
+        border: 2px solid #C99A5B;
+        padding: 6px 10px;
+      }
+      .lcd-digits { display: flex; gap: 4px; }
+      .lcd-digit { position: relative; width: 22px; height: 44px; }
+      .lcd-digit .seg { position: absolute; background: #3A2A10; }
+      .lcd-digit .seg.on { background: #E8B84B; box-shadow: 0 0 4px #D4A017; }
+      .lcd-digit .seg.a { top: 0; left: 4px; width: 14px; height: 4px; }
+      .lcd-digit .seg.b { top: 2px; right: 0; width: 4px; height: 18px; }
+      .lcd-digit .seg.c { bottom: 2px; right: 0; width: 4px; height: 18px; }
+      .lcd-digit .seg.d { bottom: 0; left: 4px; width: 14px; height: 4px; }
+      .lcd-digit .seg.e { bottom: 2px; left: 0; width: 4px; height: 18px; }
+      .lcd-digit .seg.f { top: 2px; left: 0; width: 4px; height: 18px; }
+      .lcd-digit .seg.g { top: 20px; left: 4px; width: 14px; height: 4px; }
+      .lcd-unit { font-size: 11px; color: #D4A017; margin-bottom: 4px; }
       .hud-hint {
         position: absolute;
         left: 8px;
@@ -197,12 +221,30 @@
         <div class="bar"><div id="hud-fuel" class="bar-fill fuel"></div></div>
         <div class="hud-label"><span>DESGASTE</span><span id="hud-wear-text">0%</span></div>
         <div class="bar"><div id="hud-wear" class="bar-fill wear"></div></div>
-        <div class="hud-row"><span id="hud-cp">CP 0/5</span><span id="hud-speed">0 km/h</span></div>
+        <div class="hud-row"><span id="hud-cp">CP 0/5</span><span>CARRERA</span></div>
         <div class="hud-row"><span id="hud-kits">F:0 G:0</span><span id="hud-credits">0 cr</span></div>
       </div>
       <div class="hud-panel hud-right">
         <div class="hud-title">ROADBOOK</div>
         <div id="hud-roadbook"></div>
+      </div>
+      <div class="hud-lcd-panel">
+        <div class="lcd-digits">
+          <div class="lcd-digit">
+            <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+            <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+          </div>
+          <div class="lcd-digit">
+            <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+            <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+          </div>
+          <div class="lcd-digit">
+            <span class="seg a"></span><span class="seg b"></span><span class="seg c"></span>
+            <span class="seg d"></span><span class="seg e"></span><span class="seg f"></span><span class="seg g"></span>
+          </div>
+        </div>
+        <span class="lcd-unit">KM/H</span>
+        <span id="hud-speed" hidden>0 km/h</span>
       </div>
       <div class="hud-hint">TOCAR: ACELERAR · DESLIZAR: GIRAR · DOS DEDOS: FRENAR · P: PAUSA</div>
     </div>

@@ -18,23 +18,24 @@ export function render(ctx, assets, vehicle, world, camera, particles) {
     return;
   }
 
+  // La silueta gira con el coche, pero el desplazamiento siempre es hacia abajo en pantalla.
   ctx.save();
-  ctx.translate(anchorX, anchorY);
+  ctx.translate(anchorX, anchorY + 6);
   ctx.rotate(vehicle.angle);
-
-  // Sombra con el mismo perfil, rotando con el coche.
   ctx.globalAlpha = 0.45;
   ctx.filter = 'brightness(0)';
   ctx.drawImage(
     image,
     -CAR_IMAGE_SIZE / 2,
-    -CAR_IMAGE_SIZE / 2 + 6,
+    -CAR_IMAGE_SIZE / 2,
     CAR_IMAGE_SIZE,
     CAR_IMAGE_SIZE,
   );
-  ctx.filter = 'none';
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
+  ctx.save();
+  ctx.translate(anchorX, anchorY);
+  ctx.rotate(vehicle.angle);
   ctx.drawImage(
     image,
     -CAR_IMAGE_SIZE / 2,

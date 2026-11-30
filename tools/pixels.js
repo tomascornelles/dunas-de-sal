@@ -9,28 +9,28 @@ export const UI_ORDER = UI_IDS;
 export const PROP_ORDER = PROP_IDS;
 export const VILLAGE_ORDER = VILLAGE_IDS;
 
-// Poblados placeholder de 64x64 que el usuario puede reemplazar a mano.
+// Poblados placeholder de 96x96: casas de 3x2 o 2x2 tiles (48x32 / 32x32 px).
+// Formato de casa: [x, y, tilesAncho, tilesAlto, colorTejado].
+function buildVillage(layout) {
+  const rects = [];
+  for (const [hx, hy, tilesWide, tilesHigh, roof] of layout) {
+    const width = tilesWide * 16;
+    const height = tilesHigh * 16;
+    rects.push(['s', hx + 3, hy + height - 4, width, 4]);
+    rects.push(['b', hx, hy + 8, width, height - 8]);
+    rects.push([roof, hx - 2, hy, width + 4, 12]);
+    rects.push(['k', hx + Math.floor(width / 2) - 4, hy + height - 14, 8, 14]);
+    rects.push(['w', hx + 4, hy + 13, 6, 6]);
+  }
+  return rects;
+}
+
 export const VILLAGE_RECTS = [
-  [
-    ['s', 6, 48, 52, 4],
-    ['b', 10, 28, 20, 20], ['k', 10, 28, 20, 2], ['r', 8, 22, 24, 8],
-    ['k', 17, 38, 6, 10], ['s', 8, 30, 4, 18],
-    ['b', 36, 34, 16, 14], ['r', 34, 28, 20, 7], ['k', 42, 40, 5, 8],
-    ['g', 58, 38, 4, 12],
-  ],
-  [
-    ['s', 8, 50, 50, 4],
-    ['b', 12, 32, 16, 18], ['r', 10, 26, 20, 7], ['k', 17, 40, 5, 10],
-    ['b', 32, 26, 20, 24], ['r', 30, 18, 24, 9], ['k', 39, 36, 6, 14],
-    ['w', 56, 30, 3, 20], ['g', 52, 32, 8, 6],
-  ],
-  [
-    ['s', 10, 50, 46, 4],
-    ['b', 14, 36, 14, 14], ['r', 12, 30, 18, 7], ['k', 19, 42, 4, 8],
-    ['b', 32, 36, 16, 14], ['r', 30, 30, 20, 7], ['k', 38, 42, 4, 8],
-    ['b', 24, 20, 16, 14], ['r', 22, 14, 20, 7], ['k', 30, 26, 4, 8],
-  ],
-];
+  [[4, 44, 3, 2, 'r'], [52, 40, 2, 2, 'D'], [20, 6, 3, 2, 'A']],
+  [[2, 6, 2, 2, 'r'], [40, 6, 3, 2, 'D'], [6, 48, 3, 2, 'A'], [56, 48, 2, 2, 'r']],
+  [[0, 4, 2, 2, 'r'], [32, 4, 2, 2, 'D'], [64, 4, 2, 2, 'A'],
+    [4, 40, 3, 2, 'r'], [56, 40, 2, 2, 'D'], [28, 60, 2, 2, 'A']],
+].map(buildVillage);
 
 // Variantes de pista: el borde aparece solo hacia el lado sin pista contigua.
 export const ROAD_TILES = (() => {

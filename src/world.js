@@ -136,30 +136,49 @@ export function createWorld(seed, stageIndex = 0) {
     });
   }
 
-  // 3c.poblados cerca del camino (sprites editables en assets/sprites/villages.png)
+  // 3c.poblados cerca del camino, incluidos salida y meta (sprites editables en villages.png)
   const villages = [];
-  const villageCount = 5;
-  for (let i = 0; i < villageCount; i += 1) {
-    const pathIndex = Math.floor((path.length * (i + 1)) / (villageCount + 1));
+  const obstacles = [];
+  const villagePathIndices = [
+    0,
+    ...Array.from({ length: 5 }, (_, i) => Math.floor((path.length * (i + 1)) / 6)),
+    path.length - 1,
+  ];
+  villagePathIndices.forEach((pathIndex, i) => {
     const point = path[pathIndex];
     const previous = path[Math.max(0, pathIndex - 1)];
     const nextPoint = path[Math.min(path.length - 1, pathIndex + 1)];
     const dx = nextPoint.x - previous.x;
     const dy = nextPoint.y - previous.y;
     const length = Math.hypot(dx, dy) || 1;
-    const sign = rnd() < 0.5 ? 1 : -1;
-    const distance = 4 + Math.floor(rnd() * 3);
-    const tx = clamp(Math.round(point.x + (-dy / length) * sign * distance), margin + 4, MAP_TILES - margin - 5);
-    const ty = clamp(Math.round(point.y + (dx / length) * sign * distance), margin + 4, MAP_TILES - margin - 5);
-    villages.push({
-      variant: i % VILLAGE_IDS.length,
-      x: tx * TILE + TILE / 2,
-      y: ty * TILE + TILE / 2,
+    let tx = point.x;
+    let ty = point.y;
+    const perpendicular = rnd() < 0.5 ? 1 : -1;
+    let placed = false;
+    const offsets = [];
+    for (let distance = 6; distance <= 14; distance += 1) {
+      offsets.push([(-dy / length) * perpendicular * distance, (dx / length) * perpendicular * distance]);
+      offsets.push([(dy / length) * perpendicular * distance, (-dx / length) * perpendicular * distance]);
+      offsets.push([-distance, 0], [distance, 0], [0, -distance], [0, distance]);
+    }
+    for (const [offsetX, offsetY] of offsets) {
+      if (placed) break;
+      const candidateX = clamp(Math.round(point.x + offsetX), margin + 7, MAP_TILES - margin - 8);
+      const candidateY = clamp(Math.round(point.y + offsetY), margin + 7, MAP_TILES - margin - 8);
+      if (nearRoad(candidateX, candidateY, 4)) continue;
+      tx = candidateX;
+      ty = candidateY;
+      placed = true;
+    }
+    const vx = tx * TILE + TILE / 2;
+    const vy = ty * TILE + TILE / 2;
+    villages.push({ variant: i % VILLAGE_IDS.length, x: vx, y: vy });
+    obstacles.push({
+      type: 'village', x: vx, y: vy, radius: VILLAGE_CELL * 0.42, solid: true,
     });
-  }
+  });
 
   // 3d.obstáculos en el desierto: más densos cuanto más avanza la ruta
-  const obstacles = [];
   const attempts = 1400 + stageIndex * 300;
   for (let i = 0; i < attempts; i += 1) {
     const tx = 3 + Math.floor(rnd() * (MAP_TILES - 6));
@@ -340,6 +359,7 @@ export function drawWorld(ctx, assets, world, camera) {
   const nearby = (x, y) => Math.hypot(x - centerX, y - centerY) < limit;
 
   for (const object of world.obstacles) {
+    if (object.type === 'village') continue;
     if (nearby(object.x, object.y)) drawObject(ctx, assets.objects, object.type, object.x, object.y, camera);
   }
   for (const village of world.villages) {

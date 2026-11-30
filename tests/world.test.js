@@ -100,9 +100,11 @@ test('la densidad de obstáculos crece con el índice de etapa', () => {
   assert.ok(createWorld(12345, 1).obstacles.length > world.obstacles.length);
 });
 
-test('hay cinco poblados con variantes válidas', () => {
-  assert.equal(world.villages.length, 5);
+test('hay siete poblados, sólidos y fuera de la pista', () => {
+  assert.equal(world.villages.length, 7);
+  assert.equal(world.obstacles.filter((obstacle) => obstacle.type === 'village').length, 7);
   assert.ok(world.villages.every((village) => village.variant >= 0 && village.variant < 3));
+  assert.ok(world.villages.every((village) => !isOnRoad(world, village.x, village.y)));
 });
 
 test('la salida apunta en la dirección inicial del trazado', () => {
@@ -127,7 +129,8 @@ test('resolveCollisions maneja el caso exacto del centro', () => {
   const obstacle = world.obstacles.find((o) => o.solid && o.type !== 'wall');
   const vehicle = { x: obstacle.x, y: obstacle.y, speed: 50 };
   resolveCollisions(vehicle, world);
-  assert.equal(Math.round(Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y)), obstacle.radius + CAR_COLLISION_RADIUS);
+  const distance = Math.hypot(vehicle.x - obstacle.x, vehicle.y - obstacle.y);
+  assert.ok(Math.abs(distance - (obstacle.radius + CAR_COLLISION_RADIUS)) < 1);
 });
 
 test('resolveCollisions ignora arbustos y objetos lejanos', () => {

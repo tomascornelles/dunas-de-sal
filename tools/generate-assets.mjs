@@ -10,7 +10,7 @@ import {
   UI_ICONS, UI_ORDER, APP_ICON_RECTS,
   PROPS, PROP_ORDER, VILLAGE_RECTS, VILLAGE_ORDER, ROAD_TILES,
 } from './pixels.js';
-import { PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE } from '../src/config.js';
+import { PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE, VILLAGE_CELL } from '../src/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPRITES = path.join(ROOT, 'assets', 'sprites');
@@ -253,14 +253,14 @@ function generateProps() {
 }
 
 function generateVillages() {
-  const width = VILLAGE_ORDER.length * 64;
-  const buf = canvas(width, 64);
+  const width = VILLAGE_ORDER.length * VILLAGE_CELL;
+  const buf = canvas(width, VILLAGE_CELL);
   VILLAGE_RECTS.forEach((rects, index) => {
     for (const [color, x, y, rw, rh] of rects) {
-      fillRect(buf, width, 64, index * 64 + x, y, rw, rh, colorFor(color));
+      fillRect(buf, width, VILLAGE_CELL, index * VILLAGE_CELL + x, y, rw, rh, colorFor(color));
     }
   });
-  savePNG(path.join(SPRITES, 'villages.png'), width, 64, buf);
+  savePNG(path.join(SPRITES, 'villages.png'), width, VILLAGE_CELL, buf);
 }
 
 function generateIcons() {

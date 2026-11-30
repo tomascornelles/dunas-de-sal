@@ -241,10 +241,11 @@ function drawProp(ctx, sheet, type, x, y, camera) {
   const cell = propCell[type];
   const sx = (cell % PROP_COLS) * PROP_CELL_W;
   const sy = Math.floor(cell / PROP_COLS) * PROP_CELL_H;
-  const px = Math.round(x - camera.x - PROP_CELL_W / 2);
+  const width = PROP_CELL_W * 2;
+  const px = Math.round(x - camera.x - width / 2);
   const py = Math.round(y - camera.y - PROP_CELL_H + 8);
-  if (px < -PROP_CELL_W || py < -PROP_CELL_H || px > viewport.width || py > viewport.height) return;
-  ctx.drawImage(sheet, sx, sy, PROP_CELL_W, PROP_CELL_H, px, py, PROP_CELL_W, PROP_CELL_H);
+  if (px < -width || py < -PROP_CELL_H || px > viewport.width || py > viewport.height) return;
+  ctx.drawImage(sheet, sx, sy, PROP_CELL_W, PROP_CELL_H, px, py, width, PROP_CELL_H);
 }
 
 // Mundo fijo en pantalla: la cámara sigue al coche, que está en el centro.
@@ -288,7 +289,5 @@ export function drawWorld(ctx, assets, world, camera) {
       drawObject(ctx, assets.objects, 'checkpoint', checkpoint.x, checkpoint.y, camera);
     }
   });
-  if (nearby(world.finish.x, world.finish.y)) {
-    drawObject(ctx, assets.objects, 'bandera', world.finish.x, world.finish.y, camera);
-  }
+  // La meta se marca solo con su arco, sin bandera de checkpoint.
 }

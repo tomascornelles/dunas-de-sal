@@ -61,13 +61,13 @@ test('tocar con un dedo acelera', () => {
 test('el gesto de giro está invertido y es analógico', () => {
   pointer('pointerdown', 2);
   pointer('pointermove', 2, 140, 100);
-  assert.equal(input.isDown('left'), true);
-  assert.equal(input.isDown('right'), false);
+  assert.equal(input.isDown('right'), true);
+  assert.equal(input.isDown('left'), false);
   assert.ok(input.axis('steer') < 0);
 
   pointer('pointermove', 2, 60, 100);
-  assert.equal(input.isDown('right'), true);
-  assert.equal(input.isDown('left'), false);
+  assert.equal(input.isDown('left'), true);
+  assert.equal(input.isDown('right'), false);
   assert.ok(input.axis('steer') > 0);
 
   pointer('pointermove', 2, 100, 100);
@@ -106,6 +106,22 @@ test('dos dedos frenan y dejan de acelerar', () => {
   assert.equal(input.isDown('brake'), false);
   assert.equal(input.isDown('throttle'), true);
   pointer('pointerup', 3);
+});
+
+test('la inversión del giro se puede activar y desactivar', () => {
+  assert.equal(input.isInverted(), true);
+  pointer('pointerdown', 8);
+  pointer('pointermove', 8, 160, 100);
+  assert.ok(input.axis('steer') < 0);
+  pointer('pointerup', 8);
+
+  input.setInverted(false);
+  assert.equal(input.isInverted(), false);
+  pointer('pointerdown', 9);
+  pointer('pointermove', 9, 160, 100);
+  assert.ok(input.axis('steer') > 0);
+  pointer('pointerup', 9);
+  input.setInverted(true);
 });
 
 test('perder el foco limpia teclado y táctil', () => {

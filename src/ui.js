@@ -169,11 +169,29 @@ export function showRecords(records, vehicleNames, onBack) {
   `);
 }
 
-export function showPause({ onResume, onMenu }) {
-  bind({ resume: onResume, menu: onMenu });
+export function showPause({
+  inverted, audioEnabled, volume, scale,
+  onToggleInvert, onToggleAudio, onVolume, onScale, onResume, onMenu,
+}) {
+  bind({ back: onResume });
   render(`
     <h1>PAUSA</h1>
     <button data-action="resume">CONTINUAR</button>
+    <button data-action="invert">INVERTIR GIRO: ${inverted ? 'SÍ' : 'NO'}</button>
+    <button data-action="audio">AUDIO: ${audioEnabled ? 'ACTIVADO' : 'DESACTIVADO'}</button>
+    <button data-action="volume-down">VOLUMEN ${Math.round(volume * 100)}% −</button>
+    <button data-action="volume-up">VOLUMEN ${Math.round(volume * 100)}% +</button>
+    <p>Resolución ${scale}x (píxel más grande = menos resolución)</p>
+    ${SCALES.map((value) => `<button data-action="scale-${value}">${value}x${value === scale ? ' · ACTUAL' : ''}</button>`).join('')}
     <button data-action="menu">MENÚ</button>
   `);
+  root.querySelector('[data-action="menu"]').addEventListener('click', onMenu);
+  root.querySelector('[data-action="resume"]').addEventListener('click', onResume);
+  root.querySelector('[data-action="invert"]').addEventListener('click', onToggleInvert);
+  root.querySelector('[data-action="audio"]').addEventListener('click', onToggleAudio);
+  root.querySelector('[data-action="volume-down"]').addEventListener('click', () => onVolume(-0.1));
+  root.querySelector('[data-action="volume-up"]').addEventListener('click', () => onVolume(0.1));
+  for (const value of SCALES) {
+    root.querySelector(`[data-action="scale-${value}"]`).addEventListener('click', () => onScale(value));
+  }
 }

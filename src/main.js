@@ -61,7 +61,8 @@ function updateFavicon() {
 }
 updateFavicon();
 
-const input = createInput(canvas);
+const savedInvert = await getSetting('invertSteer');
+const input = createInput(canvas, savedInvert?.value !== false);
 
 let run = null;
 let world = null;
@@ -386,6 +387,42 @@ async function retryStage() {
   startStage({ ...entry, elapsed: 0, checkpointIndex: 0, fresh: true });
 }
 
+function showPauseScreen() {
+  paused = true;
+  input.clear();
+  ui.showPause({
+    inverted: input.isInverted(),
+    audioEnabled: audio.isEnabled(),
+    volume: audio.getVolume(),
+    scale: viewport.scale,
+    onToggleInvert: async () => {
+      const value = !input.isInverted();
+      input.setInverted(value);
+      await setSetting('invertSteer', value);
+      showPauseScreen();
+    },
+    onToggleAudio: async () => {
+      const enabled = !audio.isEnabled();
+      audio.setEnabled(enabled);
+      await setSetting('audioEnabled', enabled);
+      showPauseScreen();
+    },
+    onVolume: async (delta) => {
+      const value = Math.max(0, Math.min(1, Math.round((audio.getVolume() + delta) * 10) / 10));
+      audio.setVolume(value);
+      await setSetting('volume', value);
+      showPauseScreen();
+    },
+    onScale: async (value) => {
+      resizeViewport(canvas, value);
+      await setSetting('pixelScale', value);
+      showPauseScreen();
+    },
+    onResume: togglePause,
+    onMenu: showMenu,
+  });
+}
+
 function togglePause() {
   if (mode !== 'playing') return;
   if (paused) {
@@ -393,9 +430,7 @@ function togglePause() {
     input.clear();
     ui.hide();
   } else {
-    paused = true;
-    input.clear();
-    ui.showPause({ onResume: togglePause, onMenu: showMenu });
+    showPauseScreen();
   }
 }
 

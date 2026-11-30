@@ -10,7 +10,8 @@ const SWIPE_FULL = 150;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function createInput(canvas) {
+export function createInput(canvas, invertSteer = true) {
+  let inverted = invertSteer;
   const keys = new Set();
   const pointers = new Map();
   const touch = { throttle: false, brake: false, left: false, right: false, steer: 0 };
@@ -36,11 +37,11 @@ export function createInput(canvas) {
 
     const pointer = pointers.values().next().value;
     const deltaX = pointer.x - pointer.startX;
+    const direction = inverted ? -1 : 1;
     touch.throttle = true;
-    // Gesto invertido: deslizar a la derecha gira a la izquierda.
-    touch.steer = clamp(-deltaX / SWIPE_FULL, -1, 1);
-    touch.left = deltaX > SWIPE_THRESHOLD;
-    touch.right = deltaX < -SWIPE_THRESHOLD;
+    touch.steer = clamp((deltaX * direction) / SWIPE_FULL, -1, 1);
+    touch.left = deltaX * direction > SWIPE_THRESHOLD;
+    touch.right = deltaX * direction < -SWIPE_THRESHOLD;
   }
 
   function forget(pointerId) {
@@ -99,6 +100,11 @@ export function createInput(canvas) {
   }
 
   return {
+    isInverted: () => inverted,
+    setInverted: (value) => {
+      inverted = Boolean(value);
+      updateTouch();
+    },
     isDown: (action) => keys.has(action) || touch[action] === true,
     axis: (name) => {
       if (name !== 'steer') return 0;

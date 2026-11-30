@@ -22,6 +22,9 @@ function render(html) {
   for (const button of root.querySelectorAll('[data-action]')) {
     button.addEventListener('click', () => callbacks[button.dataset.action]?.());
   }
+  for (const button of root.querySelectorAll('button')) {
+    if (button.textContent.trim() === 'VOLVER') button.classList.add('secondary');
+  }
 }
 
 function bind(nextCallbacks) {
@@ -80,12 +83,16 @@ export function showRouteSelector(onPick, onBack) {
   }
 }
 
-export function showCarSelector(cars, onPick, onBack) {
+export function showCarSelector(cars, images, onPick, onBack) {
   bind({ back: onBack });
   render(`
     <h1>COCHE</h1>
     <p>Elige tu montura</p>
-    ${cars.map((car) => `<button data-action="pick-${car.id}">${car.name}</button>`).join('')}
+    ${cars.map((car) => `
+      <button data-action="pick-${car.id}" class="car-option">
+        <img src="${images[car.id]?.src || ''}" alt="">
+        <span>${car.name}</span>
+      </button>`).join('')}
     <button data-action="back">VOLVER</button>
   `);
   for (const car of cars) {
@@ -93,19 +100,18 @@ export function showCarSelector(cars, onPick, onBack) {
   }
 }
 
-export function showGarage(cars, statuses, onUpload, onBack) {
-  bind({ back: onBack });
+export function showGarage(cars, statuses, images, onUpload, onBack) {
+  bind({ back: onBack, upload: () => root.querySelector('#garage-upload').click() });
   render(`
     <h1>GARAJE</h1>
     <p>Coches disponibles (imágenes de 36×36 desde assets/vehicles)</p>
     ${cars.map((car) => `
       <div class="garage-row">
+        <img class="garage-car" src="${images[car.id]?.src || ''}" alt="">
         <span>${car.name} · ${statuses[car.id] ? 'IMAGEN LISTA' : 'SIN IMAGEN'}</span>
       </div>`).join('')}
-    <div class="garage-row">
-      <span>AÑADIR COCHE (nombre = archivo)</span>
-      <input id="garage-upload" type="file" accept="image/*">
-    </div>
+    <button data-action="upload">SUBIR COCHE (nombre = archivo)</button>
+    <input id="garage-upload" type="file" accept="image/*" hidden>
     <button data-action="back">VOLVER</button>
   `);
   root.querySelector('#garage-upload').addEventListener('change', (event) => {

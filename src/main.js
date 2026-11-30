@@ -167,7 +167,7 @@ function showRouteSelection() {
 
 function showCarSelection(routeLength) {
   mode = 'car';
-  ui.showCarSelector(cars, (car) => startNewRun(routeLength, car), showRouteSelection);
+  ui.showCarSelector(cars, assets.cars, (car) => startNewRun(routeLength, car), showRouteSelection);
 }
 
 async function startNewRun(routeLength, car) {
@@ -215,7 +215,7 @@ async function showGarageScreen() {
   const statuses = Object.fromEntries(
     cars.map((car) => [car.id, Boolean(assets.cars[car.id])]),
   );
-  ui.showGarage(cars, statuses, async (file) => {
+  ui.showGarage(cars, statuses, assets.cars, async (file) => {
     if (!file) return;
     const name = file.name.replace(/\.[^.]+$/, '');
     const id = carIdFromName(name);

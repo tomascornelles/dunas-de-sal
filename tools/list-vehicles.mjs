@@ -13,9 +13,20 @@ const files = readdirSync(DIR)
   .filter((file) => IMAGE_EXT.test(file))
   .sort((a, b) => a.localeCompare(b, 'es'));
 
+// Nombre legible a partir del archivo: sin extensión, sin guiones/subrayados,
+// espacios colapsados y primera letra de cada palabra en mayúscula.
+function sanitizeName(file) {
+  return file
+    .replace(IMAGE_EXT, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+}
+
 const manifest = files.map((file) => ({
   file,
-  name: file.replace(IMAGE_EXT, ''),
+  name: sanitizeName(file),
 }));
 
 writeFileSync(

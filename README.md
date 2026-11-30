@@ -96,7 +96,7 @@ Los PNG por defecto se **generan**, no se editan a mano:
 
 Salida en `assets/sprites/` (terreno, objetos, interfaz y arcos) y `assets/icons/` (iconos PWA). Ejecuta `npm run assets` tras cambiar la paleta o las definiciones. Las imágenes de los coches **no** se generan: se suben desde el garaje.
 
-El **garaje** lista automáticamente los PNG de `assets/vehicles/` usando el nombre de archivo sin extensión como nombre del coche. Tras añadir, quitar o renombrar archivos, ejecuta `npm run assets` para actualizar `assets/vehicles/manifest.json`. También se puede subir un coche adicional desde la app; se guarda como `Blob` en IndexedDB. Las imágenes son de **36 × 36 px** (el vehículo ocupa los 18 × 36 centrales) y se dibujan apuntando hacia arriba. La pista de cada etapa comienza orientada en la dirección inicial del trazado para que el coche no salga del revés.
+El **garaje** lista automáticamente los PNG de `assets/vehicles/` usando el nombre de archivo sin extensión, saneado (guiones/subrayados a espacios y primera letra de cada palabra en mayúscula) como nombre del coche. Tanto el garaje como el selector muestran la imagen del coche; el botón de subir va estilizado como los demás y “VOLVER” usa un estilo secundario. Tras añadir, quitar o renombrar archivos, ejecuta `npm run assets` para actualizar `assets/vehicles/manifest.json`. También se puede subir un coche adicional desde la app; se guarda como `Blob` en IndexedDB. Las imágenes son de **36 × 36 px** (el vehículo ocupa los 18 × 36 centrales) y se dibujan apuntando hacia arriba. La pista de cada etapa comienza orientada en la dirección inicial del trazado para que el coche no salga del revés.
 
 ---
 

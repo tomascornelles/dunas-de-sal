@@ -75,6 +75,25 @@
         cursor: pointer;
       }
       #ui button:hover { background: #9C6B3F; }
+      #ui button.secondary {
+        background: #1A1410;
+        color: #C99A5B;
+        border-color: #7A5C45;
+      }
+      #ui button.secondary:hover { background: #4A3428; }
+      #ui button.car-option {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+      }
+      #ui button.car-option img,
+      #ui .garage-car {
+        width: 36px;
+        height: 36px;
+        image-rendering: pixelated;
+        flex: none;
+      }
       #ui button:disabled { opacity: 0.4; cursor: default; }
       #ui table { margin: 10px auto; border-collapse: collapse; font-size: 11px; }
       #ui th, #ui td { padding: 4px 8px; border-bottom: 1px solid #7A5C45; }

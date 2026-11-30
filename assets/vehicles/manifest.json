@@ -1,22 +1,30 @@
 [
   {
-    "file": "AUDI Quattro S1.png",
-    "name": "AUDI Quattro S1"
+    "file": "audi quattro s1.png",
+    "name": "Audi Quattro S1"
   },
   {
-    "file": "MITSUBISHI Pajero Evo.png",
-    "name": "MITSUBISHI Pajero Evo"
+    "file": "mg 6r4.png",
+    "name": "Mg 6r4"
   },
   {
-    "file": "NISSAN Navara.png",
-    "name": "NISSAN Navara"
+    "file": "mitsubishi lancer WRC05.png",
+    "name": "Mitsubishi Lancer WRC05"
   },
   {
-    "file": "PEUGEOT 205 T16.png",
-    "name": "PEUGEOT 205 T16"
+    "file": "mitsubishi pajero evo.png",
+    "name": "Mitsubishi Pajero Evo"
   },
   {
-    "file": "VOLKSWAGEN Touraeg.png",
-    "name": "VOLKSWAGEN Touraeg"
+    "file": "nissan navara.png",
+    "name": "Nissan Navara"
+  },
+  {
+    "file": "peugeot 205 t16.png",
+    "name": "Peugeot 205 T16"
+  },
+  {
+    "file": "volkswagen touareg.png",
+    "name": "Volkswagen Touareg"
   }
 ]

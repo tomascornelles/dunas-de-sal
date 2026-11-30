@@ -7,6 +7,7 @@ const KEY_MAP = {
 
 export function createInput(canvas, invertSteer = false) {
   let inverted = Boolean(invertSteer);
+  let autoThrottle = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const keys = new Set();
   const touch = { left: false, right: false, brake: false };
   const buttons = [...document.querySelectorAll('#touch [data-action]')];
@@ -64,8 +65,9 @@ export function createInput(canvas, invertSteer = false) {
   return {
     isInverted: () => inverted,
     setInverted: (value) => { inverted = Boolean(value); },
+    setAutoThrottle: (value) => { autoThrottle = Boolean(value); },
     isDown: (action) => {
-      if (action === 'throttle') return true;
+      if (action === 'throttle') return autoThrottle || keys.has('throttle');
       if (action === 'brake') return keys.has('brake') || touch.brake;
       return keys.has(action) || touch[action] === true;
     },

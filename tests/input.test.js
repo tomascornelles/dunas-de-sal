@@ -28,8 +28,17 @@ const keyEvent = (code) => ({ code, preventDefault() {} });
 const pointer = (button, type) => button.handlers[type]({ pointerId: 1, preventDefault() {} });
 const buttonFor = (action) => buttons.find((button) => button.dataset.action === action);
 
-test('la aceleración es automática', () => {
+test('con teclado no hay autoaceleración; con táctil sí', () => {
+  input.setAutoThrottle(false);
+  assert.equal(input.isDown('throttle'), false);
+  emit('keydown', keyEvent('ArrowUp'));
   assert.equal(input.isDown('throttle'), true);
+  emit('keyup', keyEvent('ArrowUp'));
+  assert.equal(input.isDown('throttle'), false);
+
+  input.setAutoThrottle(true);
+  assert.equal(input.isDown('throttle'), true);
+  input.setAutoThrottle(false);
 });
 
 test('el teclado controla giro y freno', () => {

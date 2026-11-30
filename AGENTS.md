@@ -50,7 +50,7 @@
 
 ## Preferencias del usuario
 - El usuario quiere que **siempre se le pregunte** antes de hacer commit o push (y antes de cualquier acción con efecto externo). No des por sentada la autorización de mensajes anteriores: pregunta en cada ocasión, aunque la respuesta haya sido afirmativa antes.
-- **No reemplazar ni borrar assets modificados a mano sin preguntar.** `npm run assets` omite los PNG cambiados a mano (usa `npm run assets -- --force` solo con confirmación explícita). `tools/list-vehicles.mjs` solo reescribe `manifest.json` si cambió.
+- **SIEMPRE preguntar antes de tocar cualquier asset que parezca modificado.** Si `git status` muestra un PNG cambiado, o el generador avisa `OMITIDO (modificado a mano)`, para y pregunta antes de regenerar, hacer `--force`, `git checkout --` o sobrescribir. Nunca ejecutar `npm run assets -- --force` sin confirmación explícita en ese momento, aunque la haya dado antes. `tools/list-vehicles.mjs` solo reescribe `manifest.json` si cambió; los PNG de coches en `assets/vehicles/` jamás se sobrescriben.
 
 ## Convención
 - Si cambias una decisión de diseño, actualiza `DESIGN.md` en el mismo cambio para que no quede obsoleto.

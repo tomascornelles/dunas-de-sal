@@ -3,7 +3,7 @@ import {
   OBJECT_IDS, OBJECT_CELL, OBJECT_COLS,
   PROP_IDS, PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE, CAR_COLLISION_RADIUS,
 } from './config.js';
-import { mulberry32, stageSeed } from './rng.js';
+import { mulberry32 } from './rng.js';
 import { viewport } from './viewport.js';
 
 export const WORLD_W = MAP_TILES * TILE;
@@ -14,8 +14,7 @@ const propCell = Object.fromEntries(PROP_IDS.map((id, i) => [id, i]));
 const index = (x, y) => y * MAP_TILES + x;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function createWorld(baseSeed, stageIndex = 0) {
-  const seed = stageSeed(baseSeed, stageIndex);
+export function createWorld(seed, stageIndex = 0) {
   const rnd = mulberry32(seed);
   const tiles = new Uint8Array(MAP_TILES * MAP_TILES);
   const road = new Uint8Array(MAP_TILES * MAP_TILES);
@@ -54,8 +53,8 @@ export function createWorld(baseSeed, stageIndex = 0) {
   const margin = 24;
   const min = margin;
   const max = MAP_TILES - 1 - margin;
-  const rowA = margin + 30;
-  const rowB = max - 30;
+  const rowA = margin + 18 + Math.floor(rnd() * 26);
+  const rowB = max - 18 - Math.floor(rnd() * 26);
   const path = [];
   const add = (tx, ty) => {
     path.push({ x: tx, y: ty });

@@ -25,9 +25,13 @@ test('el mundo es determinista para la misma semilla', () => {
   assert.deepEqual(world.finish, other.finish);
 });
 
-test('semillas y etapas distintas generan mundos distintos', () => {
+test('semillas distintas generan mundos distintos', () => {
   assert.notDeepEqual(world.tiles, createWorld(999, 0).tiles);
-  assert.notDeepEqual(world.tiles, createWorld(12345, 1).tiles);
+  assert.notDeepEqual(world.checkpoints, createWorld(999, 0).checkpoints);
+});
+
+test('etapas posteriores tienen más obstáculos', () => {
+  assert.ok(createWorld(12345, 1).obstacles.length > world.obstacles.length);
 });
 
 test('dimensiones del mapa', () => {

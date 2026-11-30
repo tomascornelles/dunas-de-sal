@@ -19,6 +19,11 @@ import {
 import * as ui from './ui.js';
 
 const COSTS = { fuel: 40, repair: 40, fuelKit: 70, repairKit: 70 };
+const randomSeed = () => Math.floor(Math.random() * 0x7FFFFFFF);
+
+function currentStageSeed() {
+  return run.stageSeeds?.[run.stageIndex] ?? stageSeed(run.seedBase, run.stageIndex);
+}
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -83,7 +88,7 @@ function makeStageState() {
   return {
     runId: run.id,
     stageIndex: run.stageIndex,
-    seed: stageSeed(run.seedBase, run.stageIndex),
+    seed: world.seed,
     elapsed: stage.elapsed,
     fuel: stage.fuel,
     wear: stage.wear,
@@ -107,7 +112,7 @@ async function persist() {
 }
 
 function startStage(saved = null) {
-  world = createWorld(run.seedBase, run.stageIndex);
+  world = createWorld(currentStageSeed(), run.stageIndex);
   stage = createStage(run.stageIndex + 1, run.routeLength, saved);
   vehicle = createVehicle(run.carId, saved && !saved.fresh ? saved.angle : world.startAngle);
 
@@ -182,7 +187,8 @@ async function startNewRun(routeLength, car) {
     routeLength,
     carId: car.id,
     stageIndex: 0,
-    seedBase: Math.floor(Math.random() * 0x7FFFFFFF),
+    seedBase: randomSeed(),
+    stageSeeds: [randomSeed()],
     status: 'active',
     startedAt: Date.now(),
     totalTimeMs: 0,
@@ -206,6 +212,10 @@ async function continueRun() {
   run.kits ??= { fuel: 0, repair: 0 };
   run.rivalTotals ??= Object.fromEntries(RIVALS.map((rival) => [rival.id, 0]));
   const saved = await getStageState(run.id, run.stageIndex);
+  run.stageSeeds ??= [];
+  if (run.stageSeeds[run.stageIndex] == null) {
+    run.stageSeeds[run.stageIndex] = saved?.seed ?? randomSeed();
+  }
   startStage(saved);
 }
 
@@ -319,7 +329,7 @@ async function onStageEnd() {
     const playerTimeMs = Math.round(stage.elapsed * 1000);
     run.totalTimeMs += playerTimeMs;
 
-    const rivalsStage = stageTimes(run.seedBase, run.stageIndex);
+    const rivalsStage = stageTimes(world.seed, run.stageIndex);
     for (const rival of rivalsStage) {
       run.rivalTotals[rival.id] = (run.rivalTotals[rival.id] ?? 0) + rival.timeMs;
     }
@@ -379,7 +389,10 @@ async function onStageEnd() {
 }
 
 async function advanceStage() {
-  run.stageIndex += 1;
+  const nextIndex = run.stageIndex + 1;
+  run.stageSeeds ??= [];
+  run.stageSeeds[nextIndex] = randomSeed();
+  run.stageIndex = nextIndex;
   run.status = 'active';
   await saveRun(run);
   startStage({ fuel: stage.fuel, wear: stage.wear, elapsed: 0, checkpointIndex: 0, fresh: true });

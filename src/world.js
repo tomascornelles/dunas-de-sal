@@ -17,138 +17,116 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 const TWO_PI = Math.PI * 2;
 
-// Diferencia angular mínima entre dos rumbos (en radianes).
-function angleDelta(from, to) {
-  let delta = (to - from + Math.PI) % TWO_PI;
-  if (delta < 0) delta += TWO_PI;
-  return delta - Math.PI;
+function cubic(a, b, c, d, t) {
+  const u = 1 - t;
+  return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
 }
 
-// Trazado orgánico: el rumbo cambia de forma continua y suave; la pista
-// se curva como un rally en lugar de seguir tramos rectos de ocho rumbos.
+// Trazado de rally: va de un borde a otro con una curva amplia (arco o S)
+// y meandros suaves. La progresión a lo largo del eje es monótona, así que
+// la pista nunca se cruza ni forma nudos.
 export function generatePath(rnd) {
-  const margin = 24;
-  const min = margin;
-  const max = MAP_TILES - 1 - margin;
-  const target = 700 + Math.floor(rnd() * 180);
+  const min = 24;
+  const max = MAP_TILES - 1 - 24;
 
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    const path = [];
-    const visited = new Map();
-    const key = (x, y) => y * MAP_TILES + x;
-    const nearOldPath = (x, y, radius = 4) => {
-      for (let dy = -radius; dy <= radius; dy += 1) {
-        for (let dx = -radius; dx <= radius; dx += 1) {
-          if (dx * dx + dy * dy > radius * radius) continue;
-          const order = visited.get(key(x + dx, y + dy));
-          if (order != null && order < path.length - 24) return true;
-        }
-      }
-      return false;
-    };
+  const pointOnEdge = (edge) => {
+    const across = min + 20 + rnd() * (max - min - 40);
+    if (edge === 0) return { x: min, y: across };
+    if (edge === 1) return { x: across, y: min };
+    if (edge === 2) return { x: max, y: across };
+    return { x: across, y: max };
+  };
 
-    const edge = Math.floor(rnd() * 4);
-    const across = min + 16 + Math.floor(rnd() * (max - min - 32));
-    let x = edge === 0 ? min : edge === 2 ? max : across;
-    let y = edge === 1 ? min : edge === 3 ? max : across;
-    let heading = [0, Math.PI / 2, Math.PI, -Math.PI / 2][edge] + (rnd() - 0.5) * 0.6;
-    let steps = 0;
-    const waypoints = [];
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const startEdge = Math.floor(rnd() * 4);
+    const choice = rnd();
+    const endEdge = choice < 0.55 ? (startEdge + 2) % 4
+      : choice < 0.78 ? (startEdge + 1) % 4 : (startEdge + 3) % 4;
+    const start = pointOnEdge(startEdge);
+    const finish = pointOnEdge(endEdge);
+    const dx = finish.x - start.x;
+    const dy = finish.y - start.y;
+    const straight = Math.hypot(dx, dy);
+    if (straight < 230) continue;
 
-    path.push({ x: Math.round(x), y: Math.round(y) });
-    visited.set(key(Math.round(x), Math.round(y)), 0);
+    const normalX = -dy / straight;
+    const normalY = dx / straight;
+    const sign = rnd() < 0.5 ? -1 : 1;
+    const bend = (110 + rnd() * 70) * sign;
+    const bend2 = (rnd() < 0.7 ? -sign : sign) * (90 + rnd() * 70);
+    const control = (at, offset) => ({
+      x: clamp(start.x + dx * at + normalX * offset, min + 6, max - 6),
+      y: clamp(start.y + dy * at + normalY * offset, min + 6, max - 6),
+    });
+    const c1 = control(0.32, bend);
+    const c2 = control(0.68, bend2);
 
-    const addWaypoint = () => {
-      for (let tryIndex = 0; tryIndex < 50; tryIndex += 1) {
-        const wx = min + 18 + rnd() * (max - min - 36);
-        const wy = min + 18 + rnd() * (max - min - 36);
-        if (Math.hypot(wx - x, wy - y) > 28 && Math.hypot(wx - x, wy - y) < 70
-          && !nearOldPath(Math.round(wx), Math.round(wy), 5)) {
-          waypoints.push({ x: wx, y: wy });
-          return;
-        }
-      }
-      waypoints.push({ x: (min + max) / 2, y: (min + max) / 2 });
-    };
-    addWaypoint();
+    const cycles1 = 1.5 + rnd() * 1.2;
+    const cycles2 = 2.5 + rnd() * 1.5;
+    const phase1 = rnd() * TWO_PI;
+    const phase2 = rnd() * TWO_PI;
+    const amp1 = 18 + rnd() * 14;
+    const amp2 = 5 + rnd() * 6;
 
-    while (path.length < target && steps < target * 6) {
-      steps += 1;
-      const goal = waypoints[0];
-      if (Math.hypot(goal.x - x, goal.y - y) < 10) {
-        waypoints.shift();
-        addWaypoint();
-      }
+    const samples = 2400;
+    const step = 1 / samples;
+    const raw = [];
+    for (let i = 0; i <= samples; i += 1) {
+      const t = i / samples;
+      const bx = cubic(start.x, c1.x, c2.x, finish.x, t);
+      const by = cubic(start.y, c1.y, c2.y, finish.y, t);
+      const tx = cubic(start.x, c1.x, c2.x, finish.x, Math.min(1, t + step))
+        - cubic(start.x, c1.x, c2.x, finish.x, Math.max(0, t - step));
+      const ty = cubic(start.y, c1.y, c2.y, finish.y, Math.min(1, t + step))
+        - cubic(start.y, c1.y, c2.y, finish.y, Math.max(0, t - step));
+      const tangentLength = Math.hypot(tx, ty) || 1;
+      const taper = Math.min(1, t * 12, (1 - t) * 12);
+      let lateral = (amp1 * Math.sin(TWO_PI * cycles1 * t + phase1)
+        + amp2 * Math.sin(TWO_PI * cycles2 * t + phase2)) * taper;
+      const normalXHere = -ty / tangentLength;
+      const normalYHere = tx / tangentLength;
+      const room = Math.min(
+        (bx - min) / Math.max(0.01, Math.abs(normalXHere)),
+        (max - bx) / Math.max(0.01, Math.abs(normalXHere)),
+        (by - min) / Math.max(0.01, Math.abs(normalYHere)),
+        (max - by) / Math.max(0.01, Math.abs(normalYHere)),
+      );
+      lateral = clamp(lateral, -room, room);
+      raw.push({
+        x: bx + normalXHere * lateral,
+        y: by + normalYHere * lateral,
+      });
+    }
 
-      const nextGoal = waypoints[0];
-      let dirX = nextGoal.x - x;
-      let dirY = nextGoal.y - y;
-      const goalLength = Math.hypot(dirX, dirY) || 1;
-      dirX /= goalLength;
-      dirY /= goalLength;
-
-      // Los tramos anteriores repelen el rumbo: la pista no se pisa a sí misma.
-      let repelX = 0;
-      let repelY = 0;
-      const cx = Math.round(x);
-      const cy = Math.round(y);
-      for (let dy = -6; dy <= 6; dy += 1) {
-        for (let dx = -6; dx <= 6; dx += 1) {
-          const order = visited.get(key(cx + dx, cy + dy));
-          if (order == null || order >= path.length - 24) continue;
-          const distanceSq = dx * dx + dy * dy;
-          if (distanceSq === 0 || distanceSq > 36) continue;
-          const weight = 1 / distanceSq;
-          repelX -= dx * weight;
-          repelY -= dy * weight;
-        }
-      }
-      const repelLength = Math.hypot(repelX, repelY);
-      if (repelLength > 0) {
-        dirX += (repelX / repelLength) * 1.6;
-        dirY += (repelY / repelLength) * 1.6;
-      }
-      if (x < min + 10) dirX += 1.5;
-      if (x > max - 10) dirX -= 1.5;
-      if (y < min + 10) dirY += 1.5;
-      if (y > max - 10) dirY -= 1.5;
-
-      const desired = Math.atan2(dirY, dirX);
-      // Giro limitado por paso: curvas suaves, nunca esquinas de 90°.
-      heading += clamp(angleDelta(heading, desired), -0.18, 0.18);
-      heading += (rnd() - 0.5) * 0.1;
-
-      const nx = x + Math.cos(heading);
-      const ny = y + Math.sin(heading);
-      if (nx < min || nx > max || ny < min || ny > max) continue;
-      const rx = Math.round(nx);
-      const ry = Math.round(ny);
-      if (nearOldPath(rx, ry)) continue;
-
-      x = nx;
-      y = ny;
+    // Remuestreo a un tile por punto para que el recorrido sea uniforme.
+    const path = [{ x: Math.round(raw[0].x), y: Math.round(raw[0].y) }];
+    let accumulated = 0;
+    let previous = raw[0];
+    for (let i = 1; i < raw.length; i += 1) {
+      const current = raw[i];
+      accumulated += Math.hypot(current.x - previous.x, current.y - previous.y);
+      previous = current;
+      if (accumulated < 1) continue;
+      accumulated -= 1;
+      const x = Math.round(current.x);
+      const y = Math.round(current.y);
       const last = path[path.length - 1];
-      if (rx !== last.x || ry !== last.y) {
-        path.push({ x: rx, y: ry });
-        visited.set(key(rx, ry), path.length - 1);
-      }
+      if (x !== last.x || y !== last.y) path.push({ x, y });
     }
 
-    const first = path[0];
-    const last = path[path.length - 1];
-    if (path.length >= target * 0.9 && Math.hypot(last.x - first.x, last.y - first.y) > 80) return path;
+    if (path.length >= 420 && path.length <= 650
+      && Math.hypot(path[0].x - path[path.length - 1].x,
+        path[0].y - path[path.length - 1].y) > 120) return path;
   }
 
-  // Respaldo determinista por si la caminata aleatoria se queda encerrada.
+  // Respaldo determinista: onda suave de izquierda a derecha por el centro.
   const fallback = [];
-  for (let ty = min; ty <= max; ty += 1) {
-    const leftToRight = (ty - min) % 2 === 0;
-    for (let step = 0; step <= max - min; step += 1) {
-      const tx = leftToRight ? min + step : max - step;
-      fallback.push({ x: tx, y: ty });
-    }
+  const middle = (min + max) / 2;
+  for (let tx = min; tx <= max; tx += 1) {
+    const ty = clamp(Math.round(middle + Math.sin((tx - min) / 32) * 55), min, max);
+    fallback.push({ x: tx, y: ty });
   }
-  return fallback.slice(0, target);
+  return fallback;
 }
 
 export function createWorld(seed, stageIndex = 0) {
@@ -206,9 +184,10 @@ export function createWorld(seed, stageIndex = 0) {
     { type: 'archFinish', x: finishPx.x, y: finishPx.y },
   ];
 
-  // 3b.checkpoints: tres sobre la pista y dos en dunas fuera de ella.
+  // 3b.checkpoints: casi todos sobre la pista; solo ~10 % en dunas cercanas.
+  // La mitad de las etapas tiene un CP lejos: 1 de 5 CP = 10 % del total.
   const checkpoints = [];
-  const offRoadCheckpoints = new Set([1, 3]);
+  const offRoadIndex = rnd() < 0.5 ? 1 + Math.floor(rnd() * 5) : 0;
   for (let i = 1; i <= 5; i += 1) {
     const pathIndex = Math.floor((path.length * i) / 6);
     const point = path[pathIndex];
@@ -216,7 +195,7 @@ export function createWorld(seed, stageIndex = 0) {
     let ty = point.y;
     let offRoad = false;
 
-    if (offRoadCheckpoints.has(i)) {
+    if (i === offRoadIndex) {
       const previous = path[Math.max(0, pathIndex - 1)];
       const nextPoint = path[Math.min(path.length - 1, pathIndex + 1)];
       const dx = nextPoint.x - previous.x;
@@ -235,14 +214,15 @@ export function createWorld(seed, stageIndex = 0) {
           break;
         }
       }
-      offRoad = true;
-
-      for (let oy = -2; oy <= 2; oy += 1) {
-        for (let ox = -2; ox <= 2; ox += 1) {
-          const cx = tx + ox;
-          const cy = ty + oy;
-          if (cx >= 0 && cy >= 0 && cx < MAP_TILES && cy < MAP_TILES) {
-            tiles[cy * MAP_TILES + cx] = 3;
+      offRoad = placed;
+      if (placed) {
+        for (let oy = -2; oy <= 2; oy += 1) {
+          for (let ox = -2; ox <= 2; ox += 1) {
+            const cx = tx + ox;
+            const cy = ty + oy;
+            if (cx >= 0 && cy >= 0 && cx < MAP_TILES && cy < MAP_TILES) {
+              tiles[cy * MAP_TILES + cx] = 3;
+            }
           }
         }
       }

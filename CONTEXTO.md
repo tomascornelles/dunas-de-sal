@@ -18,7 +18,8 @@ Fecha: 2026-12-01. Rama `main` sincronizada con `origin/main` (árbol limpio sal
 - `2ff66db`, `c26c106` — sprites actualizados por el usuario (`terrain.png`, `villages.png`, `objects.png`). Ya están guardados; no volver a regenerarlos.
 - `47b79c6` (12-01): los objetos se dibujan a **16 px** (atlas intacto) y el radio de recogida de pickups sube a **24 px**.
 - `9ac45d9`: trazado aleatorio de verdad y **modo dev** con `D` desde pausa/menú: mapa completo, panel de datos, recargar recursos, teletransporte y nueva semilla.
-- Cambio actual (12-01): trazado **orgánico** (waypoints a 28–70 tiles, giro suave de 0,18 rad/tile + repulsión, 675–878 tiles); los poblados buscan 16 direcciones × radios 6–30 tiles para no tapar banderas de checkpoint, y los obstáculos evitan todos los CP. `sw.js` usa `CACHE = 'dunas-de-sal-v57'`.
+- `515aa4b`: trazado orgánico y banderas sin solapes con obstáculos/poblados.
+- Cambio actual (12-01): trazado **punto a punto estilo Dakar**, copiando el estilo de las capturas del usuario: curva cúbica amplia entre dos bordes (arco o S) + meandros suaves de baja frecuencia, sin nudos ni horquillas (420–547 tiles). Se descartaron los paseos aleatorios con waypoints porque enredaban la pista. Solo ~10 % de los CP quedan lejos de la pista. `sw.js` usa `CACHE = 'dunas-de-sal-v59'`.
 
 ## Decisiones confirmadas en la conversación
 
@@ -28,7 +29,7 @@ Fecha: 2026-12-01. Rama `main` sincronizada con `origin/main` (árbol limpio sal
 - Poblados: sprite `assets/sprites/villages.png` editable a mano; cada poblado crea un obstáculo sólido tipo `village`.
 - `OBJECT_CELL = 32` es solo el tamaño de celda del atlas; `OBJECT_DRAW_SIZE = 16` es el tamaño en pantalla.
 - `PICKUP_RADIUS = TILE * 1.5` (24 px) para barriles de gasolina y chatarra de reparación.
-- Las rutas son orgánicas: `generatePath` parte de un borde al azar, sigue waypoints con giro máximo de 0,18 rad/tile y repulsión de tramos previos; `world.path` se expone para tests y depuración. Las banderas de checkpoint nunca se solapan con obstáculos ni poblados.
+- Las rutas son punto a punto y fluidas: `generatePath` une dos bordes con `cubic()` y meandros suaves; `world.path` se expone para tests y depuración. No volver a waypoints/paseos aleatorios. Solo ~10 % de los CP (0 o 1 de 5 por etapa) están en dunas fuera de pista. Las banderas de checkpoint nunca se solapan con obstáculos ni poblados.
 - Modo dev: `D` abre el menú solo desde pausa o menú principal (durante la etapa D sigue girando). Incluye mapa completo (`src/devmap.js`), panel de datos, recarga de recursos, teletransporte al CP/meta y nueva semilla de etapa.
 
 ## Trampas conocidas

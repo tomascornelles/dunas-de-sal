@@ -42,7 +42,7 @@ test('dimensiones del mapa', () => {
 
 test('la pista respeta el margen de 24 tiles en los cuatro bordes', () => {
   const tiles = roadTiles();
-  assert.ok(tiles.length > 1500 && tiles.length < 4000, `pista demasiado ancha o corta: ${tiles.length}`);
+  assert.ok(tiles.length > 1400 && tiles.length < 4000, `pista demasiado ancha o corta: ${tiles.length}`);
   const xs = tiles.map(([x]) => x);
   const ys = tiles.map(([, y]) => y);
   assert.ok(Math.min(...xs) >= 20, `margen izquierdo: ${Math.min(...xs)}`);
@@ -51,13 +51,12 @@ test('la pista respeta el margen de 24 tiles en los cuatro bordes', () => {
   assert.ok(MAP_TILES - 1 - Math.max(...ys) >= 20);
 });
 
-test('tres checkpoints están en pista y dos en dunas fuera de ella', () => {
+test('casi todos los checkpoints están en pista; como máximo uno lejos', () => {
   assert.equal(world.checkpoints.length, 5);
-  const onRoad = world.checkpoints.filter((checkpoint) => isOnRoad(world, checkpoint.x, checkpoint.y));
-  const offRoad = world.checkpoints.filter((checkpoint) => !isOnRoad(world, checkpoint.x, checkpoint.y));
-  assert.equal(onRoad.length, 3);
-  assert.equal(offRoad.length, 2);
-  assert.ok(offRoad.every((checkpoint) => checkpoint.offRoad));
+  const offRoad = world.checkpoints.filter((checkpoint) => checkpoint.offRoad);
+  assert.ok(offRoad.length <= 1);
+  assert.ok(world.checkpoints.length - offRoad.length >= 4);
+  assert.ok(offRoad.every((checkpoint) => !isOnRoad(world, checkpoint.x, checkpoint.y)));
   for (const checkpoint of offRoad) {
     const tx = Math.floor(checkpoint.x / TILE);
     const ty = Math.floor(checkpoint.y / TILE);
@@ -65,6 +64,17 @@ test('tres checkpoints están en pista y dos en dunas fuera de ella', () => {
   }
   assert.notDeepEqual(world.checkpoints[0], world.checkpoints[4]);
   assert.equal(isOnRoad(world, world.finish.x, world.finish.y), true);
+});
+
+test('solo aproximadamente el 10 % de los checkpoints queda lejos de la pista', () => {
+  let offRoad = 0;
+  let total = 0;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const other = createWorld(seed, 0);
+    offRoad += other.checkpoints.filter((checkpoint) => checkpoint.offRoad).length;
+    total += other.checkpoints.length;
+  }
+  assert.ok(offRoad / total > 0.05 && offRoad / total < 0.18, `proporción ${offRoad / total}`);
 });
 
 test('hay 14 pickups: 10 de combustible y 4 de reparación', () => {
@@ -132,7 +142,7 @@ test('rutas distintas serpentean y respetan el margen', () => {
   const shapes = new Set(routes.map((route) => route.path.slice(0, 60)
     .map((point) => `${point.x},${point.y}`).join(';')));
   assert.equal(shapes.size, routes.length);
-  assert.ok(routes.every((route) => route.path.length >= 600 && route.path.length <= 900));
+  assert.ok(routes.every((route) => route.path.length >= 400 && route.path.length <= 700));
   assert.ok(routes.every((route) => {
     let turns = 0;
     for (let i = 2; i < route.path.length; i += 1) {

@@ -42,13 +42,37 @@ test('dimensiones del mapa', () => {
 
 test('la pista respeta el margen de 24 tiles en los cuatro bordes', () => {
   const tiles = roadTiles();
-  assert.ok(tiles.length > 1400 && tiles.length < 4000, `pista demasiado ancha o corta: ${tiles.length}`);
+  assert.ok(tiles.length > 1000 && tiles.length < 4000, `pista demasiado ancha o corta: ${tiles.length}`);
   const xs = tiles.map(([x]) => x);
   const ys = tiles.map(([, y]) => y);
   assert.ok(Math.min(...xs) >= 20, `margen izquierdo: ${Math.min(...xs)}`);
   assert.ok(MAP_TILES - 1 - Math.max(...xs) >= 20);
   assert.ok(Math.min(...ys) >= 20, `margen superior: ${Math.min(...ys)}`);
   assert.ok(MAP_TILES - 1 - Math.max(...ys) >= 20);
+});
+
+test('la pista tiene anchura irregular y tramos donde desaparece', () => {
+  const gaps = world.path.filter((point) => !isOnRoad(
+    world, point.x * TILE + TILE / 2, point.y * TILE + TILE / 2,
+  ));
+  assert.ok(gaps.length >= 10 && gaps.length <= 100, `huecos: ${gaps.length}`);
+
+  let narrow = 0;
+  let wide = 0;
+  for (let i = 0; i < world.road.length; i += 1) {
+    if (!world.road[i]) continue;
+    const x = i % MAP_TILES;
+    const y = Math.floor(i / MAP_TILES);
+    let neighbours = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const j = (y + dy) * MAP_TILES + x + dx;
+      if (j >= 0 && j < world.road.length && world.road[j]) neighbours += 1;
+    }
+    if (neighbours <= 1) narrow += 1;
+    if (neighbours >= 4) wide += 1;
+  }
+  assert.ok(narrow > 30, `tramos estrechos: ${narrow}`);
+  assert.ok(wide > 100, `tramos anchos: ${wide}`);
 });
 
 test('casi todos los checkpoints están en pista; como máximo uno lejos', () => {

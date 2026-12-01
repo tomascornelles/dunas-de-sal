@@ -44,20 +44,27 @@ export function renderDevMap(ctx, world, stage, vehicle) {
   ctx.fillRect(originX - 2, originY - 2, size + 4, size + 4);
   ctx.drawImage(roadLayer(world), originX, originY, size, size);
 
-  for (const village of world.villages) {
-    marker(ctx, toX(village.x), toY(village.y), 4, '#5b8bd0');
-  }
+  // Solo checkpoints, muy destacados; los recursos no se dibujan en el mapa dev.
   world.checkpoints.forEach((checkpoint, index) => {
-    const color = checkpoint.passed ? '#4caf50'
-      : index === stage.checkpointIndex ? '#ffe14a' : '#9e9e9e';
-    marker(ctx, toX(checkpoint.x), toY(checkpoint.y), 4, color);
-  });
-  for (const pickup of world.pickups) {
-    if (!pickup.collected) {
-      marker(ctx, toX(pickup.x), toY(pickup.y), 3,
-        pickup.type === 'barril' ? '#e66b32' : '#4fd1c5');
+    const px = toX(checkpoint.x);
+    const py = toY(checkpoint.y);
+    const current = index === stage.checkpointIndex;
+    const color = checkpoint.passed ? '#7cff6b' : current ? '#ffe14a' : '#ff5a5a';
+    if (current) {
+      ctx.fillStyle = 'rgba(255,225,74,0.25)';
+      ctx.fillRect(Math.round(px - 8), Math.round(py - 8), 16, 16);
     }
-  }
+    ctx.fillStyle = '#100d0a';
+    ctx.fillRect(Math.round(px - 5), Math.round(py - 5), 10, 10);
+    marker(ctx, px, py, 7, color);
+    ctx.fillStyle = '#100d0a';
+    ctx.font = 'bold 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(index + 1), px, py + 0.5);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  });
   marker(ctx, toX(world.start.x), toY(world.start.y), 6, '#7cff6b');
   marker(ctx, toX(world.finish.x), toY(world.finish.y), 6, '#ff5252');
 

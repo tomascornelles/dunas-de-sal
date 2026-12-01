@@ -159,7 +159,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 - La dificultad solo escala la densidad de obstáculos; consumo y desgaste no cambian entre etapas.
 - Pasos:
   1. Relleno de arena con variantes según ruido simple.
-  2. Camino **punto a punto estilo Dakar**: dos bordes aleatorios unidos por una curva cúbica amplia (arco o S) con meandros suaves de baja frecuencia; progresión monótona, sin nudos ni horquillas. Mide 420–547 tiles. Ancho 3 tiles, 24 tiles de margen sin pista, tiles autoconectados (16 variantes N/E/S/W) y arcos en salida y meta. Sin muros.
+  2. Camino **punto a punto estilo Dakar**: dos bordes aleatorios unidos por una curva cúbica amplia (arco o S) con meandros suaves de baja frecuencia; progresión monótona, sin nudos ni horquillas. Mide 420–547 tiles. El perfil es irregular: 1/3/5 tiles de ancho según ondas, bordes erosionados y 3–7 tramos de 4–12 tiles donde desaparece, evitando CP y arcos. Ancho 3 tiles, 24 tiles de margen sin pista, tiles autoconectados (16 variantes N/E/S/W) y arcos en salida y meta. Sin muros.
   3. Obstáculos (rocas, cactus, palmeras) con densidad creciente según el índice de etapa.
   4. 14 pickups (10 de combustible y 4 de reparación) repartidos por el camino y fuera de él.
   5. Cinco checkpoints repartidos a lo largo del camino, con distancia y dirección entre ellos. Solo ~10 % quedan lejos de la pista: la mitad de las etapas tiene un CP en dunas con índice aleatorio; el resto va sobre la pista. Los obstáculos y los poblados se colocan después evitando solaparse con las banderas (los poblados buscan 16 direcciones y radios de 6–30 tiles).

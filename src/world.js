@@ -163,15 +163,65 @@ export function createWorld(seed, stageIndex = 0) {
     return false;
   }
 
-  // 2.trazado aleatorio con giros; margen de 24 tiles sin pista en los bordes.
+  // 2.trazado con perfil irregular: anchura variable, bordes deshilachados
+  //    y huecos donde la pista desaparece entre dunas.
   const margin = 24;
   const min = margin;
   const max = MAP_TILES - 1 - margin;
   const path = generatePath(rnd);
-  for (const point of path) carve(point.x, point.y);
+  const phaseA = rnd() * TWO_PI;
+  const phaseB = rnd() * TWO_PI;
+  const phaseC = rnd() * TWO_PI;
+  const phaseD = rnd() * TWO_PI;
 
+  const protectedIndices = new Set([
+    0,
+    path.length - 1,
+    ...Array.from({ length: 5 }, (_, i) => Math.floor((path.length * (i + 1)) / 6)),
+  ]);
+  const gaps = [];
+  for (let attempts = 0; attempts < 40 && gaps.length < 7; attempts += 1) {
+    const from = 10 + Math.floor(rnd() * (path.length - 30));
+    const length = 4 + Math.floor(rnd() * 9);
+    let touchesCheckpoint = false;
+    for (let i = from - 8; i < from + length + 8; i += 1) {
+      if (protectedIndices.has(i)) touchesCheckpoint = true;
+    }
+    if (touchesCheckpoint) continue;
+    if (gaps.some(([a, b]) => from < b + 10 && from + length > a - 10)) continue;
+    gaps.push([from, from + length]);
+  }
+
+  const core = new Uint8Array(MAP_TILES * MAP_TILES);
+  path.forEach((point, i) => {
+    if (gaps.some(([from, to]) => i >= from && i < to)) return;
+    const wave = Math.sin(i * 0.045 + phaseA) * 0.6 + Math.sin(i * 0.013 + phaseB) * 0.4;
+    const radius = wave > 0.45 ? 2 : wave < -0.45 ? 0 : 1;
+    carve(point.x, point.y, radius);
+    core[index(point.x, point.y)] = 1;
+  });
+
+  // Los bordes se erosionan: la pista no es una franja perfecta de 3 tiles.
   for (let i = 0; i < road.length; i += 1) {
-    if (road[i]) tiles[i] = rnd() < 0.15 ? 5 : 4;
+    if (!road[i] || core[i]) continue;
+    const tx = i % MAP_TILES;
+    const ty = Math.floor(i / MAP_TILES);
+    let missing = 0;
+    if (!road[index(tx - 1, ty)]) missing += 1;
+    if (!road[index(tx + 1, ty)]) missing += 1;
+    if (!road[index(tx, ty - 1)]) missing += 1;
+    if (!road[index(tx, ty + 1)]) missing += 1;
+    if (missing && rnd() < missing * 0.12) road[i] = 0;
+  }
+
+  // Desgaste en parches amplios, no tile a tile.
+  for (let i = 0; i < road.length; i += 1) {
+    if (!road[i]) continue;
+    const tx = i % MAP_TILES;
+    const ty = Math.floor(i / MAP_TILES);
+    const wear = Math.sin(tx * 0.11 + phaseC) + Math.sin(ty * 0.08 + phaseD)
+      + Math.sin((tx + ty) * 0.05 + phaseA);
+    tiles[i] = wear > 0.5 ? 5 : 4;
   }
 
   // 3.arcos de salida y meta

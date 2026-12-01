@@ -19,7 +19,7 @@ Fecha: 2026-12-01. Rama `main` sincronizada con `origin/main` (árbol limpio sal
 - `47b79c6` (12-01): los objetos se dibujan a **16 px** (atlas intacto) y el radio de recogida de pickups sube a **24 px**.
 - `9ac45d9`: trazado aleatorio de verdad y **modo dev** con `D` desde pausa/menú: mapa completo, panel de datos, recargar recursos, teletransporte y nueva semilla.
 - `515aa4b`: trazado orgánico y banderas sin solapes con obstáculos/poblados.
-- Cambio actual (12-01): trazado **punto a punto estilo Dakar**, copiando el estilo de las capturas del usuario: curva cúbica amplia entre dos bordes (arco o S) + meandros suaves de baja frecuencia, sin nudos ni horquillas (420–547 tiles). Se descartaron los paseos aleatorios con waypoints porque enredaban la pista. Solo ~10 % de los CP quedan lejos de la pista. `sw.js` usa `CACHE = 'dunas-de-sal-v59'`.
+- Cambio actual (12-01): perfil de pista **irregular**: anchura 1/3/5 tiles por ondas suaves, bordes erosionados, desgaste en parches y 3–7 huecos de 4–12 tiles donde la pista desaparece (nunca en CP/salida/meta). El mapa dev muestra solo CP numerados y muy destacados, sin recursos. `sw.js` usa `CACHE = 'dunas-de-sal-v60'`.
 
 ## Decisiones confirmadas en la conversación
 

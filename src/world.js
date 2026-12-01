@@ -15,6 +15,95 @@ const propCell = Object.fromEntries(PROP_IDS.map((id, i) => [id, i]));
 const index = (x, y) => y * MAP_TILES + x;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+// Ocho rumbos posibles: E, SE, S, SO, O, NO, N, NE.
+const DIRECTIONS = [
+  [1, 0], [1, 1], [0, 1], [-1, 1],
+  [-1, 0], [-1, -1], [0, -1], [1, -1],
+];
+
+// Trazado aleatorio: camina por el mapa cambiando de rumbo y evitando
+// acercarse a tramos ya dibujados, hasta completar ~800 tiles de recorrido.
+export function generatePath(rnd) {
+  const margin = 24;
+  const min = margin;
+  const max = MAP_TILES - 1 - margin;
+  const target = 700 + Math.floor(rnd() * 180);
+
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const path = [];
+    const visited = new Map();
+    const key = (x, y) => y * MAP_TILES + x;
+    const nearOldPath = (x, y) => {
+      for (let dy = -4; dy <= 4; dy += 1) {
+        for (let dx = -4; dx <= 4; dx += 1) {
+          const order = visited.get(key(x + dx, y + dy));
+          if (order != null && order < path.length - 14) return true;
+        }
+      }
+      return false;
+    };
+    const inBounds = (x, y) => x >= min && x <= max && y >= min && y <= max;
+
+    const edge = Math.floor(rnd() * 4);
+    const across = min + 16 + Math.floor(rnd() * (max - min - 32));
+    let x = edge === 0 ? min : edge === 2 ? max : across;
+    let y = edge === 1 ? min : edge === 3 ? max : across;
+    let heading = [0, 2, 4, 6][edge];
+    let straight = 0;
+    let turnAt = 10 + Math.floor(rnd() * 30);
+    let stalled = 0;
+
+    path.push({ x, y });
+    visited.set(key(x, y), 0);
+
+    while (path.length < target && stalled < 25) {
+      const [dx, dy] = DIRECTIONS[heading];
+      const nx = x + dx;
+      const ny = y + dy;
+
+      if (straight >= turnAt || !inBounds(nx, ny) || nearOldPath(nx, ny)) {
+        const options = [];
+        for (let offset = -3; offset <= 3; offset += 1) {
+          if (offset === 0) continue;
+          const candidate = (heading + offset + 8) % 8;
+          const [cx, cy] = DIRECTIONS[candidate];
+          if (!inBounds(x + cx, y + cy) || nearOldPath(x + cx, y + cy)) continue;
+          options.push(candidate);
+        }
+        if (!options.length) {
+          stalled += 1;
+          break;
+        }
+        heading = options[Math.floor(rnd() * options.length)];
+        straight = 0;
+        turnAt = 12 + Math.floor(rnd() * 40);
+        continue;
+      }
+
+      x = nx;
+      y = ny;
+      path.push({ x, y });
+      visited.set(key(x, y), path.length - 1);
+      straight += 1;
+    }
+
+    const first = path[0];
+    const last = path[path.length - 1];
+    if (path.length >= target * 0.9 && Math.hypot(last.x - first.x, last.y - first.y) > 80) return path;
+  }
+
+  // Respaldo determinista por si la caminata aleatoria se queda encerrada.
+  const fallback = [];
+  for (let ty = min; ty <= max; ty += 1) {
+    const leftToRight = (ty - min) % 2 === 0;
+    for (let step = 0; step <= max - min; step += 1) {
+      const tx = leftToRight ? min + step : max - step;
+      fallback.push({ x: tx, y: ty });
+    }
+  }
+  return fallback.slice(0, target);
+}
+
 export function createWorld(seed, stageIndex = 0) {
   const rnd = mulberry32(seed);
   const tiles = new Uint8Array(MAP_TILES * MAP_TILES);
@@ -49,37 +138,12 @@ export function createWorld(seed, stageIndex = 0) {
     return false;
   }
 
-  // 2.trazado serpenteante: ida al este, bajada y vuelta al oeste.
-  // Margen de 24 tiles sin pista en los cuatro bordes del mapa.
+  // 2.trazado aleatorio con giros; margen de 24 tiles sin pista en los bordes.
   const margin = 24;
   const min = margin;
   const max = MAP_TILES - 1 - margin;
-  const rowA = margin + 18 + Math.floor(rnd() * 26);
-  const rowB = max - 18 - Math.floor(rnd() * 26);
-  const path = [];
-  const add = (tx, ty) => {
-    path.push({ x: tx, y: ty });
-    carve(tx, ty);
-  };
-
-  let y = rowA;
-  for (let x = min; x <= max; x += 1) {
-    add(x, y);
-    const drift = Math.round((rowA - y) * 0.12 + (rnd() * 7 - 3));
-    y = clamp(y + clamp(drift, -4, 4), rowA - 5, rowA + 5);
-  }
-
-  y = rowA;
-  while (y < rowB) {
-    add(max, y);
-    y += 1;
-  }
-
-  for (let x = max; x >= min; x -= 1) {
-    add(x, y);
-    const drift = Math.round((rowB - y) * 0.12 + (rnd() * 7 - 3));
-    y = clamp(y + clamp(drift, -4, 4), rowB - 5, rowB + 5);
-  }
+  const path = generatePath(rnd);
+  for (const point of path) carve(point.x, point.y);
 
   for (let i = 0; i < road.length; i += 1) {
     if (road[i]) tiles[i] = rnd() < 0.15 ? 5 : 4;
@@ -111,10 +175,19 @@ export function createWorld(seed, stageIndex = 0) {
       const dx = nextPoint.x - previous.x;
       const dy = nextPoint.y - previous.y;
       const length = Math.hypot(dx, dy) || 1;
-      const sign = rnd() < 0.5 ? 1 : -1;
-      const distance = 6 + Math.floor(rnd() * 3);
-      tx = clamp(Math.round(point.x + (-dy / length) * sign * distance), margin + 3, MAP_TILES - margin - 4);
-      ty = clamp(Math.round(point.y + (dx / length) * sign * distance), margin + 3, MAP_TILES - margin - 4);
+      const side = rnd() < 0.5 ? 1 : -1;
+      let placed = false;
+      for (let distance = 6; distance <= 10 && !placed; distance += 1) {
+        for (const sign of [side, -side]) {
+          const candidateX = clamp(Math.round(point.x + (-dy / length) * sign * distance), margin + 3, MAP_TILES - margin - 4);
+          const candidateY = clamp(Math.round(point.y + (dx / length) * sign * distance), margin + 3, MAP_TILES - margin - 4);
+          if (nearRoad(candidateX, candidateY, 2)) continue;
+          tx = candidateX;
+          ty = candidateY;
+          placed = true;
+          break;
+        }
+      }
       offRoad = true;
 
       for (let oy = -2; oy <= 2; oy += 1) {
@@ -230,6 +303,7 @@ export function createWorld(seed, stageIndex = 0) {
     stageIndex,
     tiles,
     road,
+    path,
     obstacles,
     arches,
     villages,

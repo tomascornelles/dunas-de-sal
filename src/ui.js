@@ -37,8 +37,8 @@ export function hide() {
   callbacks = {};
 }
 
-export function showMenu({ hasSave, onNew, onContinue, onRecords, onGarage, onOptions }) {
-  bind({ new: onNew, continue: onContinue, records: onRecords, garage: onGarage, options: onOptions });
+export function showMenu({ hasSave, onNew, onContinue, onRecords, onGarage, onOptions, onDev }) {
+  bind({ new: onNew, continue: onContinue, records: onRecords, garage: onGarage, options: onOptions, dev: onDev });
   render(`
     <h1>DUNAS DE SAL</h1>
     <p>Rally pixel-art · 100 % local</p>
@@ -47,6 +47,7 @@ export function showMenu({ hasSave, onNew, onContinue, onRecords, onGarage, onOp
     <button data-action="garage">GARAJE</button>
     <button data-action="options">OPCIONES</button>
     <button data-action="records">RÉCORDS</button>
+    <button data-action="dev">MENÚ DEV · D</button>
   `);
 }
 
@@ -225,9 +226,9 @@ export function showRecords(records, vehicleNames, onBack) {
 
 export function showPause({
   inverted, audioEnabled, volume, scale,
-  onToggleInvert, onToggleAudio, onVolume, onScale, onResume, onRestart, onMenu,
+  onToggleInvert, onToggleAudio, onVolume, onScale, onResume, onRestart, onMenu, onDev,
 }) {
-  bind({ back: onResume });
+  bind({ back: onResume, dev: onDev });
   render(`
     <h1>PAUSA</h1>
     <button data-action="resume">CONTINUAR</button>
@@ -238,11 +239,37 @@ export function showPause({
       ${SCALES.map((value) => `<button data-action="scale-${value}">${value}x</button>`).join('')}
     </div>
     ${audioControls(audioEnabled, volume)}
+    <button data-action="dev">MENÚ DEV · D</button>
     <button data-action="menu">MENÚ</button>
   `);
   root.querySelector('[data-action="menu"]').addEventListener('click', onMenu);
   root.querySelector('[data-action="resume"]').addEventListener('click', onResume);
   root.querySelector('[data-action="restart"]').addEventListener('click', onRestart);
   root.querySelector('[data-action="invert"]').addEventListener('click', onToggleInvert);
+  root.querySelector('[data-action="dev"]').addEventListener('click', onDev);
   wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume });
+}
+
+export function showDev({ info, active, onMap, onRefill, onTeleportCp, onTeleportFinish, onNewSeed, onBack }) {
+  bind({
+    map: onMap, refill: onRefill, cp: onTeleportCp,
+    finish: onTeleportFinish, seed: onNewSeed, back: onBack,
+  });
+  render(`
+    <h1>MENÚ DEV</h1>
+    <p class="dev-data">
+      SEMILLA ${info.seed} · ETAPA ${info.stage}/${info.routeLength}<br>
+      POS ${Math.round(info.x)}, ${Math.round(info.y)} · ÁNGULO ${Math.round(info.angle)}°<br>
+      VEL ${info.speed} km/h · ${info.onRoad ? 'EN PISTA' : 'FUERA DE PISTA'}<br>
+      CP ${info.cp}/5 · COMB ${info.fuel} % · DESG ${info.wear} % · ${info.fps} FPS
+    </p>
+    ${active ? `
+      <button data-action="map">VER MAPA COMPLETO</button>
+      <button data-action="refill">RECARGAR RECURSOS</button>
+      <button data-action="cp">IR AL SIGUIENTE CP</button>
+      <button data-action="finish">IR A LA META</button>
+      <button data-action="seed">NUEVA SEMILLA DE ETAPA</button>
+    ` : '<p>Sin etapa activa: inicia una partida para usar estas opciones.</p>'}
+    <button data-action="back">VOLVER</button>
+  `);
 }

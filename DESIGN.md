@@ -155,12 +155,11 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 
 ## 6. Generación del mundo
 
-- PRNG `mulberry32` con semilla por etapa: `seedBase + stageIndex`.
-- La semilla se **guarda** para poder reintentar exactamente la misma etapa.
+- PRNG `mulberry32`. Cada etapa tiene una semilla aleatoria propia guardada en `run.stageSeeds`; todas las etapas se generan al empezar el rally y se reconstruyen al continuar. Reintentar conserva la semilla de la etapa.
 - La dificultad solo escala la densidad de obstáculos; consumo y desgaste no cambian entre etapas.
 - Pasos:
   1. Relleno de arena con variantes según ruido simple.
-  2. Camino serpenteante de ida y vuelta (este → sur → oeste), ancho 3 tiles, con 24 tiles de margen sin pista en los cuatro bordes del mapa. Unos 750 tiles de recorrido central, con tiles de pista autoconectados (16 variantes según vecinos N/E/S/W) y arcos en salida y meta. Sin muros.
+  2. Camino **aleatorio de verdad**: `generatePath` parte de un borde aleatorio, usa ocho rumbos y gira cada 12–50 tiles evitando acercarse a tramos ya dibujados; mide 675–880 tiles y tiene 20–40 giros. Ancho 3 tiles, 24 tiles de margen sin pista, tiles autoconectados (16 variantes N/E/S/W) y arcos en salida y meta. Sin muros.
   3. Obstáculos (rocas, cactus, palmeras) con densidad creciente según el índice de etapa.
   4. 14 pickups (10 de combustible y 4 de reparación) repartidos por el camino y fuera de él.
   5. Cinco checkpoints repartidos a lo largo del camino, con distancia y dirección entre ellos.
@@ -171,11 +170,16 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 ## 7. Conducción y recursos
 
 ### Controles
-- Teclado: ↑/W acelerar, ↓/S frenar y marcha atrás, ←→/A D girar, P/Esc pausa.
+- Teclado: ↑/W acelerar, ↓/S frenar y marcha atrás, ←→/A D girar, P/Esc pausa. `D` abre el menú dev solo en pausa o en el menú principal; durante la etapa sigue girando.
 - Táctil: tocar y mantener acelera; deslizar horizontalmente gira en sentido **invertido** (derecha → giro a la izquierda) con intensidad analógica y baja sensibilidad (150 px para el giro máximo). El radio se cierra de forma progresiva: la curvatura aplicada es `steer^1.6`, por lo que deslizamientos cortos apenas giran y uno completo cierra al máximo. Tocar con dos dedos frena y deja de acelerar.
 - Botón de pausa visible en la parte superior del HUD (`II`), además de `P`/`Esc`.
 - El giro se suaviza con una rampa en `vehicle.steer` y tasas de giro reducidas, para evitar cambios bruscos de rumbo.
-- Las flechas del roadbook se calculan relativas al rumbo del coche, porque en pantalla es la pista la que gira.
+- Las flechas del roadbook son absolutas: el mapa queda fijo y gira el coche (`src/render.js`).
+
+### Modo dev
+- Se abre con `D` desde la pausa o el menú principal (y con el botón «MENÚ DEV · D»); en etapa, `D` sigue siendo giro.
+- Opciones: vista cenital del mapa completo (pista, CP, pickups, poblados, salida, meta y coche), panel con semilla/coordenadas/ámbito/velocidad/CP/recursos/FPS, recarga de recursos, teletransporte al siguiente CP o a la meta y regeneración de la etapa con nueva semilla.
+- El mapa completo se renderiza en `src/devmap.js`; `D` o `Esc` vuelven al menú dev.
 
 ### Física
 - Aceleración, frenado, fricción y agarre. Velocidad máxima distinta por vehículo.

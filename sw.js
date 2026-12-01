@@ -1,4 +1,4 @@
-const CACHE = 'dunas-de-sal-v55';
+const CACHE = 'dunas-de-sal-v56';
 
 const SHELL = [
   './',

@@ -1,4 +1,4 @@
-import { SCALES, carIdFromName } from './config.js';
+import { SCALES, carIdFromName, KMH_PER_PX } from './config.js';
 import { loadAssets, loadCarImages, loadFolderCars } from './assets.js';
 import { createInput } from './input.js';
 import { createVehicle, updateVehicle } from './vehicle.js';
@@ -8,6 +8,7 @@ import { createAudio } from './audio.js';
 import { stageTimes, RIVALS } from './rivals.js';
 import { createParticles, updateParticles } from './particles.js';
 import { render } from './render.js';
+import { renderDevMap } from './devmap.js';
 import { showHud, hideHud, updateHud } from './hud.js';
 import { stageSeed } from './rng.js';
 import { resizeViewport, viewport } from './viewport.js';
@@ -89,6 +90,10 @@ let mode = 'menu';
 let paused = false;
 let stageResolved = false;
 let saveAccumulator = 0;
+let devOrigin = 'menu';
+let fps = 0;
+let fpsFrames = 0;
+let fpsSeconds = 0;
 const particles = createParticles();
 let lastResults = { stageResults: [], standings: [] };
 
@@ -177,6 +182,10 @@ async function showMenu() {
     onRecords: showRecordsScreen,
     onGarage: showGarageScreen,
     onOptions: showOptionsScreen,
+    onDev: () => {
+      devOrigin = 'menu';
+      showDevScreen();
+    },
   });
 }
 
@@ -416,6 +425,7 @@ async function retryStage() {
 }
 
 function showPauseScreen() {
+  mode = 'playing';
   paused = true;
   input.clear();
   audio.setActive(false);
@@ -449,6 +459,10 @@ function showPauseScreen() {
     onResume: togglePause,
     onRestart: retryStage,
     onMenu: showMenu,
+    onDev: () => {
+      devOrigin = 'pause';
+      showDevScreen();
+    },
   });
 }
 
@@ -464,6 +478,88 @@ function togglePause() {
   }
 }
 
+function devInfo() {
+  return {
+    seed: world?.seed ?? run?.stageSeeds?.[run.stageIndex] ?? 0,
+    stage: stage?.stageNumber ?? 0,
+    routeLength: run?.routeLength ?? 0,
+    x: vehicle?.x ?? 0,
+    y: vehicle?.y ?? 0,
+    angle: ((vehicle?.angle ?? 0) * 180 / Math.PI) % 360,
+    speed: Math.round(Math.abs(vehicle?.speed ?? 0) * KMH_PER_PX),
+    cp: stage?.checkpointIndex ?? 0,
+    onRoad: Boolean(world && vehicle && isOnRoad(world, vehicle.x, vehicle.y)),
+    fuel: Math.round(stage?.fuel ?? 0),
+    wear: Math.round(stage?.wear ?? 0),
+    fps,
+  };
+}
+
+function devBack() {
+  if (devOrigin === 'pause' && world && stage && vehicle) showPauseScreen();
+  else showMenu();
+}
+
+function showDevScreen() {
+  paused = true;
+  input.clear();
+  audio.setActive(false);
+  mode = 'dev';
+  if (devOrigin === 'pause' && world && stage && vehicle) showHud();
+  ui.showDev({
+    info: devInfo(),
+    active: Boolean(world && stage && vehicle),
+    onMap: () => {
+      ui.hide();
+      hideHud();
+      paused = true;
+      mode = 'devmap';
+    },
+    onRefill: () => {
+      if (!stage) return;
+      stage.fuel = 100;
+      stage.wear = 0;
+      persist();
+      showDevScreen();
+    },
+    onTeleportCp: () => {
+      if (!world || !stage || !vehicle) return;
+      const checkpoint = world.checkpoints[stage.checkpointIndex];
+      if (checkpoint) {
+        vehicle.x = checkpoint.x;
+        vehicle.y = checkpoint.y;
+        vehicle.speed = 0;
+      }
+      updateCamera(camera, vehicle);
+      persist();
+      showDevScreen();
+    },
+    onTeleportFinish: () => {
+      if (!world || !stage || !vehicle) return;
+      for (const checkpoint of world.checkpoints) checkpoint.passed = true;
+      stage.checkpointIndex = world.checkpoints.length;
+      vehicle.x = world.finish.x;
+      vehicle.y = world.finish.y;
+      vehicle.speed = 0;
+      updateCamera(camera, vehicle);
+      persist();
+      showDevScreen();
+    },
+    onNewSeed: async () => {
+      if (!run || !stage) return;
+      run.stageSeeds[run.stageIndex] = randomSeed();
+      stageWorlds[run.stageIndex] = createWorld(run.stageSeeds[run.stageIndex], run.stageIndex);
+      await saveRun(run);
+      startStage({
+        fuel: stage.fuel, wear: stage.wear, elapsed: 0, checkpointIndex: 0, fresh: true,
+      });
+      showPauseScreen();
+      showDevScreen();
+    },
+    onBack: devBack,
+  });
+}
+
 document.getElementById('pause-button').addEventListener('click', (event) => {
   event.stopPropagation();
   togglePause();
@@ -471,6 +567,29 @@ document.getElementById('pause-button').addEventListener('click', (event) => {
 
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
+  if (event.code === 'KeyD') {
+    if (mode === 'devmap' || mode === 'dev') {
+      event.preventDefault();
+      if (mode === 'devmap') showDevScreen();
+      else devBack();
+      return;
+    }
+    if (mode === 'menu' || (mode === 'playing' && paused)) {
+      event.preventDefault();
+      devOrigin = mode === 'menu' ? 'menu' : 'pause';
+      showDevScreen();
+      return;
+    }
+    // Durante la etapa D sigue siendo giro a la derecha.
+  }
+  if (mode === 'devmap' || mode === 'dev') {
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      if (mode === 'devmap') showDevScreen();
+      else devBack();
+    }
+    return;
+  }
   if (event.code === 'KeyP' || event.code === 'Escape') {
     event.preventDefault();
     togglePause();
@@ -497,8 +616,17 @@ document.addEventListener('visibilitychange', () => {
 
 let previous = performance.now();
 function frame(now) {
-  const dt = Math.min((now - previous) / 1000, 0.05);
+  const rawDt = (now - previous) / 1000;
+  const dt = Math.min(rawDt, 0.05);
   previous = now;
+
+  fpsFrames += 1;
+  fpsSeconds += rawDt;
+  if (fpsSeconds >= 0.5) {
+    fps = Math.round(fpsFrames / fpsSeconds);
+    fpsFrames = 0;
+    fpsSeconds = 0;
+  }
 
   if (mode === 'playing' && !paused && stage?.status === 'running') {
     const offRoad = !isOnRoad(world, vehicle.x, vehicle.y);
@@ -532,7 +660,9 @@ function frame(now) {
     stage.kits = run.kits;
     stage.credits = run.credits;
   }
-  if (world && stage && vehicle) {
+  if (mode === 'devmap' && world && stage && vehicle) {
+    renderDevMap(ctx, world, stage, vehicle);
+  } else if (world && stage && vehicle) {
     updateHud(world, stage, vehicle);
     render(ctx, assets, vehicle, world, camera, particles);
   }

@@ -108,8 +108,37 @@ test('hay siete poblados, sólidos y fuera de la pista', () => {
 });
 
 test('la salida apunta en la dirección inicial del trazado', () => {
-  assert.ok(Math.abs(world.startAngle) < Math.PI / 2);
-  assert.ok(Math.cos(world.startAngle) > 0.5);
+  const [first, second] = world.path;
+  const expected = Math.atan2(second.x - first.x, first.y - second.y);
+  assert.ok(Math.abs(world.startAngle - expected) < 1e-9);
+  const aheadX = world.start.x + Math.sin(world.startAngle) * TILE;
+  const aheadY = world.start.y - Math.cos(world.startAngle) * TILE;
+  assert.equal(isOnRoad(world, aheadX, aheadY), true);
+});
+
+test('rutas distintas serpentean y respetan el margen', () => {
+  const routes = [1, 2, 3, 4, 5].map((seed) => createWorld(seed, 0));
+  const shapes = new Set(routes.map((route) => route.path.slice(0, 60)
+    .map((point) => `${point.x},${point.y}`).join(';')));
+  assert.equal(shapes.size, routes.length);
+  assert.ok(routes.every((route) => route.path.length >= 600 && route.path.length <= 900));
+  assert.ok(routes.every((route) => {
+    let turns = 0;
+    for (let i = 2; i < route.path.length; i += 1) {
+      const a = route.path[i - 1];
+      const b = route.path[i];
+      const c = route.path[i + 1] || b;
+      if (`${Math.sign(b.x - a.x)},${Math.sign(b.y - a.y)}`
+        !== `${Math.sign(c.x - b.x)},${Math.sign(c.y - b.y)}`) turns += 1;
+    }
+    return turns > 10;
+  }));
+  for (const route of routes) {
+    for (const point of route.path) {
+      assert.ok(point.x >= 20 && point.x <= MAP_TILES - 21);
+      assert.ok(point.y >= 20 && point.y <= MAP_TILES - 21);
+    }
+  }
 });
 
 test('isOnRoad distingue pista de desierto', () => {

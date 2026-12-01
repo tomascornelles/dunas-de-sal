@@ -1,6 +1,7 @@
 # AGENTS.md — Dunas de Sal
 
 ## Estado del repo
+- `CONTEXTO.md` resume el historial y las decisiones de la conversación para retomarla en otra sesión.
 - PWA: fases 1 a 8 del plan implementadas. Sin trabajo pendiente acordado; los eventos aleatorios entre etapas se descartaron a propósito.
 - Al probar cambios de versión de IndexedDB, cierra antes las pestañas antiguas: una conexión abierta bloquea la actualización y `open()` no responde.
 - El canvas ocupa toda la ventana: `src/viewport.js` calcula la resolución interna como `innerWidth/escala × innerHeight/escala` (1x–4x, defecto 3x, guardada en `settings`). `world.js` y `render.js` usan `viewport.width/height`, no constantes.
@@ -8,6 +9,7 @@
 - El HUD ya no se dibuja en canvas: `src/hud.js` actualiza un overlay HTML (`#hud` en `index.html`) con CSS responsive. El panel LCD muestra velocidad (3 dígitos de 7 segmentos), tiempo (4 dígitos + `:`), combustible y desgaste como barras de 8 segmentos (`.bar-seg` con `on`). El roadbook solo muestra el siguiente objetivo mediante `getNextTarget`; como el mapa ya no gira, las flechas son absolutas (sin pasar `vehicle.angle`).
 - `src/world.js` genera el mapa con `mulberry32`; `src/stage.js` gestiona recursos, pickups, CP en orden y fin de etapa; `src/roadbook.js` calcula distancias y flechas.
 - El mapa es de **320 × 320 tiles**. El trazado es ida al este → bajada → vuelta al oeste, con pista de **3 tiles de ancho** (`carve` radius 1), 24 tiles de margen sin pista en los cuatro bordes y ~750 tiles de recorrido central (2–3 min por etapa). Hay 14 pickups y ~1400 intentos de obstáculos por etapa. Los tiempos base de rivales están calibrados a ~85 s.
+- Los sprites de objetos se recortan del atlas con `OBJECT_CELL = 32` pero se dibujan a `OBJECT_DRAW_SIZE = 16` (un tile). El radio de recogida de pickups es `PICKUP_RADIUS = TILE * 1.5` (24 px).
 - La cámara **no se suaviza ni se limita al mapa**: `updateCamera` coloca al vehículo en `(ancho/2, alto*2/3)`. Fuera del mapa se ve el fondo oscuro del canvas.
 - `src/particles.js` genera una nube de polvo detrás del vehículo; emite más partículas fuera del camino (se le pasa `!isOnRoad(...)` desde `main.js`).
 - `src/main.js` es una máquina de estados (`menu`, `route`, `vehicle`, `playing`, `results`, `gameover`, `complete`, `records`). `src/ui.js` dibuja los menús en DOM sobre el canvas; `src/storage.js` encapsula IndexedDB.

@@ -4,7 +4,7 @@ import {
   DEFAULT_CAR_NAMES, CAR_IMAGE_SIZE, CAR_BODY_WIDTH, CAR_COLLISION_RADIUS,
   CAR_STATS, KMH_PER_PX, carIdFromName,
   SCALES, DEFAULT_SCALE, ROUTE_LENGTHS,
-  TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS,
+  TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS, OBJECT_CELL, OBJECT_DRAW_SIZE,
   MAP_TILES, CHECKPOINTS_PER_STAGE,
 } from '../src/config.js';
 
@@ -33,6 +33,8 @@ test('constantes de juego coherentes', () => {
   assert.deepEqual(ROUTE_LENGTHS, [1, 5, 10, 15, 20]);
   assert.equal(TERRAIN_IDS.length, 8);
   assert.equal(OBJECT_IDS.length, 8);
+  assert.equal(OBJECT_CELL, 32);
+  assert.equal(OBJECT_DRAW_SIZE, 16);
   assert.equal(UI_IDS.length, 8);
   assert.deepEqual(PROP_IDS, ['archStart', 'archFinish']);
   assert.equal(MAP_TILES, 320);

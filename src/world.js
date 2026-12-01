@@ -1,6 +1,6 @@
 import {
   MAP_TILES, TILE,
-  OBJECT_IDS, OBJECT_CELL, OBJECT_COLS,
+  OBJECT_IDS, OBJECT_CELL, OBJECT_COLS, OBJECT_DRAW_SIZE,
   PROP_IDS, PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE, CAR_COLLISION_RADIUS,
   VILLAGE_IDS, VILLAGE_CELL, VILLAGE_COLS,
 } from './config.js';
@@ -294,10 +294,11 @@ function drawObject(ctx, sheet, type, x, y, camera) {
   const cell = objectCell[type];
   const sx = (cell % OBJECT_COLS) * OBJECT_CELL;
   const sy = Math.floor(cell / OBJECT_COLS) * OBJECT_CELL;
-  const px = Math.round(x - camera.x - OBJECT_CELL / 2);
-  const py = Math.round(y - camera.y - OBJECT_CELL / 2);
-  if (px < -OBJECT_CELL || py < -OBJECT_CELL || px > viewport.width || py > viewport.height) return;
-  ctx.drawImage(sheet, sx, sy, OBJECT_CELL, OBJECT_CELL, px, py, OBJECT_CELL, OBJECT_CELL);
+  const px = Math.round(x - camera.x - OBJECT_DRAW_SIZE / 2);
+  const py = Math.round(y - camera.y - OBJECT_DRAW_SIZE / 2);
+  if (px < -OBJECT_DRAW_SIZE || py < -OBJECT_DRAW_SIZE
+    || px > viewport.width || py > viewport.height) return;
+  ctx.drawImage(sheet, sx, sy, OBJECT_CELL, OBJECT_CELL, px, py, OBJECT_DRAW_SIZE, OBJECT_DRAW_SIZE);
 }
 
 function hasRoad(world, tx, ty) {

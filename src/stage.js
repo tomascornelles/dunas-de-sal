@@ -3,7 +3,8 @@ import { isOnRoad } from './world.js';
 
 // Basta con pasar por cualquiera de las 8 tiles colindantes al checkpoint.
 const CP_RADIUS = TILE * 2;
-const PICKUP_RADIUS = 12;
+// Radio de recogida de gasolina y reparación: 1,5 tiles.
+const PICKUP_RADIUS = TILE * 1.5;
 
 export function createStage(stageNumber = 1, routeLength = 20, saved = null) {
   return {

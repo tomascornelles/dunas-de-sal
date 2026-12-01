@@ -29,6 +29,8 @@ export const PROP_CELL_H = 48;
 export const PROP_COLS = 2;
 export const OBJECT_CELL = 32;
 export const OBJECT_COLS = 4;
+// El atlas tiene celdas de 32 px, pero se dibujan a tamaño de un tile.
+export const OBJECT_DRAW_SIZE = 16;
 export const VILLAGE_IDS = ['village1', 'village2', 'village3'];
 export const VILLAGE_CELL = 96;
 export const VILLAGE_COLS = 3;

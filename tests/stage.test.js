@@ -96,6 +96,23 @@ test('los barriles repostan y la chatarra repara, una sola vez', () => {
   assert.equal(stage.wear, 25);
 });
 
+test('los pickups se recogen a 24 px pero no a 26 px', () => {
+  const barrel = world.pickups.find((p) => p.type === 'barril');
+  for (const pickup of world.pickups) pickup.collected = pickup !== barrel;
+
+  const near = createStage();
+  near.fuel = 40;
+  updateStage(near, world, makeVehicle(barrel.x + 23, barrel.y), false, 0.016);
+  assert.ok(near.fuel > 69);
+
+  barrel.collected = false;
+  const far = createStage();
+  far.fuel = 40;
+  updateStage(far, world, makeVehicle(barrel.x + 26, barrel.y), false, 0.016);
+  assert.ok(far.fuel < 40);
+  assert.ok(!barrel.collected);
+});
+
 test('los checkpoints solo cuentan en orden', () => {
   const stage = createStage();
   const [first, second] = world.checkpoints;

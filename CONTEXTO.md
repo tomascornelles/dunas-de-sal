@@ -17,7 +17,8 @@ Fecha: 2026-12-01. Rama `main` sincronizada con `origin/main` (árbol limpio sal
 - `ae4da85` — poblados de 96×96 (casas 3×2 y 2×2 tiles), 7 por etapa, sólidos, fuera de pista, junto a salida y meta.
 - `2ff66db`, `c26c106` — sprites actualizados por el usuario (`terrain.png`, `villages.png`, `objects.png`). Ya están guardados; no volver a regenerarlos.
 - `47b79c6` (12-01): los objetos se dibujan a **16 px** (atlas intacto) y el radio de recogida de pickups sube a **24 px**.
-- Cambio actual (12-01): trazado aleatorio de verdad (`generatePath`, 675–880 tiles, 20–40 giros, `world.path`) y **modo dev** con `D` desde pausa/menú: mapa completo, panel de datos, recargar recursos, teletransporte y nueva semilla. `sw.js` usa `CACHE = 'dunas-de-sal-v56'`.
+- `9ac45d9`: trazado aleatorio de verdad y **modo dev** con `D` desde pausa/menú: mapa completo, panel de datos, recargar recursos, teletransporte y nueva semilla.
+- Cambio actual (12-01): trazado **orgánico** (waypoints a 28–70 tiles, giro suave de 0,18 rad/tile + repulsión, 675–878 tiles); los poblados buscan 16 direcciones × radios 6–30 tiles para no tapar banderas de checkpoint, y los obstáculos evitan todos los CP. `sw.js` usa `CACHE = 'dunas-de-sal-v57'`.
 
 ## Decisiones confirmadas en la conversación
 
@@ -27,7 +28,7 @@ Fecha: 2026-12-01. Rama `main` sincronizada con `origin/main` (árbol limpio sal
 - Poblados: sprite `assets/sprites/villages.png` editable a mano; cada poblado crea un obstáculo sólido tipo `village`.
 - `OBJECT_CELL = 32` es solo el tamaño de celda del atlas; `OBJECT_DRAW_SIZE = 16` es el tamaño en pantalla.
 - `PICKUP_RADIUS = TILE * 1.5` (24 px) para barriles de gasolina y chatarra de reparación.
-- Las rutas son aleatorias de verdad: `generatePath` parte de un borde al azar, usa 8 rumbos y gira cada 12–50 tiles evitando tramos previos; `world.path` se expone para tests.
+- Las rutas son orgánicas: `generatePath` parte de un borde al azar, sigue waypoints con giro máximo de 0,18 rad/tile y repulsión de tramos previos; `world.path` se expone para tests y depuración. Las banderas de checkpoint nunca se solapan con obstáculos ni poblados.
 - Modo dev: `D` abre el menú solo desde pausa o menú principal (durante la etapa D sigue girando). Incluye mapa completo (`src/devmap.js`), panel de datos, recarga de recursos, teletransporte al CP/meta y nueva semilla de etapa.
 
 ## Trampas conocidas

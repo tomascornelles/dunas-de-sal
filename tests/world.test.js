@@ -107,6 +107,17 @@ test('hay siete poblados, sólidos y fuera de la pista', () => {
   assert.ok(world.villages.every((village) => !isOnRoad(world, village.x, village.y)));
 });
 
+test('ninguna bandera de checkpoint se solapa con un obstáculo', () => {
+  const flagRadius = TILE / 2;
+  for (const checkpoint of world.checkpoints) {
+    for (const obstacle of world.obstacles) {
+      const distance = Math.hypot(checkpoint.x - obstacle.x, checkpoint.y - obstacle.y);
+      assert.ok(distance >= obstacle.radius + flagRadius,
+        `checkpoint sobre ${obstacle.type}: ${distance}`);
+    }
+  }
+});
+
 test('la salida apunta en la dirección inicial del trazado', () => {
   const [first, second] = world.path;
   const expected = Math.atan2(second.x - first.x, first.y - second.y);

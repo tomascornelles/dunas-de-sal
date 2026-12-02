@@ -19,7 +19,7 @@ Fecha: 2026-12-01. Rama `main` sincronizada con `origin/main` (árbol limpio sal
 - `47b79c6` (12-01): los objetos se dibujan a **16 px** (atlas intacto) y el radio de recogida de pickups sube a **24 px**.
 - `9ac45d9`: trazado aleatorio de verdad y **modo dev** con `D` desde pausa/menú: mapa completo, panel de datos, recargar recursos, teletransporte y nueva semilla.
 - `515aa4b`: trazado orgánico y banderas sin solapes con obstáculos/poblados.
-- Cambio actual (12-01): perfil de pista **irregular**: anchura 1/3/5 tiles por ondas suaves, bordes erosionados, desgaste en parches y 3–7 huecos de 4–12 tiles donde la pista desaparece (nunca en CP/salida/meta). El mapa dev muestra solo CP numerados y muy destacados, sin recursos. `sw.js` usa `CACHE = 'dunas-de-sal-v60'`.
+- Cambio actual (12-02): tramos alargados a 470–593 tiles y rivales más rápidos/ajustados (base 62 s, factor 0,32 y jitter 0,94–1,06 → 62–73 s en etapa 1), para reducir la diferencia con el jugador. Tests de stage aislados con mundo propio para que un pickup junto a la salida no altere el combustible. `sw.js` usa `CACHE = 'dunas-de-sal-v61'`.
 
 ## Decisiones confirmadas en la conversación
 

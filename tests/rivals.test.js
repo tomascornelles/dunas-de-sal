@@ -23,8 +23,10 @@ test('etapas posteriores son más lentas', () => {
   assert.ok(sum(stageTimes(12345, 4)) > sum(stageTimes(12345, 2)));
 });
 
-test('los tiempos están en el rango de una etapa de 2-3 minutos', () => {
-  for (const row of stageTimes(12345, 0)) {
-    assert.ok(row.timeMs > 65000 && row.timeMs < 110000, `${row.name}: ${row.timeMs}`);
+test('los tiempos están apretados alrededor del tiempo de etapa', () => {
+  const times = stageTimes(12345, 0);
+  for (const row of times) {
+    assert.ok(row.timeMs > 50000 && row.timeMs < 85000, `${row.name}: ${row.timeMs}`);
   }
+  assert.ok(times[times.length - 1].timeMs - times[0].timeMs < 20000);
 });

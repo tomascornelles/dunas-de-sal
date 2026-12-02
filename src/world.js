@@ -52,8 +52,8 @@ export function generatePath(rnd) {
     const normalX = -dy / straight;
     const normalY = dx / straight;
     const sign = rnd() < 0.5 ? -1 : 1;
-    const bend = (110 + rnd() * 70) * sign;
-    const bend2 = (rnd() < 0.7 ? -sign : sign) * (90 + rnd() * 70);
+    const bend = (130 + rnd() * 70) * sign;
+    const bend2 = (rnd() < 0.7 ? -sign : sign) * (110 + rnd() * 70);
     const control = (at, offset) => ({
       x: clamp(start.x + dx * at + normalX * offset, min + 6, max - 6),
       y: clamp(start.y + dy * at + normalY * offset, min + 6, max - 6),
@@ -61,12 +61,12 @@ export function generatePath(rnd) {
     const c1 = control(0.32, bend);
     const c2 = control(0.68, bend2);
 
-    const cycles1 = 1.5 + rnd() * 1.2;
-    const cycles2 = 2.5 + rnd() * 1.5;
+    const cycles1 = 1.8 + rnd() * 0.8;
+    const cycles2 = 3 + rnd() * 1.2;
     const phase1 = rnd() * TWO_PI;
     const phase2 = rnd() * TWO_PI;
-    const amp1 = 18 + rnd() * 14;
-    const amp2 = 5 + rnd() * 6;
+    const amp1 = 28 + rnd() * 14;
+    const amp2 = 9 + rnd() * 6;
 
     const samples = 2400;
     const step = 1 / samples;
@@ -114,7 +114,7 @@ export function generatePath(rnd) {
       if (x !== last.x || y !== last.y) path.push({ x, y });
     }
 
-    if (path.length >= 420 && path.length <= 650
+    if (path.length >= 470 && path.length <= 620
       && Math.hypot(path[0].x - path[path.length - 1].x,
         path[0].y - path[path.length - 1].y) > 120) return path;
   }

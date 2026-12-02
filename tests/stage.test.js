@@ -38,18 +38,21 @@ test('resetStage devuelve 100/0 y desmarca pickups y checkpoints', () => {
 });
 
 test('el combustible baja más al conducir que parado', () => {
+  const local = createWorld(777, 0);
+  for (const pickup of local.pickups) pickup.collected = true;
   const moving = createStage();
   const idle = createStage();
-  const vehicle = makeVehicle(world.start.x, world.start.y, 60);
-  updateStage(moving, world, vehicle, false, 1);
-  updateStage(idle, world, makeVehicle(world.start.x, world.start.y, 0), false, 1);
+  updateStage(moving, local, makeVehicle(local.start.x, local.start.y, 60), false, 1);
+  updateStage(idle, local, makeVehicle(local.start.x, local.start.y, 0), false, 1);
   assert.ok(moving.fuel < idle.fuel);
 });
 
 test('el combustible nunca baja de cero', () => {
+  const local = createWorld(777, 0);
+  for (const pickup of local.pickups) pickup.collected = true;
   const stage = createStage();
   stage.fuel = 0.01;
-  updateStage(stage, world, makeVehicle(world.start.x, world.start.y, 60), false, 1);
+  updateStage(stage, local, makeVehicle(local.start.x, local.start.y, 60), false, 1);
   assert.equal(stage.fuel, 0);
   assert.equal(stage.status, 'lost');
 });

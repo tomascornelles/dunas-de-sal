@@ -3,6 +3,7 @@ import {
   OBJECT_IDS, OBJECT_CELL, OBJECT_COLS, OBJECT_DRAW_SIZE,
   PROP_IDS, PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE, CAR_COLLISION_RADIUS,
   VILLAGE_IDS, VILLAGE_CELL, VILLAGE_COLS,
+  LARGE_OBSTACLE_CELL, LARGE_OBSTACLE_SIZES,
 } from './config.js';
 import { mulberry32 } from './rng.js';
 import { viewport } from './viewport.js';
@@ -334,7 +335,54 @@ export function createWorld(seed, stageIndex = 0) {
     });
   });
 
-  // 3d.obstáculos en el desierto: más densos cuanto más avanza la ruta
+  // 3d.zonas de maniobra: montañas, barrancos y dunas grandes que obligan
+  //     a esquivar. Nunca tapan checkpoints ni bloquean el centro de la pista.
+  const largeObstacles = [];
+  const zoneCount = rnd() < 0.6 ? 1 + Math.floor(rnd() * 2) : 0;
+  for (let zone = 0; zone < zoneCount; zone += 1) {
+    const centreIndex = 25 + Math.floor(rnd() * (path.length - 50));
+    const previous = path[Math.max(0, centreIndex - 1)];
+    const nextPoint = path[Math.min(path.length - 1, centreIndex + 1)];
+    const dx = nextPoint.x - previous.x;
+    const dy = nextPoint.y - previous.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const side = rnd() < 0.5 ? 1 : -1;
+    const count = 2 + Math.floor(rnd() * 3);
+    for (let i = 0; i < count; i += 1) {
+      const indexAt = clamp(
+        Math.round(centreIndex + (i - (count - 1) / 2) * 9),
+        10,
+        path.length - 11,
+      );
+      const point = path[indexAt];
+      const variant = Math.floor(rnd() * LARGE_OBSTACLE_SIZES.length);
+      const size = LARGE_OBSTACLE_SIZES[variant];
+      const radius = size * 0.4;
+      const distance = 5 + Math.floor(rnd() * 3);
+      const sign = i % 2 === 0 ? side : -side;
+      const tx = clamp(Math.round(point.x + (-dy / length) * sign * distance),
+        margin + 8, MAP_TILES - margin - 9);
+      const ty = clamp(Math.round(point.y + (dx / length) * sign * distance),
+        margin + 8, MAP_TILES - margin - 9);
+      const px = tx * TILE + TILE / 2;
+      const py = ty * TILE + TILE / 2;
+      if (checkpoints.some((checkpoint) => Math.hypot(
+        checkpoint.x - px, checkpoint.y - py,
+      ) < radius + TILE * 3)) continue;
+      if (arches.some((arch) => Math.hypot(arch.x - px, arch.y - py) < radius + 32)) continue;
+      if (villages.some((village) => Math.hypot(village.x - px, village.y - py)
+        < radius + VILLAGE_CELL * 0.5)) continue;
+      if (largeObstacles.some((other) => Math.hypot(other.x - px, other.y - py)
+        < other.radius + radius + 8)) continue;
+      largeObstacles.push({
+        variant, x: px, y: py, size, radius,
+        type: `large-${LARGE_OBSTACLE_SIZES[variant]}`,
+      });
+      obstacles.push({ type: 'large', x: px, y: py, radius, solid: true });
+    }
+  }
+
+  // 3e.obstáculos en el desierto: más densos cuanto más avanza la ruta
   const attempts = 1400 + stageIndex * 300;
   for (let i = 0; i < attempts; i += 1) {
     const tx = 3 + Math.floor(rnd() * (MAP_TILES - 6));
@@ -348,6 +396,7 @@ export function createWorld(seed, stageIndex = 0) {
       checkpoint.x - px, checkpoint.y - py,
     ) < TILE * 3)) continue;
     if (villages.some((village) => Math.hypot(village.x - px, village.y - py) < VILLAGE_CELL)) continue;
+    if (largeObstacles.some((large) => Math.hypot(large.x - px, large.y - py) < large.radius + 16)) continue;
     if (obstacles.some((other) => Math.hypot(other.x - px, other.y - py) < 24)) continue;
 
     const r = rnd();
@@ -391,6 +440,7 @@ export function createWorld(seed, stageIndex = 0) {
     obstacles,
     arches,
     villages,
+    largeObstacles,
     pickups,
     checkpoints,
     start: { x: path[0].x * TILE + TILE / 2, y: path[0].y * TILE + TILE / 2 },
@@ -492,6 +542,18 @@ function drawVillage(ctx, sheet, variant, x, y, camera) {
   ctx.drawImage(sheet, sx, 0, VILLAGE_CELL, VILLAGE_CELL, px, py, VILLAGE_CELL, VILLAGE_CELL);
 }
 
+function drawLargeObstacle(ctx, sheet, obstacle, camera) {
+  const sx = (obstacle.variant % LARGE_OBSTACLE_SIZES.length) * LARGE_OBSTACLE_CELL;
+  const px = Math.round(obstacle.x - camera.x - obstacle.size / 2);
+  const py = Math.round(obstacle.y - camera.y - obstacle.size / 2);
+  if (px < -obstacle.size || py < -obstacle.size
+    || px > viewport.width || py > viewport.height) return;
+  ctx.drawImage(
+    sheet, sx, 0, LARGE_OBSTACLE_CELL, LARGE_OBSTACLE_CELL,
+    px, py, obstacle.size, obstacle.size,
+  );
+}
+
 // Mundo fijo en pantalla: la cámara sigue al coche, que está en el centro.
 export function drawWorld(ctx, assets, world, camera) {
   const startX = Math.max(0, Math.floor(camera.x / TILE));
@@ -518,8 +580,11 @@ export function drawWorld(ctx, assets, world, camera) {
   const nearby = (x, y) => Math.hypot(x - centerX, y - centerY) < limit;
 
   for (const object of world.obstacles) {
-    if (object.type === 'village') continue;
+    if (object.type === 'village' || object.type === 'large') continue;
     if (nearby(object.x, object.y)) drawObject(ctx, assets.objects, object.type, object.x, object.y, camera);
+  }
+  for (const large of world.largeObstacles) {
+    if (nearby(large.x, large.y)) drawLargeObstacle(ctx, assets.largeObstacles, large, camera);
   }
   for (const village of world.villages) {
     if (nearby(village.x, village.y)) drawVillage(ctx, assets.villages, village.variant, village.x, village.y, camera);

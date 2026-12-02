@@ -34,6 +34,9 @@ export const OBJECT_DRAW_SIZE = 16;
 export const VILLAGE_IDS = ['village1', 'village2', 'village3'];
 export const VILLAGE_CELL = 96;
 export const VILLAGE_COLS = 3;
+export const LARGE_OBSTACLE_IDS = ['mountain', 'ravine', 'dune'];
+export const LARGE_OBSTACLE_CELL = 96;
+export const LARGE_OBSTACLE_SIZES = [96, 80, 64];
 
 // Nombres de los coches iniciales; el garaje lee los PNG de assets/vehicles/.
 export const DEFAULT_CAR_NAMES = [

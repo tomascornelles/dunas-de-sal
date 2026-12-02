@@ -18,11 +18,11 @@ globalThis.Image = class {
 
 const { loadAssets, loadCarImages, loadFolderCars } = await import('../src/assets.js');
 
-test('loadAssets carga los cuatro atlas del juego', async () => {
+test('loadAssets carga los atlas del juego', async () => {
   const assets = await loadAssets();
   assert.deepEqual(
     Object.keys(assets).sort(),
-    ['objects', 'props', 'terrain', 'ui', 'villages'],
+    ['largeObstacles', 'objects', 'props', 'terrain', 'ui', 'villages'],
   );
   assert.equal(assets.terrain._src, './assets/sprites/terrain.png');
 });

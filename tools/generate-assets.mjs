@@ -9,8 +9,12 @@ import {
   CHAR_TO_COLOR, TERRAIN, TERRAIN_ORDER, OBJECTS, OBJECT_ORDER,
   UI_ICONS, UI_ORDER, APP_ICON_RECTS,
   PROPS, PROP_ORDER, VILLAGE_RECTS, VILLAGE_ORDER, ROAD_TILES,
+  LARGE_OBSTACLE_RECTS, LARGE_OBSTACLE_ORDER,
 } from './pixels.js';
-import { PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE, VILLAGE_CELL } from '../src/config.js';
+import {
+  PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE,
+  VILLAGE_CELL, LARGE_OBSTACLE_CELL,
+} from '../src/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPRITES = path.join(ROOT, 'assets', 'sprites');
@@ -263,6 +267,18 @@ function generateVillages() {
   savePNG(path.join(SPRITES, 'villages.png'), width, VILLAGE_CELL, buf);
 }
 
+function generateLargeObstacles() {
+  const width = LARGE_OBSTACLE_ORDER.length * LARGE_OBSTACLE_CELL;
+  const buf = canvas(width, LARGE_OBSTACLE_CELL);
+  LARGE_OBSTACLE_RECTS.forEach((rects, index) => {
+    for (const [color, x, y, rw, rh] of rects) {
+      fillRect(buf, width, LARGE_OBSTACLE_CELL,
+        index * LARGE_OBSTACLE_CELL + x, y, rw, rh, colorFor(color));
+    }
+  });
+  savePNG(path.join(SPRITES, 'large-obstacles.png'), width, LARGE_OBSTACLE_CELL, buf);
+}
+
 function generateIcons() {
   const buf = canvas(32, 32);
   for (const [color, x, y, w, h] of APP_ICON_RECTS) fillRect(buf, 32, 32, x, y, w, h, colorFor(color));
@@ -277,4 +293,5 @@ generateObjects();
 generateUI();
 generateProps();
 generateVillages();
+generateLargeObstacles();
 generateIcons();

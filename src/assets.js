@@ -6,6 +6,7 @@ const SHEETS = {
   ui: './assets/sprites/ui.png',
   props: './assets/sprites/props.png',
   villages: './assets/sprites/villages.png',
+  largeObstacles: './assets/sprites/large-obstacles.png',
 };
 
 function loadImage(src) {

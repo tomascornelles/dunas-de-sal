@@ -1,13 +1,35 @@
 // Fuente de verdad de los pixelart.
 // Cada caracter es un color de PALETTE; '.' es transparente (o color base en grid).
 // grid(fill, filas) rellena con `fill` y recorta/padea a 16 columnas.
-import { TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS, ROAD_TILE_COUNT, VILLAGE_IDS } from '../src/config.js';
+import {
+  TERRAIN_IDS, OBJECT_IDS, UI_IDS, PROP_IDS, ROAD_TILE_COUNT,
+  VILLAGE_IDS, LARGE_OBSTACLE_IDS,
+} from '../src/config.js';
 
 export const TERRAIN_ORDER = TERRAIN_IDS;
 export const OBJECT_ORDER = OBJECT_IDS;
 export const UI_ORDER = UI_IDS;
 export const PROP_ORDER = PROP_IDS;
 export const VILLAGE_ORDER = VILLAGE_IDS;
+export const LARGE_OBSTACLE_ORDER = LARGE_OBSTACLE_IDS;
+
+// Placeholders de 96x96 en celdas de 96x96 (la montaña ocupa 6x6 tiles,
+// el barranco 5x5 y la duna 4x4). Editables a mano en Aseprite.
+export const LARGE_OBSTACLE_RECTS = [
+  [
+    ['s', 4, 82, 88, 10], ['r', 16, 40, 64, 44], ['r', 28, 22, 40, 22],
+    ['r', 40, 8, 16, 16], ['k', 44, 20, 8, 60], ['b', 40, 12, 16, 8],
+    ['d', 8, 70, 80, 12],
+  ],
+  [
+    ['d', 0, 24, 96, 48], ['k', 8, 32, 80, 32], ['s', 12, 40, 72, 16],
+    ['r', 4, 18, 88, 8], ['r', 4, 68, 88, 8], ['a', 24, 44, 48, 8],
+  ],
+  [
+    ['d', 8, 52, 80, 28], ['m', 4, 40, 88, 26], ['l', 20, 24, 56, 20],
+    ['s', 30, 14, 36, 10], ['b', 36, 8, 24, 6],
+  ],
+];
 
 // Poblados placeholder de 96x96: casas de 3x2 o 2x2 tiles (48x32 / 32x32 px).
 // Formato de casa: [x, y, tilesAncho, tilesAlto, colorTejado].

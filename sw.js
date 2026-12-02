@@ -1,4 +1,4 @@
-const CACHE = 'dunas-de-sal-v61';
+const CACHE = 'dunas-de-sal-v62';
 
 const SHELL = [
   './',
@@ -32,6 +32,7 @@ const ASSETS = [
   './assets/sprites/ui.png',
   './assets/sprites/props.png',
   './assets/sprites/villages.png',
+  './assets/sprites/large-obstacles.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/vehicles/manifest.json',

@@ -51,6 +51,20 @@ test('la pista respeta el margen de 24 tiles en los cuatro bordes', () => {
   assert.ok(MAP_TILES - 1 - Math.max(...ys) >= 20);
 });
 
+test('hay zonas de maniobra con grandes obstáculos sólidos', () => {
+  const withZones = [1, 2, 3, 4, 5, 6].map((seed) => createWorld(seed, 0));
+  assert.ok(withZones.some((other) => other.largeObstacles.length > 0));
+  for (const other of withZones) {
+    assert.ok(other.largeObstacles.length <= 6);
+    for (const large of other.largeObstacles) {
+      assert.ok(large.size >= 64 && large.size <= 96);
+      assert.ok(large.variant >= 0 && large.variant < 3);
+      assert.ok(other.obstacles.some((obstacle) => obstacle.type === 'large'
+        && obstacle.solid && obstacle.x === large.x && obstacle.y === large.y));
+    }
+  }
+});
+
 test('la pista tiene anchura irregular y tramos donde desaparece', () => {
   const gaps = world.path.filter((point) => !isOnRoad(
     world, point.x * TILE + TILE / 2, point.y * TILE + TILE / 2,

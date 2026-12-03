@@ -13,7 +13,7 @@ import {
 } from './pixels.js';
 import {
   PROP_CELL_W, PROP_CELL_H, PROP_COLS, ROAD_TILE_BASE,
-  VILLAGE_CELL, LARGE_OBSTACLE_CELL,
+  VILLAGE_CELL, LARGE_OBSTACLE_CELL, UI_CELL, UI_COLS,
 } from '../src/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -206,8 +206,10 @@ function encodePNG(w, h, buf) {
 }
 
 const FORCE = process.argv.includes('--force');
+const ONLY = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7) ?? null;
 
 function savePNG(file, w, h, buf) {
+  if (ONLY && path.basename(file) !== ONLY) return;
   const data = encodePNG(w, h, buf);
   if (existsSync(file) && !FORCE && !readFileSync(file).equals(data)) {
     console.log(`OMITIDO (modificado a mano): ${path.relative(ROOT, file)}`);
@@ -238,9 +240,14 @@ function generateObjects() {
 }
 
 function generateUI() {
-  const buf = canvas(64, 32);
-  UI_ORDER.forEach((id, i) => drawGrid(buf, 64, 32, UI_ICONS[id], (i % 4) * 16, Math.floor(i / 4) * 16, `ui.${id}`));
-  savePNG(path.join(SPRITES, 'ui.png'), 64, 32, buf);
+  const width = UI_COLS * UI_CELL;
+  const height = Math.ceil(UI_ORDER.length / UI_COLS) * UI_CELL;
+  const buf = canvas(width, height);
+  UI_ORDER.forEach((id, i) => {
+    drawGrid(buf, width, height, UI_ICONS[id],
+      (i % UI_COLS) * UI_CELL, Math.floor(i / UI_COLS) * UI_CELL, `ui.${id}`);
+  });
+  savePNG(path.join(SPRITES, 'ui.png'), width, height, buf);
 }
 
 function generateProps() {

@@ -22,7 +22,10 @@ export const OBJECT_IDS = [
 export const UI_IDS = [
   'fuel', 'wear', 'clock', 'arrowUp',
   'arrowRight', 'arrowDown', 'arrowLeft', 'checkpoint',
+  'coin', 'wrench', 'fuelKit', 'repairKit',
 ];
+export const UI_CELL = 16;
+export const UI_COLS = 4;
 export const PROP_IDS = ['archStart', 'archFinish'];
 export const PROP_CELL_W = 32;
 export const PROP_CELL_H = 48;

@@ -1,4 +1,6 @@
-import { ROUTE_LENGTHS, SCALES } from './config.js';
+import {
+  ROUTE_LENGTHS, SCALES, UI_IDS, UI_CELL, UI_COLS,
+} from './config.js';
 import { formatTime } from './format.js';
 
 const root = document.getElementById('ui');
@@ -16,9 +18,9 @@ function standingsTable(rows, title) {
     </table>`;
 }
 
-function render(html) {
+function render(html, wide = false) {
   root.hidden = false;
-  root.innerHTML = `<div class="panel">${html}</div>`;
+  root.innerHTML = `<div class="panel${wide ? ' wide' : ''}">${html}</div>`;
   for (const button of root.querySelectorAll('[data-action]')) {
     button.addEventListener('click', () => callbacks[button.dataset.action]?.());
   }
@@ -35,6 +37,13 @@ export function hide() {
   root.hidden = true;
   root.innerHTML = '';
   callbacks = {};
+}
+
+function uiIcon(id) {
+  const cell = Math.max(0, UI_IDS.indexOf(id));
+  const x = (cell % UI_COLS) * UI_CELL;
+  const y = Math.floor(cell / UI_COLS) * UI_CELL;
+  return `<span class="ui-icon" style="background-position: -${x}px -${y}px"></span>`;
 }
 
 export function showMenu({ hasSave, onNew, onContinue, onRecords, onGarage, onOptions, onDev }) {
@@ -60,7 +69,7 @@ function audioControls(audioEnabled, volume) {
   `;
 }
 
-function wireControls({ scale, audioEnabled, dropsEnabled, onScale, onToggleAudio, onVolume, onToggleDrops }) {
+function wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume }) {
   for (const value of SCALES) {
     const button = root.querySelector(`[data-action="scale-${value}"]`);
     if (button) button.addEventListener('click', () => onScale(value));
@@ -68,17 +77,12 @@ function wireControls({ scale, audioEnabled, dropsEnabled, onScale, onToggleAudi
   }
   const mute = root.querySelector('[data-action="mute"]');
   if (mute) mute.addEventListener('click', onToggleAudio);
-  const drops = root.querySelector('[data-action="drops"]');
-  if (drops && onToggleDrops) drops.addEventListener('click', onToggleDrops);
   const slider = root.querySelector('#volume-slider');
   if (slider) slider.addEventListener('input', (event) => onVolume(Number(event.target.value) / 100));
   if (slider && !audioEnabled) slider.classList.add('muted');
 }
 
-export function showOptions({
-  scale, audioEnabled, volume, dropsEnabled,
-  onScale, onToggleAudio, onVolume, onToggleDrops, onBack,
-}) {
+export function showOptions({ scale, audioEnabled, volume, onScale, onToggleAudio, onVolume, onBack }) {
   bind({ back: onBack });
   render(`
     <h1>OPCIONES</h1>
@@ -87,10 +91,9 @@ export function showOptions({
       ${SCALES.map((value) => `<button data-action="scale-${value}">${value}x</button>`).join('')}
     </div>
     ${audioControls(audioEnabled, volume)}
-    <button data-action="drops">DROPS: ${dropsEnabled ? 'SÍ' : 'NO'}</button>
     <button data-action="back">VOLVER</button>
   `);
-  wireControls({ scale, audioEnabled, dropsEnabled, onScale, onToggleAudio, onVolume, onToggleDrops });
+  wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume });
 }
 
 export function showRouteSelector(onPick, onBack) {
@@ -179,21 +182,47 @@ export function showWorkshop({
   });
   render(`
     <h1>TALLER · ETAPA ${stageNumber}</h1>
-    <p>Tiempo ${formatTime(elapsed)} · Checkpoints ${checkpointIndex}/5${earned ? ` · +${earned} créditos` : ''}${bonus ? ` · +${bonus} por puesto` : ''}</p>
-    <p>Combustible ${Math.round(fuel)} % · Desgaste ${Math.round(wear)} %<br>
-    Créditos: ${credits} · Kits: F ${kits.fuel} / G ${kits.repair}</p>
-    <button data-action="fuel"${can(costs.fuel, fuel < 100)}>REPOSTAR 25% · ${costs.fuel} cr</button>
-    <button data-action="repair"${can(costs.repair, wear > 0)}>REPARAR 25% · ${costs.repair} cr</button>
-    <button data-action="fuelkit"${can(costs.fuelKit)}>KIT COMBUSTIBLE · ${costs.fuelKit} cr</button>
-    <button data-action="repairkit"${can(costs.repairKit)}>KIT REPARACIÓN · ${costs.repairKit} cr</button>
+    <div class="stat-strip">
+      <div class="stat">${uiIcon('clock')}<strong>${formatTime(elapsed)}</strong><span class="stat-label">TIEMPO</span></div>
+      <div class="stat">${uiIcon('checkpoint')}<strong>${checkpointIndex}/5</strong><span class="stat-label">CONTROLES</span></div>
+      <div class="stat">${uiIcon('coin')}<strong>+${earned}</strong><span class="stat-label">CRÉDITOS</span></div>
+      <div class="stat">${uiIcon('checkpoint')}<strong>+${bonus}</strong><span class="stat-label">PUESTO</span></div>
+    </div>
+    <div class="meters">
+      <div class="meter">${uiIcon('fuel')}<span class="meter-label">COMBUSTIBLE</span>
+        <div class="meter-track"><div class="meter-fill" style="width:${Math.round(fuel)}%"></div></div>
+        <strong>${Math.round(fuel)}%</strong></div>
+      <div class="meter">${uiIcon('wear')}<span class="meter-label">DESGASTE</span>
+        <div class="meter-track"><div class="meter-fill wear" style="width:${Math.round(wear)}%"></div></div>
+        <strong>${Math.round(wear)}%</strong></div>
+    </div>
+    <div class="resources">
+      <span>${uiIcon('coin')} ${credits} cr</span>
+      <span>${uiIcon('fuelKit')} F ${kits.fuel}</span>
+      <span>${uiIcon('repairKit')} G ${kits.repair}</span>
+    </div>
+    <div class="shop-grid">
+      <button data-action="fuel" class="shop-button"${can(costs.fuel, fuel < 100)}>
+        ${uiIcon('fuel')}<span class="shop-name">REPOSTAR 25%</span><span class="shop-price">${costs.fuel} cr</span>
+      </button>
+      <button data-action="repair" class="shop-button"${can(costs.repair, wear > 0)}>
+        ${uiIcon('wrench')}<span class="shop-name">REPARAR 25%</span><span class="shop-price">${costs.repair} cr</span>
+      </button>
+      <button data-action="fuelkit" class="shop-button"${can(costs.fuelKit)}>
+        ${uiIcon('fuelKit')}<span class="shop-name">KIT COMBUSTIBLE</span><span class="shop-price">${costs.fuelKit} cr</span>
+      </button>
+      <button data-action="repairkit" class="shop-button"${can(costs.repairKit)}>
+        ${uiIcon('repairKit')}<span class="shop-name">KIT REPARACIÓN</span><span class="shop-price">${costs.repairKit} cr</span>
+      </button>
+    </div>
+    <p class="hint">En etapa: F usa kit de combustible, G usa kit de reparación</p>
     <button data-action="next">SIGUIENTE ETAPA</button>
-    <button data-action="menu">MENÚ</button>
-    <p>En etapa: F usa kit de combustible, G usa kit de reparación</p>
     <div class="ed-actions" style="display:flex;gap:16px">
       ${standingsTable(stageResults, 'ETAPA')}
       ${standingsTable(standings, 'GENERAL')}
     </div>
-  `);
+    <button data-action="menu" class="secondary">MENÚ</button>
+  `, true);
 }
 
 export function showGameOver({ stageNumber, reason, elapsed, onRetry, onMenu }) {
@@ -231,8 +260,8 @@ export function showRecords(records, vehicleNames, onBack) {
 }
 
 export function showPause({
-  inverted, audioEnabled, volume, scale, dropsEnabled,
-  onToggleInvert, onToggleAudio, onVolume, onScale, onToggleDrops,
+  inverted, audioEnabled, volume, scale,
+  onToggleInvert, onToggleAudio, onVolume, onScale,
   onResume, onRestart, onMenu, onDev,
 }) {
   bind({ back: onResume, dev: onDev });
@@ -246,7 +275,6 @@ export function showPause({
       ${SCALES.map((value) => `<button data-action="scale-${value}">${value}x</button>`).join('')}
     </div>
     ${audioControls(audioEnabled, volume)}
-    <button data-action="drops">DROPS: ${dropsEnabled ? 'SÍ' : 'NO'}</button>
     <button data-action="dev">MENÚ DEV · D</button>
     <button data-action="menu">MENÚ</button>
   `);
@@ -255,7 +283,7 @@ export function showPause({
   root.querySelector('[data-action="restart"]').addEventListener('click', onRestart);
   root.querySelector('[data-action="invert"]').addEventListener('click', onToggleInvert);
   root.querySelector('[data-action="dev"]').addEventListener('click', onDev);
-  wireControls({ scale, audioEnabled, dropsEnabled, onScale, onToggleAudio, onVolume, onToggleDrops });
+  wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume });
 }
 
 export function showDev({ info, active, onMap, onRefill, onTeleportCp, onTeleportFinish, onNewSeed, onBack }) {

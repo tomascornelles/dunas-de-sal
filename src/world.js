@@ -425,20 +425,6 @@ export function createWorld(seed, stageIndex = 0) {
     });
   }
 
-  // 4.pickups cerca del camino (la lógica de consumo llega en la fase 4)
-  const pickups = [];
-  for (let i = 0; i < 14; i += 1) {
-    const point = path[Math.floor(rnd() * path.length)];
-    const tx = clamp(point.x + Math.floor(rnd() * 5) - 2, 2, MAP_TILES - 3);
-    const ty = clamp(point.y + Math.floor(rnd() * 5) - 2, 2, MAP_TILES - 3);
-    pickups.push({
-      type: i < 10 ? 'barril' : 'chatarra',
-      x: tx * TILE + TILE / 2,
-      y: ty * TILE + TILE / 2,
-      collected: false,
-    });
-  }
-
   // meta
   const last = path[path.length - 1];
   const first = path[0];
@@ -457,8 +443,6 @@ export function createWorld(seed, stageIndex = 0) {
     villages,
     largeObstacles,
     detour,
-    dropsEnabled: true,
-    pickups,
     checkpoints,
     start: { x: path[0].x * TILE + TILE / 2, y: path[0].y * TILE + TILE / 2 },
     finish: { x: last.x * TILE + TILE / 2, y: last.y * TILE + TILE / 2 },
@@ -605,11 +589,6 @@ export function drawWorld(ctx, assets, world, camera) {
   }
   for (const village of world.villages) {
     if (nearby(village.x, village.y)) drawVillage(ctx, assets.villages, village.variant, village.x, village.y, camera);
-  }
-  for (const pickup of world.dropsEnabled === false ? [] : world.pickups) {
-    if (!pickup.collected && nearby(pickup.x, pickup.y)) {
-      drawObject(ctx, assets.objects, pickup.type, pickup.x, pickup.y, camera);
-    }
   }
   world.checkpoints.forEach((checkpoint) => {
     if (nearby(checkpoint.x, checkpoint.y)) {

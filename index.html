@@ -314,6 +314,54 @@
         font-size: 20px;
         padding: 4px 6px;
       }
+
+      #ui .panel.wide { min-width: min(560px, 92vw); }
+      .ui-icon {
+        display: inline-block;
+        width: 32px;
+        height: 32px;
+        background-image: url('./assets/sprites/ui.png');
+        background-repeat: no-repeat;
+        image-rendering: pixelated;
+        flex: none;
+      }
+      .stat-strip { display: flex; justify-content: center; gap: 8px; margin: 14px 0 10px; }
+      .stat {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        padding: 6px 2px;
+        background: #241C17;
+        border: 2px solid #7A5C45;
+      }
+      .stat strong { color: #E8C38A; font-size: 30px; line-height: 1; }
+      .stat-label { color: #C99A5B; font-size: 20px; }
+      .meters { display: grid; gap: 6px; margin: 10px 0; }
+      .meter { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+      .meter-label { width: 170px; text-align: left; }
+      .meter strong { width: 56px; text-align: right; color: #E8C38A; }
+      .meter-track { flex: 1; height: 14px; background: #4A3428; border: 2px solid #C99A5B; }
+      .meter-fill { height: 100%; background: #D4A017; }
+      .meter-fill.wear { background: #C0392B; }
+      .resources { display: flex; justify-content: center; gap: 26px; margin: 8px 0 14px; font-size: 20px; }
+      .resources span { display: inline-flex; align-items: center; gap: 4px; }
+      #ui .shop-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+      #ui .shop-grid button.shop-button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        padding: 8px 4px;
+      }
+      .shop-name, .shop-price { font-size: 20px; line-height: 1; }
+      .shop-price { color: #D4A017; }
+      #ui .hint { color: #C99A5B; font-size: 20px; margin: 4px 0 10px; }
+      @media (max-width: 560px) {
+        #ui .shop-grid { grid-template-columns: repeat(2, 1fr); }
+        .meter-label { width: 120px; }
+      }
     </style>
   </head>
   <body>

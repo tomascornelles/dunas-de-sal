@@ -161,7 +161,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
   1. Relleno de arena con variantes según ruido simple.
   2. Camino **punto a punto estilo Dakar**: dos bordes aleatorios unidos por una curva cúbica amplia (arco o S) con meandros suaves de baja frecuencia; progresión monótona, sin nudos ni horquillas. Mide 470–593 tiles. El perfil es irregular: 1/3/5 tiles de ancho según ondas, bordes erosionados y 3–7 tramos de 4–12 tiles donde desaparece, evitando CP y arcos. Además, cada etapa tiene **un tramo entre dos pistas** de ~120–136 tiles centrado en un CP: la pista termina, la bandera queda en dunas a 6–10 tiles del eje y la pista reaparece ~65 tiles después, obligando a navegar con la flecha. Ancho 3 tiles, 24 tiles de margen sin pista, tiles autoconectados (16 variantes N/E/S/W) y arcos en salida y meta. Sin muros.
   3. Obstáculos (rocas, cactus, palmeras) con densidad creciente según el índice de etapa. A veces se agrupan en zonas de maniobra con montañas (6x6 tiles), barrancos (5x5) y dunas (4x4): se colocan **sobre el trazado**, alternando lados a 2 tiles de la línea central para crear una chicane, son sólidos, evitan CP/arcos/poblados y no caen en los huecos de pista. Sprites editables en `assets/sprites/large-obstacles.png`.
-  4. 14 pickups (10 de combustible y 4 de reparación) repartidos por el camino y fuera de él. Se pueden desactivar desde Opciones o la pausa (`DROPS: SÍ/NO`, ajuste persistente `drops`); con drops off no se dibujan ni se recogen.
+  4. Sin drops dentro de la etapa. Combustible y desgaste solo se recuperan en el taller entre etapas o con kits comprados y usados con `F`/`G`.
   5. Cinco checkpoints repartidos a lo largo del camino, con distancia y dirección entre ellos. El del tramo entre pistas (uno de cinco, índice central aleatorio) queda en dunas con parche de terreno y sin obstáculos cerca; los otros cuatro van sobre la pista. Los obstáculos y los poblados se colocan después evitando solaparse con las banderas (los poblados buscan 16 direcciones y radios de 6–30 tiles).
   6. Línea de meta al final del camino.
 
@@ -178,7 +178,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 
 ### Modo dev
 - Se abre con `D` desde la pausa o el menú principal (y con el botón «MENÚ DEV · D»); en etapa, `D` sigue siendo giro.
-- Opciones: vista cenital del mapa completo (pista, CP, pickups, poblados, salida, meta y coche), panel con semilla/coordenadas/ámbito/velocidad/CP/recursos/FPS, recarga de recursos, teletransporte al siguiente CP o a la meta y regeneración de la etapa con nueva semilla.
+- Opciones: vista cenital del mapa completo (pista, CP, poblados, salida, meta y coche), panel con semilla/coordenadas/ámbito/velocidad/CP/recursos/FPS, recarga de recursos, teletransporte al siguiente CP o a la meta y regeneración de la etapa con nueva semilla.
 - El mapa completo se renderiza en `src/devmap.js`; `D` o `Esc` vuelven al menú dev.
 
 ### Física
@@ -187,7 +187,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 - Fuera del camino hay rozamiento extra (`OFF_ROAD_DRAG = 1.8`), más desgaste (`0.6 %/s`) y más polvo; dentro de la pista el vehículo mantiene su velocidad máxima.
 
 ### Recursos
-- **Combustible**: baja según aceleración y velocidad; se recupera con barriles.
+- **Combustible**: baja según aceleración y velocidad; solo se recupera en el taller o con un kit (`F`).
 - **Desgaste**: sube por golpes y por circular fuera de pista; el coche se destruye al 100 %.
 - **Kits**: `F` usa un kit de combustible (+30), `G` usa un kit de reparación (−30). Se compran en el taller.
 - HUD: barra de combustible, barra de desgaste, velocidad, tiempo, `Etapa X de N`, créditos, kits y **roadbook**.
@@ -201,6 +201,8 @@ Tiempo base `48 s + 3 s por etapa`, factor de destreza 0,32 y jitter 0,94–1,06
 ### Taller entre etapas
 
 Al completar una etapa se ganan créditos: `30 + 10 por checkpoint + max(0, 180 − segundos)`. No hay recuperación automática: el combustible y el desgaste continúan donde estaban.
+
+La pantalla usa un panel ancho: arriba una franja de cuatro datos con icono del atlas (tiempo, controles, créditos ganados y bono por puesto), debajo dos barras de combustible/desgaste y una fila con créditos y kits. Las cuatro compras van en una sola fila de botones, cada uno con icono, nombre y precio apilados; después `SIGUIENTE ETAPA`, las clasificaciones de etapa y general, y por último `MENÚ`. Los iconos `coin`, `wrench`, `fuelKit` y `repairKit` viven en `assets/sprites/ui.png` (ahora 64×48, 12 celdas de 16 px).
 
 | Compra | Coste | Efecto |
 |---|---|---|

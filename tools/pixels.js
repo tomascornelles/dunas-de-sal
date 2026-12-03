@@ -121,8 +121,11 @@ export const CHAR_TO_COLOR = {
   W: 'white',
 };
 
-const grid = (fill, rows) =>
-  rows.map((row) => (row.replaceAll('.', fill) + fill.repeat(16)).slice(0, 16));
+const grid = (fill, rows) => {
+  const padded = rows.map((row) => (row.replaceAll('.', fill) + fill.repeat(16)).slice(0, 16));
+  while (padded.length < 16) padded.push(fill.repeat(16));
+  return padded;
+};
 
 export const TERRAIN = {
   sandLight: grid('l', [
@@ -274,6 +277,28 @@ export const UI_ICONS = {
     '..wkWkkWkkWkkW..', '..wkWWWWWWWWW...', '..wkWkkWkkWkkW..', '..wkWWWWWWWWW...',
     '..wk............', '..wk............', '..kk............', '................',
     '................', '................', '................', '................',
+  ]),
+  coin: grid('.', [
+    '................', '.....kkkkkk.....', '...kkooooookk...', '..koowwwwook....',
+    '..kowwooowok....', '..koowoooook....', '..kooowooook....', '..koooooooook...',
+    '..koowoooook....', '..kowwooowok....', '..koowwwwook....', '...kkooooookk...',
+    '.....kkkkkk.....',
+  ]),
+  wrench: grid('.', [
+    '................', '.....kk..kk.....', '....kbb..bbk....', '....kb....bk....',
+    '....kb....bk....', '.....kb..bk.....', '......kbbk......', '.......kk.......',
+    '.......kbbk.....', '.......kbbk.....', '.......kbbk.....', '.......kssk.....',
+    '.......kssk.....', '........kk......',
+  ]),
+  fuelKit: grid('.', [
+    '................', '......kkkk......', '......k..k......', '.....kRRRRk.....',
+    '....kRRRRRRk....', '....kRrooRRk....', '....kRrooRRk....', '....kRRRRRRk....',
+    '....kRRRRRRk....', '....kRRRRRRk....', '....kkkkkkkk....',
+  ]),
+  repairKit: grid('.', [
+    '................', '......kkkk......', '.....kbbbbk.....', '......kbbk......',
+    '....kkkkkkkk....', '....kwwwwwwk....', '....kwRRRRwk....', '....kwRwwRwk....',
+    '....kwRRRRwk....', '....kwwwwwwk....', '....kkkkkkkk....',
   ]),
 };
 

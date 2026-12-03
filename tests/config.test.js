@@ -35,7 +35,7 @@ test('constantes de juego coherentes', () => {
   assert.equal(OBJECT_IDS.length, 8);
   assert.equal(OBJECT_CELL, 32);
   assert.equal(OBJECT_DRAW_SIZE, 16);
-  assert.equal(UI_IDS.length, 8);
+  assert.equal(UI_IDS.length, 12);
   assert.deepEqual(PROP_IDS, ['archStart', 'archFinish']);
   assert.equal(MAP_TILES, 320);
   assert.equal(CHECKPOINTS_PER_STAGE, 5);

@@ -3,9 +3,6 @@ import { isOnRoad } from './world.js';
 
 // Basta con pasar por cualquiera de las 8 tiles colindantes al checkpoint.
 const CP_RADIUS = TILE * 2;
-// Radio de recogida de gasolina y reparación: 1,5 tiles.
-const PICKUP_RADIUS = TILE * 1.5;
-
 export function createStage(stageNumber = 1, routeLength = 20, saved = null) {
   return {
     stageNumber,
@@ -22,7 +19,6 @@ export function createStage(stageNumber = 1, routeLength = 20, saved = null) {
 
 // Recuperación automática al 100 % entre etapas: provisional, se gamificará después.
 export function resetStage(world) {
-  for (const pickup of world.pickups) pickup.collected = false;
   for (const checkpoint of world.checkpoints) checkpoint.passed = false;
   return createStage(world.stageIndex + 1, 20);
 }
@@ -44,15 +40,6 @@ export function updateStage(stage, world, vehicle, collided, dt) {
   }
   if (moving && !isOnRoad(world, vehicle.x, vehicle.y)) {
     stage.wear = Math.min(100, stage.wear + 0.6 * dt);
-  }
-
-  for (const pickup of world.dropsEnabled === false ? [] : world.pickups) {
-    if (pickup.collected) continue;
-    if (Math.hypot(vehicle.x - pickup.x, vehicle.y - pickup.y) >= PICKUP_RADIUS) continue;
-
-    pickup.collected = true;
-    if (pickup.type === 'barril') stage.fuel = Math.min(100, stage.fuel + 30);
-    else stage.wear = Math.max(0, stage.wear - 25);
   }
 
   const next = world.checkpoints[stage.checkpointIndex];

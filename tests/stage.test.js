@@ -27,19 +27,16 @@ test('createStage restaura un estado guardado', () => {
   assert.equal(stage.checkpointIndex, 3);
 });
 
-test('resetStage devuelve 100/0 y desmarca pickups y checkpoints', () => {
-  world.pickups[0].collected = true;
+test('resetStage devuelve 100/0 y desmarca los checkpoints', () => {
   world.checkpoints[0].passed = true;
   const stage = resetStage(world);
   assert.equal(stage.fuel, 100);
   assert.equal(stage.wear, 0);
-  assert.ok(world.pickups.every((p) => !p.collected));
   assert.ok(world.checkpoints.every((c) => !c.passed));
 });
 
 test('el combustible baja más al conducir que parado', () => {
   const local = createWorld(777, 0);
-  for (const pickup of local.pickups) pickup.collected = true;
   const moving = createStage();
   const idle = createStage();
   updateStage(moving, local, makeVehicle(local.start.x, local.start.y, 60), false, 1);
@@ -49,23 +46,11 @@ test('el combustible baja más al conducir que parado', () => {
 
 test('el combustible nunca baja de cero', () => {
   const local = createWorld(777, 0);
-  for (const pickup of local.pickups) pickup.collected = true;
   const stage = createStage();
   stage.fuel = 0.01;
   updateStage(stage, local, makeVehicle(local.start.x, local.start.y, 60), false, 1);
   assert.equal(stage.fuel, 0);
   assert.equal(stage.status, 'lost');
-});
-
-test('sin drops los pickups no repostan ni se recogen', () => {
-  const local = createWorld(777, 0);
-  const pickup = local.pickups.find((item) => item.type === 'barril');
-  local.dropsEnabled = false;
-  const stage = createStage();
-  stage.fuel = 40;
-  updateStage(stage, local, makeVehicle(pickup.x, pickup.y, 0), false, 0.016);
-  assert.ok(stage.fuel > 39.99, `repostó sin drops: ${stage.fuel}`);
-  assert.equal(pickup.collected, false);
 });
 
 test('los golpes tienen cooldown y el desgaste no supera 100', () => {
@@ -92,39 +77,6 @@ test('fuera de pista desgasta solo si el vehículo se mueve', () => {
   updateStage(idle, world, makeVehicle(point.x, point.y, 0), false, 1);
   assert.ok(moving.wear > 0);
   assert.equal(idle.wear, 0);
-});
-
-test('los barriles repostan y la chatarra repara, una sola vez', () => {
-  const stage = createStage();
-  const barrel = world.pickups.find((p) => p.type === 'barril');
-  stage.fuel = 40;
-  updateStage(stage, world, makeVehicle(barrel.x, barrel.y), false, 0.016);
-  assert.ok(stage.fuel >= 69 && stage.fuel <= 70);
-  const fuelAfter = stage.fuel;
-  updateStage(stage, world, makeVehicle(barrel.x, barrel.y), false, 0.016);
-  assert.ok(stage.fuel <= fuelAfter);
-
-  const scrap = world.pickups.find((p) => p.type === 'chatarra');
-  stage.wear = 50;
-  updateStage(stage, world, makeVehicle(scrap.x, scrap.y), false, 0.016);
-  assert.equal(stage.wear, 25);
-});
-
-test('los pickups se recogen a 24 px pero no a 26 px', () => {
-  const barrel = world.pickups.find((p) => p.type === 'barril');
-  for (const pickup of world.pickups) pickup.collected = pickup !== barrel;
-
-  const near = createStage();
-  near.fuel = 40;
-  updateStage(near, world, makeVehicle(barrel.x + 23, barrel.y), false, 0.016);
-  assert.ok(near.fuel > 69);
-
-  barrel.collected = false;
-  const far = createStage();
-  far.fuel = 40;
-  updateStage(far, world, makeVehicle(barrel.x + 26, barrel.y), false, 0.016);
-  assert.ok(far.fuel < 40);
-  assert.ok(!barrel.collected);
 });
 
 test('los checkpoints solo cuentan en orden', () => {

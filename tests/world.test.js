@@ -167,11 +167,9 @@ test('un checkpoint de cinco queda en el tramo entre pistas', () => {
   assert.ok(offRoad / total > 0.15 && offRoad / total < 0.25, `proporción ${offRoad / total}`);
 });
 
-test('hay 14 pickups: 10 de combustible y 4 de reparación', () => {
-  assert.equal(world.pickups.length, 14);
-  assert.equal(world.pickups.filter((p) => p.type === 'barril').length, 10);
-  assert.equal(world.pickups.filter((p) => p.type === 'chatarra').length, 4);
-  assert.ok(world.pickups.every((p) => !p.collected));
+test('el mundo no genera drops dentro de la etapa', () => {
+  assert.equal(world.pickups, undefined);
+  assert.equal(world.dropsEnabled, undefined);
 });
 
 test('los obstáculos no se solapan y marcan correctamente su solidez', () => {

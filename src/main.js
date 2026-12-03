@@ -29,16 +29,8 @@ function currentStageSeed() {
 function buildStageWorlds() {
   stageWorlds = Array.from({ length: run.routeLength }, (_, index) => {
     const seed = run.stageSeeds?.[index] ?? stageSeed(run.seedBase, index);
-    const stageWorld = createWorld(seed, index);
-    stageWorld.dropsEnabled = dropsEnabled;
-    return stageWorld;
+    return createWorld(seed, index);
   });
-}
-
-function toggleDrops() {
-  dropsEnabled = !dropsEnabled;
-  if (world) world.dropsEnabled = dropsEnabled;
-  for (const stageWorld of stageWorlds) stageWorld.dropsEnabled = dropsEnabled;
 }
 
 const canvas = document.getElementById('game');
@@ -87,8 +79,6 @@ await refreshCars();
 
 const savedInvert = await getSetting('invertSteer');
 const input = createInput(canvas, savedInvert?.value === true);
-const savedDrops = await getSetting('drops');
-let dropsEnabled = savedDrops?.value !== false;
 
 let run = null;
 let stageWorlds = [];
@@ -120,7 +110,6 @@ function makeStageState() {
     y: vehicle.y,
     angle: vehicle.angle,
     speed: vehicle.speed,
-    pickups: world.pickups.map((pickup) => pickup.collected),
     checkpoints: world.checkpoints.map((checkpoint) => checkpoint.passed),
   };
 }
@@ -136,14 +125,10 @@ async function persist() {
 
 function startStage(saved = null) {
   world = stageWorlds[run.stageIndex] || createWorld(currentStageSeed(), run.stageIndex);
-  world.dropsEnabled = dropsEnabled;
   stage = createStage(run.stageIndex + 1, run.routeLength, saved);
   vehicle = createVehicle(run.carId, saved && !saved.fresh ? saved.angle : world.startAngle);
 
   if (saved) {
-    world.pickups.forEach((pickup, i) => {
-      pickup.collected = saved.fresh ? false : Boolean(saved.pickups?.[i]);
-    });
     world.checkpoints.forEach((checkpoint, i) => {
       checkpoint.passed = saved.fresh ? false : Boolean(saved.checkpoints?.[i]);
     });
@@ -283,12 +268,6 @@ function showOptionsScreen() {
     scale: viewport.scale,
     audioEnabled: audio.isEnabled(),
     volume: audio.getVolume(),
-    dropsEnabled,
-    onToggleDrops: async () => {
-      toggleDrops();
-      await setSetting('drops', dropsEnabled);
-      showOptionsScreen();
-    },
     onScale: async (value) => {
       resizeViewport(canvas, value);
       await setSetting('pixelScale', value);
@@ -451,12 +430,6 @@ function showPauseScreen() {
     audioEnabled: audio.isEnabled(),
     volume: audio.getVolume(),
     scale: viewport.scale,
-    dropsEnabled,
-    onToggleDrops: async () => {
-      toggleDrops();
-      await setSetting('drops', dropsEnabled);
-      showPauseScreen();
-    },
     onToggleInvert: async () => {
       const value = !input.isInverted();
       input.setInverted(value);
@@ -657,10 +630,8 @@ function frame(now) {
     const collided = resolveCollisions(vehicle, world);
     if (collided) audio.play('hit');
 
-    const pickupsBefore = world.pickups.map((pickup) => pickup.collected);
     const checkpointsBefore = stage.checkpointIndex;
     updateStage(stage, world, vehicle, collided, dt);
-    if (world.pickups.some((pickup, i) => pickup.collected && !pickupsBefore[i])) audio.play('pickup');
     if (stage.checkpointIndex > checkpointsBefore) audio.play('checkpoint');
     if (stage.status === 'won') audio.play('finish');
     if (stage.status === 'lost') audio.play('fail');

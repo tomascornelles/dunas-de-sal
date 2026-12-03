@@ -1,5 +1,5 @@
 import {
-  ROUTE_LENGTHS, SCALES, UI_IDS, UI_CELL, UI_COLS,
+  ROUTE_LENGTHS, SCALES, UI_IDS, UI_CELL, UI_COLS, UI_ICON_SCALE,
 } from './config.js';
 import { formatTime } from './format.js';
 
@@ -41,8 +41,8 @@ export function hide() {
 
 function uiIcon(id) {
   const cell = Math.max(0, UI_IDS.indexOf(id));
-  const x = (cell % UI_COLS) * UI_CELL;
-  const y = Math.floor(cell / UI_COLS) * UI_CELL;
+  const x = (cell % UI_COLS) * UI_CELL * UI_ICON_SCALE;
+  const y = Math.floor(cell / UI_COLS) * UI_CELL * UI_ICON_SCALE;
   return `<span class="ui-icon" style="background-position: -${x}px -${y}px"></span>`;
 }
 

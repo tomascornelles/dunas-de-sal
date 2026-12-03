@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { UI_CELL, UI_COLS, UI_IDS, UI_ICON_SCALE } from '../src/config.js';
 
 const root = {
   hidden: false,
@@ -47,6 +49,18 @@ test('el taller pone los cuatro botones de compra en una fila con icono, nombre 
   for (const label of ['REPOSTAR', 'REPARAR', 'KIT COMBUSTIBLE', 'KIT REPARACIÓN', '40 cr', '70 cr']) {
     assert.ok(html.includes(label), `falta ${label}`);
   }
+});
+
+test('los iconos escalan la celda completa del atlas, sin recortes vecinos', () => {
+  const html = renderWorkshop();
+  const clock = UI_IDS.indexOf('clock');
+  const x = (clock % UI_COLS) * UI_CELL * UI_ICON_SCALE;
+  const y = Math.floor(clock / UI_COLS) * UI_CELL * UI_ICON_SCALE;
+  assert.ok(html.includes(`background-position: -${x}px -${y}px`), 'posición del icono mal escalada');
+  const css = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const width = UI_COLS * UI_CELL * UI_ICON_SCALE;
+  const height = Math.ceil(UI_IDS.length / UI_COLS) * UI_CELL * UI_ICON_SCALE;
+  assert.ok(css.includes(`background-size: ${width}px ${height}px`), 'CSS sin escala del atlas');
 });
 
 test('el botón MENÚ baja al final, después de las clasificaciones', () => {

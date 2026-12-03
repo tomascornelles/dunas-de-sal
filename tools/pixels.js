@@ -243,9 +243,9 @@ export const UI_ICONS = {
     '................', '................', '................', '................',
   ]),
   clock: grid('.', [
-    '................', '.....kkkkk......', '...kkbbbbbkk....', '..kbbbbWbbbbk...',
-    '.kbbWbbbWbbbk...', '.kbbbbWbbbWbk...', '.kbbWbbbWbbbk...', '.kbbbbWbbWbk....',
-    '..kbbbbWbbbbk...', '...kkbbbbbkk....', '.....kkkkk......', '................',
+    '................', '.....kkkkk......', '...kkbbbbbkk....', '..kbbbbkbbbbk...',
+    '.kbbkbbbkbbbk...', '.kbbbbkbbbkbbk...', '.kbbkbbbkbbbk...', '.kbbbbkbbkbbk....',
+    '..kbbbbkbbbbk...', '...kkbbbbbkk....', '.....kkkkk......', '................',
     '................', '................', '................', '................',
   ]),
   arrowUp: grid('.', [

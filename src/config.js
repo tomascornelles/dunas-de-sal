@@ -26,6 +26,7 @@ export const UI_IDS = [
 ];
 export const UI_CELL = 16;
 export const UI_COLS = 4;
+export const UI_ICON_SCALE = 2;
 export const PROP_IDS = ['archStart', 'archFinish'];
 export const PROP_CELL_W = 32;
 export const PROP_CELL_H = 48;

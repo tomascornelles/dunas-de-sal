@@ -29,8 +29,16 @@ function currentStageSeed() {
 function buildStageWorlds() {
   stageWorlds = Array.from({ length: run.routeLength }, (_, index) => {
     const seed = run.stageSeeds?.[index] ?? stageSeed(run.seedBase, index);
-    return createWorld(seed, index);
+    const stageWorld = createWorld(seed, index);
+    stageWorld.dropsEnabled = dropsEnabled;
+    return stageWorld;
   });
+}
+
+function toggleDrops() {
+  dropsEnabled = !dropsEnabled;
+  if (world) world.dropsEnabled = dropsEnabled;
+  for (const stageWorld of stageWorlds) stageWorld.dropsEnabled = dropsEnabled;
 }
 
 const canvas = document.getElementById('game');
@@ -79,6 +87,8 @@ await refreshCars();
 
 const savedInvert = await getSetting('invertSteer');
 const input = createInput(canvas, savedInvert?.value === true);
+const savedDrops = await getSetting('drops');
+let dropsEnabled = savedDrops?.value !== false;
 
 let run = null;
 let stageWorlds = [];
@@ -126,6 +136,7 @@ async function persist() {
 
 function startStage(saved = null) {
   world = stageWorlds[run.stageIndex] || createWorld(currentStageSeed(), run.stageIndex);
+  world.dropsEnabled = dropsEnabled;
   stage = createStage(run.stageIndex + 1, run.routeLength, saved);
   vehicle = createVehicle(run.carId, saved && !saved.fresh ? saved.angle : world.startAngle);
 
@@ -272,6 +283,12 @@ function showOptionsScreen() {
     scale: viewport.scale,
     audioEnabled: audio.isEnabled(),
     volume: audio.getVolume(),
+    dropsEnabled,
+    onToggleDrops: async () => {
+      toggleDrops();
+      await setSetting('drops', dropsEnabled);
+      showOptionsScreen();
+    },
     onScale: async (value) => {
       resizeViewport(canvas, value);
       await setSetting('pixelScale', value);
@@ -434,6 +451,12 @@ function showPauseScreen() {
     audioEnabled: audio.isEnabled(),
     volume: audio.getVolume(),
     scale: viewport.scale,
+    dropsEnabled,
+    onToggleDrops: async () => {
+      toggleDrops();
+      await setSetting('drops', dropsEnabled);
+      showPauseScreen();
+    },
     onToggleInvert: async () => {
       const value = !input.isInverted();
       input.setInverted(value);

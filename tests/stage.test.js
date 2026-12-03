@@ -57,6 +57,17 @@ test('el combustible nunca baja de cero', () => {
   assert.equal(stage.status, 'lost');
 });
 
+test('sin drops los pickups no repostan ni se recogen', () => {
+  const local = createWorld(777, 0);
+  const pickup = local.pickups.find((item) => item.type === 'barril');
+  local.dropsEnabled = false;
+  const stage = createStage();
+  stage.fuel = 40;
+  updateStage(stage, local, makeVehicle(pickup.x, pickup.y, 0), false, 0.016);
+  assert.ok(stage.fuel > 39.99, `repostó sin drops: ${stage.fuel}`);
+  assert.equal(pickup.collected, false);
+});
+
 test('los golpes tienen cooldown y el desgaste no supera 100', () => {
   const stage = createStage();
   const vehicle = makeVehicle(world.start.x, world.start.y, 60);

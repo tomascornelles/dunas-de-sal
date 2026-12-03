@@ -46,7 +46,7 @@ export function updateStage(stage, world, vehicle, collided, dt) {
     stage.wear = Math.min(100, stage.wear + 0.6 * dt);
   }
 
-  for (const pickup of world.pickups) {
+  for (const pickup of world.dropsEnabled === false ? [] : world.pickups) {
     if (pickup.collected) continue;
     if (Math.hypot(vehicle.x - pickup.x, vehicle.y - pickup.y) >= PICKUP_RADIUS) continue;
 

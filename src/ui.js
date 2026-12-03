@@ -60,7 +60,7 @@ function audioControls(audioEnabled, volume) {
   `;
 }
 
-function wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume }) {
+function wireControls({ scale, audioEnabled, dropsEnabled, onScale, onToggleAudio, onVolume, onToggleDrops }) {
   for (const value of SCALES) {
     const button = root.querySelector(`[data-action="scale-${value}"]`);
     if (button) button.addEventListener('click', () => onScale(value));
@@ -68,12 +68,17 @@ function wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume })
   }
   const mute = root.querySelector('[data-action="mute"]');
   if (mute) mute.addEventListener('click', onToggleAudio);
+  const drops = root.querySelector('[data-action="drops"]');
+  if (drops && onToggleDrops) drops.addEventListener('click', onToggleDrops);
   const slider = root.querySelector('#volume-slider');
   if (slider) slider.addEventListener('input', (event) => onVolume(Number(event.target.value) / 100));
   if (slider && !audioEnabled) slider.classList.add('muted');
 }
 
-export function showOptions({ scale, audioEnabled, volume, onScale, onToggleAudio, onVolume, onBack }) {
+export function showOptions({
+  scale, audioEnabled, volume, dropsEnabled,
+  onScale, onToggleAudio, onVolume, onToggleDrops, onBack,
+}) {
   bind({ back: onBack });
   render(`
     <h1>OPCIONES</h1>
@@ -82,9 +87,10 @@ export function showOptions({ scale, audioEnabled, volume, onScale, onToggleAudi
       ${SCALES.map((value) => `<button data-action="scale-${value}">${value}x</button>`).join('')}
     </div>
     ${audioControls(audioEnabled, volume)}
+    <button data-action="drops">DROPS: ${dropsEnabled ? 'SÍ' : 'NO'}</button>
     <button data-action="back">VOLVER</button>
   `);
-  wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume });
+  wireControls({ scale, audioEnabled, dropsEnabled, onScale, onToggleAudio, onVolume, onToggleDrops });
 }
 
 export function showRouteSelector(onPick, onBack) {
@@ -225,8 +231,9 @@ export function showRecords(records, vehicleNames, onBack) {
 }
 
 export function showPause({
-  inverted, audioEnabled, volume, scale,
-  onToggleInvert, onToggleAudio, onVolume, onScale, onResume, onRestart, onMenu, onDev,
+  inverted, audioEnabled, volume, scale, dropsEnabled,
+  onToggleInvert, onToggleAudio, onVolume, onScale, onToggleDrops,
+  onResume, onRestart, onMenu, onDev,
 }) {
   bind({ back: onResume, dev: onDev });
   render(`
@@ -239,6 +246,7 @@ export function showPause({
       ${SCALES.map((value) => `<button data-action="scale-${value}">${value}x</button>`).join('')}
     </div>
     ${audioControls(audioEnabled, volume)}
+    <button data-action="drops">DROPS: ${dropsEnabled ? 'SÍ' : 'NO'}</button>
     <button data-action="dev">MENÚ DEV · D</button>
     <button data-action="menu">MENÚ</button>
   `);
@@ -247,7 +255,7 @@ export function showPause({
   root.querySelector('[data-action="restart"]').addEventListener('click', onRestart);
   root.querySelector('[data-action="invert"]').addEventListener('click', onToggleInvert);
   root.querySelector('[data-action="dev"]').addEventListener('click', onDev);
-  wireControls({ scale, audioEnabled, onScale, onToggleAudio, onVolume });
+  wireControls({ scale, audioEnabled, dropsEnabled, onScale, onToggleAudio, onVolume, onToggleDrops });
 }
 
 export function showDev({ info, active, onMap, onRefill, onTeleportCp, onTeleportFinish, onNewSeed, onBack }) {

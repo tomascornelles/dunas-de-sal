@@ -14,8 +14,9 @@ export const RIVALS = [
 
 export function stageTimes(seedBase, stageIndex) {
   const rnd = mulberry32(stageSeed(seedBase, stageIndex));
-  // Etapas de ~1 min: rivales apretados y competitivos frente al jugador.
-  const base = 62 + stageIndex * 5;
+  // Etapas de ~1 min: el mejor rival ronda los 4:36 en el rally, cerca del
+  // tiempo del jugador, para que haya que defender el puesto.
+  const base = 48 + stageIndex * 3;
   return RIVALS.map((rival) => {
     const factor = 1 + ((95 - rival.skill) / 100) * 0.32;
     const jitter = 0.94 + rnd() * 0.12;

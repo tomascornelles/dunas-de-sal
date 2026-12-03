@@ -26,7 +26,18 @@ test('etapas posteriores son más lentas', () => {
 test('los tiempos están apretados alrededor del tiempo de etapa', () => {
   const times = stageTimes(12345, 0);
   for (const row of times) {
-    assert.ok(row.timeMs > 50000 && row.timeMs < 85000, `${row.name}: ${row.timeMs}`);
+    assert.ok(row.timeMs > 40000 && row.timeMs < 75000, `${row.name}: ${row.timeMs}`);
   }
   assert.ok(times[times.length - 1].timeMs - times[0].timeMs < 20000);
+});
+
+test('el rally de rivales compite con una carrera de ~4:45', () => {
+  const totals = RIVALS.map(() => 0);
+  for (let stage = 0; stage < 5; stage += 1) {
+    stageTimes(12345, stage).forEach((row, i) => { totals[i] += row.timeMs; });
+  }
+  totals.sort((a, b) => a - b);
+  assert.ok(totals[0] > 250000 && totals[0] < 290000, `rival más rápido: ${totals[0]}`);
+  assert.ok(totals[totals.length - 1] > 290000 && totals[totals.length - 1] < 330000,
+    `rival más lento: ${totals[totals.length - 1]}`);
 });

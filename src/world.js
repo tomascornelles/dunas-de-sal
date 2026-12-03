@@ -180,8 +180,22 @@ export function createWorld(seed, stageIndex = 0) {
     path.length - 1,
     ...Array.from({ length: 5 }, (_, i) => Math.floor((path.length * (i + 1)) / 6)),
   ]);
-  const gaps = [];
-  for (let attempts = 0; attempts < 40 && gaps.length < 7; attempts += 1) {
+  // 2b.tramo entre dos pistas: la pista termina, la bandera queda en el
+  //     desierto y vuelve a aparecer ~65 tiles más adelante. Se elige un CP
+  //     central para que quepan las dos piernas sin tragarse sus vecinos.
+  const detourCheckpoint = 2 + Math.floor(rnd() * 3);
+  const detourPathIndex = Math.floor((path.length * detourCheckpoint) / 6);
+  const halfLength = Math.min(60 + Math.floor(rnd() * 9), Math.floor(path.length / 6) - 10);
+  const detour = {
+    checkpointIndex: detourCheckpoint,
+    checkpointPathIndex: detourPathIndex,
+    from: Math.max(10, detourPathIndex - halfLength),
+    to: Math.min(path.length - 11, detourPathIndex + halfLength),
+    halfLength,
+  };
+
+  const gaps = [[detour.from, detour.to]];
+  for (let attempts = 0; attempts < 40 && gaps.length < 8; attempts += 1) {
     const from = 10 + Math.floor(rnd() * (path.length - 30));
     const length = 4 + Math.floor(rnd() * 9);
     let touchesCheckpoint = false;
@@ -235,10 +249,9 @@ export function createWorld(seed, stageIndex = 0) {
     { type: 'archFinish', x: finishPx.x, y: finishPx.y },
   ];
 
-  // 3b.checkpoints: casi todos sobre la pista; solo ~10 % en dunas cercanas.
-  // La mitad de las etapas tiene un CP lejos: 1 de 5 CP = 10 % del total.
+  // 3b.checkpoints: cuatro sobre la pista y el del tramo entre pistas en dunas.
   const checkpoints = [];
-  const offRoadIndex = rnd() < 0.5 ? 1 + Math.floor(rnd() * 5) : 0;
+  const offRoadIndex = detour.checkpointIndex;
   for (let i = 1; i <= 5; i += 1) {
     const pathIndex = Math.floor((path.length * i) / 6);
     const point = path[pathIndex];
@@ -335,8 +348,9 @@ export function createWorld(seed, stageIndex = 0) {
     });
   });
 
-  // 3d.zonas de maniobra: montañas, barrancos y dunas grandes que obligan
-  //     a esquivar. Nunca tapan checkpoints ni bloquean el centro de la pista.
+  // 3d.zonas de maniobra: montañas, barrancos y dunas grandes sobre el trazado,
+  //     alternando lados a 2 tiles de la línea central para hacer esquivar
+  //     al coche. Nunca tapan checkpoints ni caen en los huecos de pista.
   const largeObstacles = [];
   const zoneCount = rnd() < 0.6 ? 1 + Math.floor(rnd() * 2) : 0;
   for (let zone = 0; zone < zoneCount; zone += 1) {
@@ -354,16 +368,16 @@ export function createWorld(seed, stageIndex = 0) {
         10,
         path.length - 11,
       );
+      if (gaps.some(([from, to]) => indexAt >= from && indexAt < to)) continue;
       const point = path[indexAt];
       const variant = Math.floor(rnd() * LARGE_OBSTACLE_SIZES.length);
       const size = LARGE_OBSTACLE_SIZES[variant];
       const radius = size * 0.4;
-      const distance = 5 + Math.floor(rnd() * 3);
+      const offset = 2;
       const sign = i % 2 === 0 ? side : -side;
-      const tx = clamp(Math.round(point.x + (-dy / length) * sign * distance),
-        margin + 8, MAP_TILES - margin - 9);
-      const ty = clamp(Math.round(point.y + (dx / length) * sign * distance),
-        margin + 8, MAP_TILES - margin - 9);
+      const tx = Math.round(point.x + (-dy / length) * sign * offset);
+      const ty = Math.round(point.y + (dx / length) * sign * offset);
+      if (tx < 2 || ty < 2 || tx >= MAP_TILES - 2 || ty >= MAP_TILES - 2) continue;
       const px = tx * TILE + TILE / 2;
       const py = ty * TILE + TILE / 2;
       if (checkpoints.some((checkpoint) => Math.hypot(
@@ -377,6 +391,7 @@ export function createWorld(seed, stageIndex = 0) {
       largeObstacles.push({
         variant, x: px, y: py, size, radius,
         type: `large-${LARGE_OBSTACLE_SIZES[variant]}`,
+        pathIndex: indexAt, side: sign,
       });
       obstacles.push({ type: 'large', x: px, y: py, radius, solid: true });
     }
@@ -441,6 +456,8 @@ export function createWorld(seed, stageIndex = 0) {
     arches,
     villages,
     largeObstacles,
+    detour,
+    dropsEnabled: true,
     pickups,
     checkpoints,
     start: { x: path[0].x * TILE + TILE / 2, y: path[0].y * TILE + TILE / 2 },
@@ -589,7 +606,7 @@ export function drawWorld(ctx, assets, world, camera) {
   for (const village of world.villages) {
     if (nearby(village.x, village.y)) drawVillage(ctx, assets.villages, village.variant, village.x, village.y, camera);
   }
-  for (const pickup of world.pickups) {
+  for (const pickup of world.dropsEnabled === false ? [] : world.pickups) {
     if (!pickup.collected && nearby(pickup.x, pickup.y)) {
       drawObject(ctx, assets.objects, pickup.type, pickup.x, pickup.y, camera);
     }

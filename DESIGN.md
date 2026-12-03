@@ -159,10 +159,10 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 - La dificultad solo escala la densidad de obstáculos; consumo y desgaste no cambian entre etapas.
 - Pasos:
   1. Relleno de arena con variantes según ruido simple.
-  2. Camino **punto a punto estilo Dakar**: dos bordes aleatorios unidos por una curva cúbica amplia (arco o S) con meandros suaves de baja frecuencia; progresión monótona, sin nudos ni horquillas. Mide 470–593 tiles. El perfil es irregular: 1/3/5 tiles de ancho según ondas, bordes erosionados y 3–7 tramos de 4–12 tiles donde desaparece, evitando CP y arcos. Ancho 3 tiles, 24 tiles de margen sin pista, tiles autoconectados (16 variantes N/E/S/W) y arcos en salida y meta. Sin muros.
-  3. Obstáculos (rocas, cactus, palmeras) con densidad creciente según el índice de etapa. A veces se agrupan en zonas de maniobra con montañas (6x6 tiles), barrancos (5x5) y dunas (4x4), sólidos y sin tapar CP ni el centro de la pista; sprites editables en `assets/sprites/large-obstacles.png`.
-  4. 14 pickups (10 de combustible y 4 de reparación) repartidos por el camino y fuera de él.
-  5. Cinco checkpoints repartidos a lo largo del camino, con distancia y dirección entre ellos. Solo ~10 % quedan lejos de la pista: la mitad de las etapas tiene un CP en dunas con índice aleatorio; el resto va sobre la pista. Los obstáculos y los poblados se colocan después evitando solaparse con las banderas (los poblados buscan 16 direcciones y radios de 6–30 tiles).
+  2. Camino **punto a punto estilo Dakar**: dos bordes aleatorios unidos por una curva cúbica amplia (arco o S) con meandros suaves de baja frecuencia; progresión monótona, sin nudos ni horquillas. Mide 470–593 tiles. El perfil es irregular: 1/3/5 tiles de ancho según ondas, bordes erosionados y 3–7 tramos de 4–12 tiles donde desaparece, evitando CP y arcos. Además, cada etapa tiene **un tramo entre dos pistas** de ~120–136 tiles centrado en un CP: la pista termina, la bandera queda en dunas a 6–10 tiles del eje y la pista reaparece ~65 tiles después, obligando a navegar con la flecha. Ancho 3 tiles, 24 tiles de margen sin pista, tiles autoconectados (16 variantes N/E/S/W) y arcos en salida y meta. Sin muros.
+  3. Obstáculos (rocas, cactus, palmeras) con densidad creciente según el índice de etapa. A veces se agrupan en zonas de maniobra con montañas (6x6 tiles), barrancos (5x5) y dunas (4x4): se colocan **sobre el trazado**, alternando lados a 2 tiles de la línea central para crear una chicane, son sólidos, evitan CP/arcos/poblados y no caen en los huecos de pista. Sprites editables en `assets/sprites/large-obstacles.png`.
+  4. 14 pickups (10 de combustible y 4 de reparación) repartidos por el camino y fuera de él. Se pueden desactivar desde Opciones o la pausa (`DROPS: SÍ/NO`, ajuste persistente `drops`); con drops off no se dibujan ni se recogen.
+  5. Cinco checkpoints repartidos a lo largo del camino, con distancia y dirección entre ellos. El del tramo entre pistas (uno de cinco, índice central aleatorio) queda en dunas con parche de terreno y sin obstáculos cerca; los otros cuatro van sobre la pista. Los obstáculos y los poblados se colocan después evitando solaparse con las banderas (los poblados buscan 16 direcciones y radios de 6–30 tiles).
   6. Línea de meta al final del camino.
 
 ---
@@ -196,7 +196,7 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 
 Hay **9 competidores fijos** con destreza distinta. Sus tiempos se simulan con la semilla de la partida y el índice de etapa, por lo que son reproducibles. **No se dibujan en pista**: solo aparecen en las clasificaciones del taller (tiempo de la etapa y general acumulada) y en el resultado final de la ruta.
 
-La posición en la etapa da un bono de créditos: `max(10, (11 − puesto) * 12)`. Los tiempos totales de los rivales se guardan en `rivalTotals` dentro de la partida.
+Tiempo base `48 s + 3 s por etapa`, factor de destreza 0,32 y jitter 0,94–1,06: en el rally de 5 etapas los rivales van de ~4:36 a ~5:08, cerca del tiempo del jugador. La posición en la etapa da un bono de créditos: `max(10, (11 − puesto) * 12)`. Los tiempos totales de los rivales se guardan en `rivalTotals` dentro de la partida.
 
 ### Taller entre etapas
 

@@ -65,11 +65,63 @@ test('hay zonas de maniobra con grandes obstáculos sólidos', () => {
   }
 });
 
+test('los grandes obstáculos están sobre el trazado y alternan lados', () => {
+  const zones = [1, 3, 4, 6, 7, 8, 9].map((seed) => createWorld(seed, 0))
+    .filter((other) => other.largeObstacles.length > 0);
+  assert.ok(zones.length >= 3);
+  assert.ok(zones.reduce((total, other) => total + other.largeObstacles.length, 0) >= 6);
+  for (const other of zones) {
+    for (const large of other.largeObstacles) {
+      const nearest = Math.min(...other.path.map((point) => Math.hypot(
+        point.x * TILE + TILE / 2 - large.x,
+        point.y * TILE + TILE / 2 - large.y,
+      )));
+      assert.ok(nearest < TILE * 2.5, `obstáculo lejos del trazado: ${nearest}`);
+      assert.ok(large.side === 1 || large.side === -1);
+      assert.ok(large.pathIndex >= 0 && large.pathIndex < other.path.length);
+    }
+    for (let i = 1; i < other.largeObstacles.length; i += 1) {
+      const a = other.largeObstacles[i - 1];
+      const b = other.largeObstacles[i];
+      if (Math.abs(a.pathIndex - b.pathIndex) <= 12) assert.notEqual(a.side, b.side);
+    }
+  }
+});
+
+test('un tramo entre dos pistas deja la bandera en el desierto', () => {
+  for (let seed = 1; seed <= 10; seed += 1) {
+    const other = createWorld(seed, 0);
+    const { detour } = other;
+    assert.ok(detour, `semilla ${seed} sin tramo entre pistas`);
+    assert.ok(detour.to - detour.from >= 110 && detour.to - detour.from <= 145,
+      `semilla ${seed}: longitud ${detour.to - detour.from}`);
+    const onRoad = (i) => isOnRoad(other,
+      other.path[i].x * TILE + TILE / 2, other.path[i].y * TILE + TILE / 2);
+    assert.ok(onRoad(detour.from - 1) && onRoad(detour.to), `semilla ${seed}: pista a los lados`);
+    assert.ok(!onRoad(detour.checkpointPathIndex), `semilla ${seed}: bandera sobre la pista`);
+    for (let i = detour.from + 3; i < detour.to - 3; i += 1) {
+      assert.equal(onRoad(i), false, `semilla ${seed}: pista dentro del tramo en ${i}`);
+    }
+    const flag = other.checkpoints[detour.checkpointIndex - 1];
+    assert.equal(flag.offRoad, true);
+    assert.equal(other.checkpoints.filter((cp) => cp.offRoad).length, 1);
+    const legBefore = detour.checkpointPathIndex - detour.from;
+    const legAfter = detour.to - detour.checkpointPathIndex;
+    assert.ok(legBefore >= 55 && legBefore <= 75, `semilla ${seed}: ida ${legBefore} tiles`);
+    assert.ok(legAfter >= 55 && legAfter <= 75, `semilla ${seed}: vuelta ${legAfter} tiles`);
+    const centre = other.path[detour.checkpointPathIndex];
+    const flagOffset = Math.hypot(flag.x - (centre.x * TILE + TILE / 2),
+      flag.y - (centre.y * TILE + TILE / 2));
+    assert.ok(flagOffset > TILE * 4 && flagOffset < TILE * 12,
+      `semilla ${seed}: bandera a ${flagOffset} px del eje`);
+  }
+});
+
 test('la pista tiene anchura irregular y tramos donde desaparece', () => {
   const gaps = world.path.filter((point) => !isOnRoad(
     world, point.x * TILE + TILE / 2, point.y * TILE + TILE / 2,
   ));
-  assert.ok(gaps.length >= 10 && gaps.length <= 100, `huecos: ${gaps.length}`);
+  assert.ok(gaps.length >= 110 && gaps.length <= 240, `huecos: ${gaps.length}`);
 
   let narrow = 0;
   let wide = 0;
@@ -104,7 +156,7 @@ test('casi todos los checkpoints están en pista; como máximo uno lejos', () =>
   assert.equal(isOnRoad(world, world.finish.x, world.finish.y), true);
 });
 
-test('solo aproximadamente el 10 % de los checkpoints queda lejos de la pista', () => {
+test('un checkpoint de cinco queda en el tramo entre pistas', () => {
   let offRoad = 0;
   let total = 0;
   for (let seed = 1; seed <= 60; seed += 1) {
@@ -112,7 +164,7 @@ test('solo aproximadamente el 10 % de los checkpoints queda lejos de la pista', 
     offRoad += other.checkpoints.filter((checkpoint) => checkpoint.offRoad).length;
     total += other.checkpoints.length;
   }
-  assert.ok(offRoad / total > 0.05 && offRoad / total < 0.18, `proporción ${offRoad / total}`);
+  assert.ok(offRoad / total > 0.15 && offRoad / total < 0.25, `proporción ${offRoad / total}`);
 });
 
 test('hay 14 pickups: 10 de combustible y 4 de reparación', () => {

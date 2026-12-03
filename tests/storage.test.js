@@ -28,6 +28,20 @@ test('saveRun y getActiveRun solo devuelven partidas activas', async () => {
   assert.equal(active.id, 'a');
 });
 
+test('getActiveRun elige la partida activa más reciente', async () => {
+  await storage.saveRun({ id: 'old', status: 'active', stageIndex: 0, startedAt: 1000 });
+  await storage.saveRun({ id: 'new', status: 'active', stageIndex: 4, startedAt: 2000 });
+  assert.equal((await storage.getActiveRun()).id, 'new');
+});
+
+test('retireActiveRuns deja inactivas las partidas anteriores', async () => {
+  await storage.saveRun({ id: 'old', status: 'active', startedAt: 1000 });
+  await storage.retireActiveRuns();
+  assert.equal(await storage.getActiveRun(), null);
+  await storage.saveRun({ id: 'new', status: 'active', startedAt: 2000 });
+  assert.equal((await storage.getActiveRun()).id, 'new');
+});
+
 test('stageStates usa clave compuesta runId + stageIndex', async () => {
   await storage.saveStageState({ runId: 'a', stageIndex: 0, fuel: 90 });
   await storage.saveStageState({ runId: 'a', stageIndex: 1, fuel: 70 });

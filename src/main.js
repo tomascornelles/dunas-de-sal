@@ -13,7 +13,7 @@ import { showHud, hideHud, updateHud } from './hud.js';
 import { stageSeed } from './rng.js';
 import { resizeViewport, viewport } from './viewport.js';
 import {
-  saveRun, getActiveRun, saveStageState, getStageState,
+  saveRun, getActiveRun, retireActiveRuns, saveStageState, getStageState,
   saveRecord, getRecord, getRecords, getSetting, setSetting,
   getAllAssets, saveAsset,
 } from './storage.js';
@@ -196,6 +196,7 @@ function showCarSelection(routeLength) {
 }
 
 async function startNewRun(routeLength, car) {
+  await retireActiveRuns();
   run = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     routeLength,

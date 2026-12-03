@@ -42,7 +42,18 @@ export const getStageState = (runId, stageIndex) => get('stageStates', [runId, s
 
 export async function getActiveRun() {
   const runs = await getAll('runs');
-  return runs.find((run) => run.status === 'active') || null;
+  const active = runs.filter((run) => run.status === 'active');
+  if (!active.length) return null;
+  return active.reduce((latest, run) => (
+    (run.startedAt ?? 0) >= (latest.startedAt ?? 0) ? run : latest
+  ));
+}
+
+export async function retireActiveRuns() {
+  const runs = await getAll('runs');
+  for (const run of runs) {
+    if (run.status === 'active') await put('runs', { ...run, status: 'abandoned' });
+  }
 }
 
 export const saveRecord = (record) => put('records', record);

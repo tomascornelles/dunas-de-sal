@@ -289,6 +289,20 @@
         .rb-next-distance { font-size: 30px; }
         .hud-hint { font-size: 20px; }
         #pause-button { width: 38px; height: 38px; font-size: 20px; }
+        /* En pantallas estrechas los tres paneles superiores no caben en fila:
+           el LCD y la pausa comparten la primera fila y el roadbook va debajo. */
+        #hud {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-content: start;
+          gap: 6px;
+          padding: max(8px, env(safe-area-inset-top)) 8px 8px;
+        }
+        .hud-lcd-panel, .hud-right, #pause-button { position: static; }
+        .hud-lcd-panel { grid-area: 1 / 1; min-inline-size: 0; }
+        #pause-button { grid-area: 1 / 2; justify-self: end; transform: none; }
+        .hud-right { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
+        .lcd-meta { white-space: normal; overflow-wrap: anywhere; }
       }
       @media (max-height: 480px) {
         .hud-right { min-width: 140px; }

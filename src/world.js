@@ -449,8 +449,8 @@ export function createWorld(seed, stageIndex = 0) {
   };
 }
 
-// El coche se ancla a 1/3 del borde inferior (2/3 de la altura desde arriba).
-export const ANCHOR_Y = 2 / 3;
+// El coche se ancla en el centro de la pantalla (también en el eje vertical).
+export const ANCHOR_Y = 1 / 2;
 
 export function createCamera(world) {
   return {

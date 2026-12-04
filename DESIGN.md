@@ -52,7 +52,7 @@ El jugador elige una ruta de **1 / 5 / 10 / 15 / 20 etapas**, selecciona coche y
 - La etapa empieza con el ángulo del primer tramo del camino, para que el coche no salga del revés.
 - **5 checkpoints por etapa**, que hay que pasar en orden; la meta no se valida hasta completarlos.
 - Indicador de progreso: **roadbook estilo Dakar** que muestra solo el siguiente objetivo con flecha grande, distancia y contador `CP n/5`; al pasar los cinco muestra la meta. No hay minimapa.
-- El vehículo se ancla a 1/3 del borde inferior y **rota sobre sí mismo**; el mapa permanece fijo y la cámara sigue al coche. Bajo el coche se dibuja una sombra con su mismo perfil, desplazada siempre hacia abajo en pantalla.
+- El vehículo se ancla en el **centro de la pantalla** (vertical y horizontal) y **rota sobre sí mismo**; el mapa permanece fijo y la cámara sigue al coche. Bajo el coche se dibuja una sombra con su mismo perfil, desplazada siempre hacia abajo en pantalla.
 - Al correr, el vehículo deja una nube de polvo que se intensifica fuera del camino.
 - El HUD se dibuja en HTML/CSS sobre el canvas para que los textos sean nítidos en móvil.
 - El canvas se estira visualmente a toda la ventana con CSS; internamente mantiene píxeles cuadrados y muestra más mundo al aumentar la ventana (no escala el spritesheet).

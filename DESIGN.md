@@ -196,13 +196,13 @@ Dependencias de producción: **ninguna**. Node solo para el script de assets.
 
 Hay **9 competidores fijos** con destreza distinta. Sus tiempos se simulan con la semilla de la partida y el índice de etapa, por lo que son reproducibles. **No se dibujan en pista**: solo aparecen en las clasificaciones del taller (tiempo de la etapa y general acumulada) y en el resultado final de la ruta.
 
-Tiempo base `48 s + 3 s por etapa`, factor de destreza 0,32 y jitter 0,94–1,06: en el rally de 5 etapas los rivales van de ~4:36 a ~5:08, cerca del tiempo del jugador. La posición en la etapa da un bono de créditos: `max(10, (11 − puesto) * 12)`. Los tiempos totales de los rivales se guardan en `rivalTotals` dentro de la partida.
+Tiempo base `48 s + 3 s por etapa`, factor de destreza 0,32 y jitter 0,94–1,06: en el rally de 5 etapas los rivales van de ~4:36 a ~5:08, cerca del tiempo del jugador. La posición en la etapa da un bono de créditos: `max(10, (11 − puesto) * 12)`. Los tiempos totales de los rivales se guardan en `rivalTotals` dentro de la partida. Los nombres son inicial + apellido (3 latinos, 4 ingleses y 2 árabes: `J. García`, `A. Smith`, `K. Haddad`, `M. Rodríguez`, `H. Hassan`, `D. Brown`, `R. Wilson`, `L. López`, `C. Taylor`); los `id` internos son estables, así que cambiar el nombre no afecta a los tiempos guardados.
 
 ### Taller entre etapas
 
 Al completar una etapa se ganan créditos: `30 + 10 por checkpoint + max(0, 180 − segundos)`. No hay recuperación automática: el combustible y el desgaste continúan donde estaban.
 
-La pantalla usa un panel ancho: arriba una franja de cuatro datos con icono del atlas (tiempo, controles, créditos ganados y bono por puesto), debajo dos barras de combustible/desgaste y una fila con créditos y kits. Las cuatro compras van en una sola fila de botones, cada uno con icono, nombre y precio apilados; después `SIGUIENTE ETAPA`, las clasificaciones de etapa y general, y por último `MENÚ`. Los iconos `coin`, `wrench`, `fuelKit` y `repairKit` viven en `assets/sprites/ui.png` (ahora 64×48, 12 celdas de 16 px).
+La pantalla usa un panel ancho: arriba una sola franja con tres datos (tiempo, puesto en la etapa y créditos acumulados), sin contadores de checkpoints ni línea de créditos ganados. Debajo, dos barras de combustible/desgaste llevan cada una el recuento de sus kits al final; no hay cuadro separado de kits. Las cuatro compras van en una sola fila de botones, cada uno con icono, nombre y precio apilados; después `SIGUIENTE ETAPA`, las clasificaciones de etapa y general (las pestañas ya llevan el nombre, así que el panel no repite título), y por último `MENÚ`. Los iconos `coin`, `wrench`, `fuelKit` y `repairKit` viven en `assets/sprites/ui.png` (ahora 64×48, 12 celdas de 16 px).
 
 | Compra | Coste | Efecto |
 |---|---|---|

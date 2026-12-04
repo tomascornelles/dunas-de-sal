@@ -8,6 +8,17 @@ test('hay 9 rivales con identificadores únicos', () => {
   assert.ok(RIVALS.every((rival) => rival.name && typeof rival.skill === 'number'));
 });
 
+test('los nombres son inicial y apellido y los identificadores no cambian', () => {
+  assert.deepEqual(RIVALS.map((rival) => rival.name), [
+    'J. García', 'A. Smith', 'K. Haddad', 'M. Rodríguez', 'H. Hassan',
+    'D. Brown', 'R. Wilson', 'L. López', 'C. Taylor',
+  ]);
+  assert.deepEqual(RIVALS.map((rival) => rival.id), [
+    'arenero', 'viento-sur', 'k-rahal', 'duna-roja', 'm-ocampo',
+    'sal-polvo', 'tormenta', 'r-vidal', 'copiloto',
+  ]);
+});
+
 test('los tiempos son deterministas y están ordenados', () => {
   const a = stageTimes(12345, 0);
   const b = stageTimes(12345, 0);

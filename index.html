@@ -355,11 +355,12 @@
       .stat.primary { background: #2E2418; border-color: #D4A017; }
       .stat.primary strong { color: #D4A017; }
       .stat-label { color: #C99A5B; font-size: 20px; }
-      #ui .earned { color: #C99A5B; font-size: 20px; margin: 0 0 10px; }
       .meters { display: grid; gap: 6px; margin: 10px 0; }
       .meter { display: flex; align-items: center; gap: 10px; font-size: 20px; }
       .meter-label { width: 170px; text-align: left; }
       .meter strong { width: 56px; text-align: right; color: #E8C38A; }
+      .meter-kits { display: flex; align-items: center; gap: 2px; min-width: 46px; color: #E8C38A; }
+      .meter-kits b { font-weight: normal; }
       .meter-track { flex: 1; height: 14px; background: #4A3428; border: 2px solid #C99A5B; }
       .meter-fill { height: 100%; background: #D4A017; }
       .meter-fill.wear { background: #C0392B; }
@@ -379,7 +380,10 @@
       #ui .hint { color: #C99A5B; font-size: 20px; margin: 4px 0 10px; }
       @media (max-width: 560px) {
         #ui .shop-grid { grid-template-columns: repeat(2, 1fr); }
-        .meter-label { width: 120px; }
+        .meter { gap: 6px; }
+        .meter-label { width: 88px; }
+        .meter strong { width: 44px; }
+        .meter-kits { min-width: 42px; }
       }
     </style>
   </head>

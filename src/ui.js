@@ -10,7 +10,7 @@ let standingsTab = 'stage';
 
 function standingsTable(rows, title) {
   return `
-    <h3>${title}</h3>
+    ${title ? `<h3>${title}</h3>` : ''}
     <table>
       <tr><th>#</th><th>PILOTO</th><th>TIEMPO</th></tr>
       ${rows.map((row, i) => `
@@ -179,18 +179,19 @@ function standingsSection(stageResults, standings) {
       <button data-action="tab-general"${stage ? '' : ' class="selected"'}>GENERAL</button>
     </div>
     <div class="standings-panel">
-      ${stage ? standingsTable(stageResults, 'ETAPA') : standingsTable(standings, 'GENERAL')}
+      ${stage ? standingsTable(stageResults) : standingsTable(standings)}
     </div>
   `;
 }
 
 export function showWorkshop(args) {
   const {
-    stageNumber, elapsed, checkpointIndex, fuel, wear, credits, kits, costs, earned = 0,
-    bonus = 0, stageResults = [], standings = [],
+    stageNumber, elapsed, fuel, wear, credits, kits, costs,
+    stageResults = [], standings = [],
     onBuyFuel, onBuyRepair, onBuyFuelKit, onBuyRepairKit, onNext, onMenu,
   } = args;
   workshopArgs = args;
+  const position = Math.max(1, stageResults.findIndex((row) => row.isPlayer) + 1);
   const can = (cost, useful = true) => (credits >= cost && useful ? '' : ' disabled');
   bind({
     fuel: onBuyFuel, repair: onBuyRepair,
@@ -201,18 +202,18 @@ export function showWorkshop(args) {
     <h1>TALLER · ETAPA ${stageNumber}</h1>
     <div class="stat-strip">
       <div class="stat">${uiIcon('clock')}<strong>${formatTime(elapsed)}</strong><span class="stat-label">TIEMPO</span></div>
-      <div class="stat">${uiIcon('checkpoint')}<strong>${checkpointIndex}/5</strong><span class="stat-label">CONTROLES</span></div>
+      <div class="stat">${uiIcon('arrowUp')}<strong>${position}º</strong><span class="stat-label">PUESTO</span></div>
       <div class="stat primary">${uiIcon('coin')}<strong>${credits} cr</strong><span class="stat-label">CRÉDITOS</span></div>
-      <div class="stat primary">${uiIcon('fuelKit')}${uiIcon('repairKit')}<strong>${kits.fuel} / ${kits.repair}</strong><span class="stat-label">KITS F/G</span></div>
     </div>
-    <p class="earned">+${earned} cr ganados · +${bonus} por puesto</p>
     <div class="meters">
       <div class="meter">${uiIcon('fuel')}<span class="meter-label">COMBUSTIBLE</span>
         <div class="meter-track"><div class="meter-fill" style="width:${Math.round(fuel)}%"></div></div>
-        <strong>${Math.round(fuel)}%</strong></div>
+        <strong>${Math.round(fuel)}%</strong>
+        <span class="meter-kits">${uiIcon('fuelKit')}<b>${kits.fuel}</b></span></div>
       <div class="meter">${uiIcon('wear')}<span class="meter-label">DESGASTE</span>
         <div class="meter-track"><div class="meter-fill wear" style="width:${Math.round(wear)}%"></div></div>
-        <strong>${Math.round(wear)}%</strong></div>
+        <strong>${Math.round(wear)}%</strong>
+        <span class="meter-kits">${uiIcon('repairKit')}<b>${kits.repair}</b></span></div>
     </div>
     <div class="shop-grid">
       <button data-action="fuel" class="shop-button"${can(costs.fuel, fuel < 100)}>

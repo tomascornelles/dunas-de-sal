@@ -22,11 +22,12 @@ function renderWorkshop() {
     fuel: 92,
     wear: 4,
     credits: 188,
-    kits: { fuel: 0, repair: 0 },
+    kits: { fuel: 2, repair: 1 },
     costs: { fuel: 40, repair: 40, fuelKit: 70, repairKit: 70 },
-    earned: 176,
-    bonus: 12,
-    stageResults: [{ name: 'Arenero', timeMs: 90000, isPlayer: false }],
+    stageResults: [
+      { name: 'Tú', timeMs: 84000, isPlayer: true },
+      { name: 'J. García', timeMs: 90000, isPlayer: false },
+    ],
     standings: [{ name: 'Tú', timeMs: 84000, isPlayer: true }],
     onBuyFuel: noop,
     onBuyRepair: noop,
@@ -68,13 +69,20 @@ test('el botón MENÚ baja al final, después de las clasificaciones', () => {
   assert.ok(html.indexOf('data-action="menu"') > html.indexOf('GENERAL'));
 });
 
-test('los créditos y kits propios se destacan sobre lo ganado en la etapa', () => {
+test('la franja muestra tiempo, puesto y créditos; los kits van en las barras', () => {
   const html = renderWorkshop();
-  assert.equal((html.match(/class="stat primary"/g) || []).length, 2);
+  assert.equal((html.match(/class="stat primary"/g) || []).length, 1);
   assert.ok(html.includes('188 cr'));
-  assert.ok(html.includes('0 / 0'));
-  assert.ok(html.includes('+176 cr ganados'));
-  assert.ok(!html.includes('+176</strong>'));
+  assert.ok(html.includes('PUESTO'));
+  assert.ok(html.includes('1º'));
+  assert.ok(html.includes('TIEMPO'));
+  assert.ok(!html.includes('CONTROLES'));
+  assert.ok(!html.includes('KITS F/G'));
+  assert.ok(!html.includes('cr ganados'));
+  assert.ok(!html.includes('+12 por puesto'));
+  assert.equal((html.match(/class="meter-kits"/g) || []).length, 2);
+  assert.ok(html.includes('<b>2</b>'));
+  assert.ok(html.includes('<b>1</b>'));
 });
 
 test('las clasificaciones van en dos pestañas y solo se muestra una', () => {
@@ -83,6 +91,7 @@ test('las clasificaciones van en dos pestañas y solo se muestra una', () => {
   assert.ok(html.includes('data-action="tab-general"'));
   assert.ok(html.includes('standings-panel'));
   assert.equal((html.match(/<table>/g) || []).length, 1);
+  assert.ok(!html.includes('<h3>'));
 });
 
 test('la información superior usa una franja de datos y barras de recursos', () => {

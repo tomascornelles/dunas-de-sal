@@ -300,21 +300,18 @@ function buildStandings(playerTimeMs) {
   ].sort((a, b) => a.timeMs - b.timeMs);
 }
 
-function showWorkshopScreen(earned = 0, bonus = 0, stageResults, standings) {
+function showWorkshopScreen(stageResults, standings) {
   if (stageResults) lastResults.stageResults = stageResults;
   if (standings) lastResults.standings = standings;
   mode = 'workshop';
   ui.showWorkshop({
     stageNumber: stage.stageNumber,
     elapsed: stage.elapsed,
-    checkpointIndex: stage.checkpointIndex,
     fuel: stage.fuel,
     wear: stage.wear,
     credits: run.credits,
     kits: run.kits,
     costs: COSTS,
-    earned,
-    bonus,
     stageResults: lastResults.stageResults,
     standings: lastResults.standings,
     onBuyFuel: () => buy('fuel'),
@@ -389,7 +386,7 @@ async function onStageEnd() {
         + Math.max(0, Math.round(180 - stage.elapsed));
       run.credits += earned;
       await saveRun(run);
-      showWorkshopScreen(earned, bonus, stageResults, buildStandings(run.totalTimeMs));
+      showWorkshopScreen(stageResults, buildStandings(run.totalTimeMs));
     }
   } else {
     run.status = 'failed';

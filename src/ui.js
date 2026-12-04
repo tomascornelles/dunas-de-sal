@@ -5,6 +5,8 @@ import { formatTime } from './format.js';
 
 const root = document.getElementById('ui');
 let callbacks = {};
+let workshopArgs = null;
+let standingsTab = 'stage';
 
 function standingsTable(rows, title) {
   return `
@@ -169,11 +171,26 @@ export function showResults({ stageNumber, elapsed, checkpointIndex, fuel, wear,
   `);
 }
 
-export function showWorkshop({
-  stageNumber, elapsed, checkpointIndex, fuel, wear, credits, kits, costs, earned = 0,
-  bonus = 0, stageResults = [], standings = [],
-  onBuyFuel, onBuyRepair, onBuyFuelKit, onBuyRepairKit, onNext, onMenu,
-}) {
+function standingsSection(stageResults, standings) {
+  const stage = standingsTab === 'stage';
+  return `
+    <div class="standings-tabs pixel-options segmented">
+      <button data-action="tab-stage"${stage ? ' class="selected"' : ''}>ETAPA</button>
+      <button data-action="tab-general"${stage ? '' : ' class="selected"'}>GENERAL</button>
+    </div>
+    <div class="standings-panel">
+      ${stage ? standingsTable(stageResults, 'ETAPA') : standingsTable(standings, 'GENERAL')}
+    </div>
+  `;
+}
+
+export function showWorkshop(args) {
+  const {
+    stageNumber, elapsed, checkpointIndex, fuel, wear, credits, kits, costs, earned = 0,
+    bonus = 0, stageResults = [], standings = [],
+    onBuyFuel, onBuyRepair, onBuyFuelKit, onBuyRepairKit, onNext, onMenu,
+  } = args;
+  workshopArgs = args;
   const can = (cost, useful = true) => (credits >= cost && useful ? '' : ' disabled');
   bind({
     fuel: onBuyFuel, repair: onBuyRepair,
@@ -185,9 +202,10 @@ export function showWorkshop({
     <div class="stat-strip">
       <div class="stat">${uiIcon('clock')}<strong>${formatTime(elapsed)}</strong><span class="stat-label">TIEMPO</span></div>
       <div class="stat">${uiIcon('checkpoint')}<strong>${checkpointIndex}/5</strong><span class="stat-label">CONTROLES</span></div>
-      <div class="stat">${uiIcon('coin')}<strong>+${earned}</strong><span class="stat-label">CRÉDITOS</span></div>
-      <div class="stat">${uiIcon('checkpoint')}<strong>+${bonus}</strong><span class="stat-label">PUESTO</span></div>
+      <div class="stat primary">${uiIcon('coin')}<strong>${credits} cr</strong><span class="stat-label">CRÉDITOS</span></div>
+      <div class="stat primary">${uiIcon('fuelKit')}${uiIcon('repairKit')}<strong>${kits.fuel} / ${kits.repair}</strong><span class="stat-label">KITS F/G</span></div>
     </div>
+    <p class="earned">+${earned} cr ganados · +${bonus} por puesto</p>
     <div class="meters">
       <div class="meter">${uiIcon('fuel')}<span class="meter-label">COMBUSTIBLE</span>
         <div class="meter-track"><div class="meter-fill" style="width:${Math.round(fuel)}%"></div></div>
@@ -195,11 +213,6 @@ export function showWorkshop({
       <div class="meter">${uiIcon('wear')}<span class="meter-label">DESGASTE</span>
         <div class="meter-track"><div class="meter-fill wear" style="width:${Math.round(wear)}%"></div></div>
         <strong>${Math.round(wear)}%</strong></div>
-    </div>
-    <div class="resources">
-      <span>${uiIcon('coin')} ${credits} cr</span>
-      <span>${uiIcon('fuelKit')} F ${kits.fuel}</span>
-      <span>${uiIcon('repairKit')} G ${kits.repair}</span>
     </div>
     <div class="shop-grid">
       <button data-action="fuel" class="shop-button"${can(costs.fuel, fuel < 100)}>
@@ -217,12 +230,17 @@ export function showWorkshop({
     </div>
     <p class="hint">En etapa: F usa kit de combustible, G usa kit de reparación</p>
     <button data-action="next">SIGUIENTE ETAPA</button>
-    <div class="ed-actions" style="display:flex;gap:16px">
-      ${standingsTable(stageResults, 'ETAPA')}
-      ${standingsTable(standings, 'GENERAL')}
-    </div>
+    ${standingsSection(stageResults, standings)}
     <button data-action="menu" class="secondary">MENÚ</button>
   `, true);
+  root.querySelector('[data-action="tab-stage"]')?.addEventListener('click', () => {
+    standingsTab = 'stage';
+    showWorkshop(workshopArgs);
+  });
+  root.querySelector('[data-action="tab-general"]')?.addEventListener('click', () => {
+    standingsTab = 'general';
+    showWorkshop(workshopArgs);
+  });
 }
 
 export function showGameOver({ stageNumber, reason, elapsed, onRetry, onMenu }) {

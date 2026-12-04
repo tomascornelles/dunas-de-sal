@@ -68,6 +68,23 @@ test('el botón MENÚ baja al final, después de las clasificaciones', () => {
   assert.ok(html.indexOf('data-action="menu"') > html.indexOf('GENERAL'));
 });
 
+test('los créditos y kits propios se destacan sobre lo ganado en la etapa', () => {
+  const html = renderWorkshop();
+  assert.equal((html.match(/class="stat primary"/g) || []).length, 2);
+  assert.ok(html.includes('188 cr'));
+  assert.ok(html.includes('0 / 0'));
+  assert.ok(html.includes('+176 cr ganados'));
+  assert.ok(!html.includes('+176</strong>'));
+});
+
+test('las clasificaciones van en dos pestañas y solo se muestra una', () => {
+  const html = renderWorkshop();
+  assert.ok(html.includes('data-action="tab-stage"'));
+  assert.ok(html.includes('data-action="tab-general"'));
+  assert.ok(html.includes('standings-panel'));
+  assert.equal((html.match(/<table>/g) || []).length, 1);
+});
+
 test('la información superior usa una franja de datos y barras de recursos', () => {
   const html = renderWorkshop();
   assert.ok(html.includes('stat-strip'));

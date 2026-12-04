@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStage, resetStage, updateStage } from '../src/stage.js';
+import { createStage, resetStage, resumePlan, updateStage } from '../src/stage.js';
 import { createWorld } from '../src/world.js';
-import { TILE } from '../src/config.js';
+import { CHECKPOINTS_PER_STAGE, TILE } from '../src/config.js';
 
 const world = createWorld(12345, 0);
 const TILE_OUTSIDE = 10;
@@ -116,4 +116,27 @@ test('un stage terminado ya no acumula tiempo', () => {
   stage.status = 'won';
   updateStage(stage, world, makeVehicle(world.start.x, world.start.y, 60), false, 1);
   assert.equal(stage.elapsed, 0);
+});
+
+test('reanudar una etapa ya ganada empieza la siguiente sin repetir premios', () => {
+  const run = { stageIndex: 1, routeLength: 5 };
+  const saved = { checkpointIndex: CHECKPOINTS_PER_STAGE, fuel: 72, wear: 13, elapsed: 80 };
+  const plan = resumePlan(run, saved);
+  assert.equal(plan.advance, true);
+  assert.deepEqual(plan.state, {
+    fuel: 72, wear: 13, elapsed: 0, checkpointIndex: 0, fresh: true,
+  });
+  const stage = createStage(run.stageIndex + 2, run.routeLength, plan.state);
+  assert.equal(stage.elapsed, 0);
+  assert.equal(stage.checkpointIndex, 0);
+  assert.equal(stage.fuel, 72);
+  assert.equal(stage.wear, 13);
+});
+
+test('reanudar una etapa a medias conserva el estado guardado', () => {
+  const run = { stageIndex: 1, routeLength: 5 };
+  const saved = { checkpointIndex: 3, fuel: 72, wear: 13, elapsed: 40 };
+  const plan = resumePlan(run, saved);
+  assert.equal(plan.advance, false);
+  assert.equal(plan.state, saved);
 });

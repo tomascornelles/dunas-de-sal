@@ -17,6 +17,28 @@ export function createStage(stageNumber = 1, routeLength = 20, saved = null) {
   };
 }
 
+// Al ganar una etapa se guarda la partida antes de avanzar el índice: el taller
+// necesita los datos de la etapa recién terminada. Si se recarga o se vuelve al
+// menú desde el taller, continuar reanudaría esa etapa ya ganada y volvería a
+// repartir premios. En ese caso se arranca la siguiente desde cero, conservando
+// combustible y desgaste (incluidas las compras del taller).
+export function resumePlan(run, saved) {
+  const finished = saved && saved.checkpointIndex >= CHECKPOINTS_PER_STAGE;
+  if (finished && run.stageIndex + 1 < run.routeLength) {
+    return {
+      advance: true,
+      state: {
+        fuel: saved.fuel,
+        wear: saved.wear,
+        elapsed: 0,
+        checkpointIndex: 0,
+        fresh: true,
+      },
+    };
+  }
+  return { advance: false, state: saved };
+}
+
 // Recuperación automática al 100 % entre etapas: provisional, se gamificará después.
 export function resetStage(world) {
   for (const checkpoint of world.checkpoints) checkpoint.passed = false;

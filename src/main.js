@@ -3,7 +3,7 @@ import { loadAssets, loadCarImages, loadFolderCars } from './assets.js';
 import { createInput } from './input.js';
 import { createVehicle, updateVehicle } from './vehicle.js';
 import { createWorld, createCamera, updateCamera, resolveCollisions, isOnRoad } from './world.js';
-import { createStage, updateStage } from './stage.js';
+import { createStage, resumePlan, updateStage } from './stage.js';
 import { createAudio } from './audio.js';
 import { stageTimes, RIVALS } from './rivals.js';
 import { createParticles, updateParticles } from './particles.js';
@@ -234,8 +234,14 @@ async function continueRun() {
       run.stageSeeds[index] = index === run.stageIndex && saved?.seed ? saved.seed : randomSeed();
     }
   }
+  const plan = resumePlan(run, saved);
+  if (plan.advance) {
+    run.stageIndex += 1;
+    run.status = 'active';
+    await saveRun(run);
+  }
   buildStageWorlds();
-  startStage(saved);
+  startStage(plan.state);
 }
 
 async function showRecordsScreen() {

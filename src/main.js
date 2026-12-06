@@ -5,7 +5,7 @@ import { createVehicle, updateVehicle } from './vehicle.js';
 import { createWorld, createCamera, updateCamera, resolveCollisions, isOnRoad } from './world.js';
 import { createStage, resumePlan, updateStage } from './stage.js';
 import { createAudio } from './audio.js';
-import { stageTimes, RIVALS } from './rivals.js';
+import { RIVALS } from './rivals.js';
 import { createParticles, updateParticles } from './particles.js';
 import { render } from './render.js';
 import { renderDevMap } from './devmap.js';
@@ -17,6 +17,7 @@ import {
   saveRecord, getRecord, getRecords, getSetting, setSetting,
   getAllAssets, saveAsset,
 } from './storage.js';
+import { buildWorkshopResults, buildStandings, shouldRestoreWorkshop } from './workshop-data.js';
 import * as ui from './ui.js';
 
 const COSTS = { fuel: 40, repair: 40, fuelKit: 70, repairKit: 70 };
@@ -293,17 +294,6 @@ function showOptionsScreen() {
     },
     onBack: showMenu,
   });
-}
-
-function buildStandings(playerTimeMs) {
-  return [
-    ...RIVALS.map((rival) => ({
-      name: rival.name,
-      timeMs: run.rivalTotals[rival.id] ?? 0,
-      isPlayer: false,
-    })),
-    { name: 'TÚ', timeMs: playerTimeMs, isPlayer: true },
-  ].sort((a, b) => a.timeMs - b.timeMs);
 }
 
 function showWorkshopScreen(stageResults, standings) {

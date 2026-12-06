@@ -62,6 +62,18 @@ export function showMenu({ hasSave, onNew, onContinue, onRecords, onGarage, onOp
   `);
 }
 
+export function showConfirm({
+  title, message, confirmLabel = 'CONFIRMAR', cancelLabel = 'VOLVER', onConfirm, onCancel,
+}) {
+  bind({ confirm: onConfirm, cancel: onCancel });
+  render(`
+    <h1>${title}</h1>
+    <p>${message}</p>
+    <button data-action="confirm">${confirmLabel}</button>
+    <button data-action="cancel">${cancelLabel}</button>
+  `);
+}
+
 function audioControls(audioEnabled, volume) {
   return `
     <p>Volumen ${audioEnabled ? `${Math.round(volume * 100)} %` : 'SILENCIADO'}</p>

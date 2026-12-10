@@ -8,6 +8,9 @@ const KEY_LEFT = ['ArrowLeft', 'KeyA'];
 const KEY_RIGHT = ['ArrowRight', 'KeyD'];
 const KEY_GAS = ['ArrowUp', 'KeyW'];
 const KEY_BRAKE = ['ArrowDown', 'KeyS', 'Space'];
+/** Pixeles que hay que deslizar antes de empezar a girar (evita giros accidentales). */
+const STEER_DEADZONE = 12;
+const STEER_RANGE = 80;
 
 interface TouchGesture {
   active: boolean;
@@ -68,7 +71,9 @@ export class Input {
         e.preventDefault();
         const t = [...e.touches].find((p) => p.identifier === this.gesture.id);
         if (!t) return;
-        this.gesture.steer = Math.max(-1, Math.min(1, (t.clientX - this.gesture.startX) / 80));
+        const dx = t.clientX - this.gesture.startX;
+        const travel = Math.max(0, Math.abs(dx) - STEER_DEADZONE);
+        this.gesture.steer = Math.sign(dx) * Math.min(1, travel / STEER_RANGE);
       }, { passive: false });
 
       const end = (e: TouchEvent) => {

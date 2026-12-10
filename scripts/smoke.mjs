@@ -53,7 +53,7 @@ try {
   check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
   check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
   check('versión y botón de actualización', await page.locator('[data-action="update"]').first().isVisible()
-    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.2.5'));
+    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.2.6'));
   await page.locator('[data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
@@ -252,6 +252,8 @@ try {
   await gesture('touchstart', [{ id: 1, x: 195, y: 400 }]);
   await mp.waitForTimeout(120);
   check('un dedo acelera', await mp.evaluate(() => window.__dakar.input.get().gas === 1));
+  await gesture('touchmove', [{ id: 1, x: 203, y: 400 }]);
+  check('deslizar corto no gira', await mp.evaluate(() => Math.abs(window.__dakar.input.get().steer) < 0.01));
   await gesture('touchmove', [{ id: 1, x: 275, y: 400 }]);
   check('deslizar gira a la derecha', await mp.evaluate(() => window.__dakar.input.get().steer > 0.5));
   await gesture('touchend', [], [{ id: 1, x: 275, y: 400 }]);

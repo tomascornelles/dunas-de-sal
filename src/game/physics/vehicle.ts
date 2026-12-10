@@ -108,6 +108,7 @@ export function stepVehicle(
     drive = BASE_ENGINE * (ratio / GEAR_RATIOS[GEAR_RATIOS.length - 1]) * torqueAt(car.rpm) * input.gas;
     drive *= 0.45 + 0.55 * (car.parts.engine / 100);
     drive *= p.drive;
+    drive *= props.accel;
     drive *= clamp((MAX_RPM - car.rpm) / 700, 0, 1);
     // Marcha atrás: el acelerador empuja hacia delante hasta detener el retroceso
     if (vLong < -1) drive += 75 * input.gas;
@@ -116,7 +117,8 @@ export function stepVehicle(
   car.wheelspin = Math.max(0, (drive - tractionLimit) / Math.max(1, drive));
   drive = Math.min(drive, tractionLimit);
 
-  const topFactor = Math.pow(fx.topSpeed, 2.5) / p.topSpeed;
+  // Cada superficie limita su propia punta: fuera de pista la rodadura frena al coche.
+  const topFactor = Math.pow(fx.topSpeed, 2.5) / p.topSpeed * Math.max(0.15, props.speed);
   const dragForce = (DRAG_K * vLong * Math.abs(vLong) + (0.006 + props.wear * 0.003) * vLong + Math.sign(vLong) * props.rough * 3) * p.drag / topFactor;
   let aLong = drive - (vLong > -2 ? brakeDemand : 0) - dragForce;
 

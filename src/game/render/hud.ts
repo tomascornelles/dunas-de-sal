@@ -63,16 +63,16 @@ export class Hud {
         </div>
       </div>
       <div class="hud-bottom">
-        <div class="hud-gauge-wrap">
-          <canvas id="tacho" width="150" height="150"></canvas>
-          <span class="hud-gear hidden" id="hud-gear">1</span>
-        </div>
         <div class="hud-bars">
           ${this.bar('fuel', 'hud.fuel')}
           ${this.bar('engine', 'hud.engine')}
           ${this.bar('wheels', 'hud.wheels')}
           ${this.bar('susp', 'hud.susp')}
           ${this.bar('tank', 'hud.tank')}
+        </div>
+        <div class="hud-gauge-wrap">
+          <canvas id="tacho" width="150" height="150"></canvas>
+          <span class="hud-gear hidden" id="hud-gear">1</span>
         </div>
         <div class="hud-extra">
           <div class="hud-telemetry">

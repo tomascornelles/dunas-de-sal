@@ -200,23 +200,21 @@ p { margin: 6px 0; line-height: 1.5; }
 .nav-label { font-size: 8px; letter-spacing: 1px; color: var(--muted); }
 .nav-distance { font-size: 15px; font-weight: 700; color: var(--sand); font-variant-numeric: tabular-nums; }
 
-.hud-bottom { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); }
-.hud-gauge-wrap { position: relative; width: 150px; height: 150px; flex: 0 0 150px; }
-#tacho { display: block; width: 150px; height: 150px; }
+/* Salpicadero: un único bloque con los indicadores a los lados y el velocímetro al centro. */
+.hud-bottom { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 2vw, 24px); padding: 12px clamp(8px, 2vw, 24px) calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(16,12,8,0) 0%, rgba(16,12,8,0.5) 24%, rgba(14,10,7,0.94) 100%); border-top: 1px solid rgba(226,181,116,0.28); box-shadow: 0 -10px 34px rgba(0,0,0,0.45), inset 0 1px 0 rgba(233,195,137,0.1); }
+.hud-gauge-wrap { position: relative; width: 150px; height: 150px; flex: 0 0 150px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, rgba(56,42,30,0.92), rgba(10,8,6,0.98)); border: 2px solid rgba(226,181,116,0.4); box-shadow: 0 0 0 4px rgba(10,8,6,0.85), 0 0 0 5px rgba(226,181,116,0.14), inset 0 0 20px rgba(0,0,0,0.9), 0 8px 20px rgba(0,0,0,0.55); }
+#tacho { display: block; width: 100%; height: 100%; }
 .hud-gear { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -68%); font-size: 34px; font-weight: 700; color: var(--sand); text-shadow: 0 2px 8px #000; }
-.hud-extra { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.hud-extra { flex: 0 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .hud-telemetry { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.hud-telemetry > div { background: rgba(20,15,11,0.7); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; min-width: 64px; text-align: right; }
+.hud-telemetry > div { background: linear-gradient(180deg, rgba(12,9,7,0.96), rgba(28,21,15,0.96)); border: 1px solid rgba(226,181,116,0.24); border-radius: 6px; padding: 4px 8px; min-width: 64px; text-align: right; box-shadow: inset 0 0 8px rgba(0,0,0,0.6); }
 .hud-telemetry span { display: block; font-size: 8px; letter-spacing: 1px; color: var(--muted); }
 .hud-telemetry b { font-size: 14px; color: var(--sand); font-variant-numeric: tabular-nums; }
 .hud-warn { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
 .warn-light { font-size: 8px; letter-spacing: 0.7px; padding: 3px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.09); background: rgba(20,15,11,0.6); color: #6f655a; }
 .warn-light.on { background: rgba(224,91,69,0.85); border-color: #ff9a86; color: #fff; box-shadow: 0 0 10px rgba(224,91,69,0.6); }
 .hud-setup { font-size: 9px; letter-spacing: 1px; color: var(--muted); text-align: right; }
-.hud-speed { display: flex; flex-direction: column; align-items: center; min-width: 120px; }
-.hud-speed span { font-size: 52px; font-weight: 700; line-height: 0.9; color: var(--sand); font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px #000; }
-.hud-speed small { font-size: 10px; letter-spacing: 2px; color: var(--muted); }
-.hud-bars { background: rgba(20, 15, 11, 0.7); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 280px; }
+.hud-bars { flex: 0 1 320px; min-width: 0; background: linear-gradient(180deg, rgba(34,25,18,0.96), rgba(17,13,9,0.96)); border: 1px solid var(--line); border-top: 2px solid rgba(226,181,116,0.35); border-radius: 12px; padding: 10px 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 6px 16px rgba(0,0,0,0.45); }
 .bar-row { display: flex; align-items: center; gap: 10px; margin: 3px 0; }
 .bar-row span { width: 92px; font-size: 9px; letter-spacing: 1px; color: var(--muted); }
 .bar-row .bar { flex: 1; height: 6px; }
@@ -235,16 +233,18 @@ p { margin: 6px 0; line-height: 1.5; }
   .hud-nav { padding: 4px 8px; min-width: 64px; }
   .nav-arrow { width: 22px; height: 22px; }
   .nav-distance { font-size: 12px; }
-  .hud-bottom { padding: 8px; }
-  .hud-speed span { font-size: 34px; }
-  .hud-speed { min-width: 64px; }
-  .hud-bars { min-width: 0; flex: 1; padding: 6px 8px; }
-  .bar-row span { width: 58px; font-size: 8px; }
-  .hud-terrain { display: none; }
-  .hud-gauge-wrap, .hud-setup, .hud-telemetry > div:nth-child(n+4) { display: none; }
-  .hud-extra { min-width: 0; }
+  .hud-bottom { gap: 6px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+  .hud-gauge-wrap { width: 96px; height: 96px; flex-basis: 96px; border-width: 1px; box-shadow: 0 0 0 3px rgba(10,8,6,0.85), 0 0 0 4px rgba(226,181,116,0.14), inset 0 0 12px rgba(0,0,0,0.9), 0 5px 12px rgba(0,0,0,0.5); }
+  .hud-bars { flex: 1 1 0; padding: 6px 8px; border-radius: 8px; }
+  .bar-row { gap: 6px; margin: 2px 0; }
+  .bar-row span { width: 54px; font-size: 8px; }
+  .bar-row .bar { height: 5px; }
+  .hud-terrain, .hud-setup { display: none; }
+  .hud-extra { flex: 1 1 0; gap: 4px; }
+  .hud-telemetry { gap: 4px; }
+  .hud-telemetry > div { min-width: 0; padding: 3px 6px; }
   .hud-telemetry b { font-size: 11px; }
-  .warn-light { font-size: 7px; padding: 2px 4px; }
+  .warn-light { font-size: 6.5px; padding: 2px 3px; }
   .setup-row { flex-direction: column; align-items: flex-start; gap: 4px; }
   .setup-list, .garage-panel .setup-list { grid-template-columns: 1fr; }
   .garage-panel .setup-row { flex-direction: column; align-items: flex-start; }

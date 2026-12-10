@@ -1,6 +1,6 @@
 # Sistema de versiones
 
-La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.2.4** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.2.5** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
 
 ## Reglas
 
@@ -36,6 +36,12 @@ Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
 El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
 
 ## Historial
+
+### 0.2.5
+
+- Corrección: los controles y la meta vuelven a dibujarse (el descarte por pantalla usaba coordenadas del mundo), al igual que rocas y decoración.
+- Corrección: la sombra del coche replica el contorno del sprite, desplazada 4 px.
+- El HUD inferior se presenta como un salpicadero, con el velocímetro visible y centrado también en móvil.
 
 ### 0.2.4
 

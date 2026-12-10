@@ -53,7 +53,7 @@ try {
   check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
   check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
   check('versión y botón de actualización', await page.locator('[data-action="update"]').first().isVisible()
-    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.2.4'));
+    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.2.5'));
   await page.locator('[data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
@@ -150,6 +150,32 @@ try {
     return colors.size;
   });
   check('canvas con terreno renderizado', rendered > 12);
+  // Regresión: el descarte por pantalla ocultaba los controles y la meta.
+  const cpDrawn = await page.evaluate(async () => {
+    const a = window.__dakar;
+    const cp = a.stage.checkpoints[0];
+    const radius = cp.r * 1.25;
+    const proto = CanvasRenderingContext2D.prototype;
+    const original = proto.arc;
+    let arcs = 0;
+    proto.arc = function (x, y, r, ...rest) {
+      if (Math.abs(r - radius) < 0.01) arcs++;
+      return original.call(this, x, y, r, ...rest);
+    };
+    const prev = {
+      x: a.car.x, y: a.car.y, angle: a.car.angle, moveAngle: a.car.moveAngle,
+      vx: a.car.vx, vy: a.car.vy, checkpointIndex: a.car.checkpointIndex,
+    };
+    a.car.x = cp.x + 200; a.car.y = cp.y;
+    a.car.angle = 0; a.car.moveAngle = 0; a.car.vx = 0; a.car.vy = 0;
+    a.renderer.reset(a.car);
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    Object.assign(a.car, prev);
+    a.renderer.reset(a.car);
+    proto.arc = original;
+    return arcs;
+  });
+  check('control dibujado al estar cerca', cpDrawn > 0);
   await page.screenshot({ path: `${OUT}/dakar-race.png` });
 
   await page.keyboard.down('ArrowUp');

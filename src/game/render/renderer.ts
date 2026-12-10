@@ -1,6 +1,6 @@
 import { hash2, mulberry32 } from '../../core/rng';
 import { type CarState, type Checkpoint, type StageData } from '../types';
-import { VIEW_SCALE, project, worldRotationForHeading, type Camera } from './topdown';
+import { VIEW_SCALE, worldRotationForHeading, type Camera } from './topdown';
 import { createTileSprites, TILE_SPRITE_SIZE, type TileSprites } from './tiles';
 import { PROP_KINDS, type Assets, type PropKind } from './assets';
 import { drawCarTopDown } from './carTopDown';
@@ -37,6 +37,14 @@ type Drawable =
   | { depth: number; kind: 'rock'; index: number }
   | { depth: number; kind: 'car' }
   | { depth: number; kind: 'prop'; propKind: PropKind; variant: number; wx: number; wy: number };
+
+/** Rectángulo del mundo actualmente visible (con margen), en unidades del mundo. */
+interface ViewBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
 
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
@@ -133,6 +141,7 @@ export class Renderer {
       minX = Math.min(minX, wx); maxX = Math.max(maxX, wx);
       minY = Math.min(minY, wy); maxY = Math.max(maxY, wy);
     }
+    const bounds: ViewBounds = { minX, minY, maxX, maxY };
     const tile = stage.tileSize;
     const minTx = Math.max(0, Math.floor(minX / tile) - 1);
     const maxTx = Math.min(stage.grid - 1, Math.ceil(maxX / tile) + 1);
@@ -179,8 +188,8 @@ export class Renderer {
     }
 
     for (const cp of stage.checkpoints) {
-      if (cp.finish) this.drawFinish(cp, zero, 0, 0);
-      else this.drawCheckpoint(cp.index, cp.x, cp.y, cp.r, car, zero, 0, 0);
+      if (cp.finish) this.drawFinish(cp, bounds);
+      else this.drawCheckpoint(cp.index, cp.x, cp.y, cp.r, car, bounds);
     }
 
     for (let i = 0; i < stage.obstacles.length; i++) {
@@ -191,8 +200,8 @@ export class Renderer {
     drawables.push({ depth: car.y, kind: 'car' });
     drawables.sort((a, b) => a.depth - b.depth);
     for (const item of drawables) {
-      if (item.kind === 'rock') this.drawRock(stage, stage.obstacles[item.index], zero, 0, 0);
-      else if (item.kind === 'prop') this.drawProp(item.propKind, item.variant, item.wx, item.wy, zero, 0, 0);
+      if (item.kind === 'rock') this.drawRock(stage, stage.obstacles[item.index], bounds);
+      else if (item.kind === 'prop') this.drawProp(item.propKind, item.variant, item.wx, item.wy, bounds);
       else drawCarTopDown(ctx, car, zero, 0, 0, this.assets.getCarImage(), this.assets.getCarSize(), true);
     }
 
@@ -201,10 +210,16 @@ export class Renderer {
     this.drawParticles(cx, cy);
   }
 
-  private drawCheckpoint(index: number, x: number, y: number, r: number, car: CarState, cam: Camera, cx: number, cy: number): void {
+  /** Los dibujos van dentro de la transformación del mundo: coordenadas = mundo * VIEW_SCALE. */
+  private inView(x: number, y: number, bounds: ViewBounds, margin: number): boolean {
+    return x >= bounds.minX - margin && x <= bounds.maxX + margin
+      && y >= bounds.minY - margin && y <= bounds.maxY + margin;
+  }
+
+  private drawCheckpoint(index: number, x: number, y: number, r: number, car: CarState, bounds: ViewBounds): void {
+    if (!this.inView(x, y, bounds, r + 100 / VIEW_SCALE)) return;
     const ctx = this.ctx;
-    const p = project(x, y, cam, cx, cy);
-    if (p.x < -200 || p.x > this.width + 200 || p.y < -200 || p.y > this.height + 200) return;
+    const px = x * VIEW_SCALE, py = y * VIEW_SCALE;
     const done = index < car.checkpointIndex;
     const next = index === car.checkpointIndex;
     const color = done ? 'rgba(120,220,140,0.55)' : next ? 'rgba(255,180,70,0.9)' : 'rgba(200,200,200,0.28)';
@@ -213,31 +228,31 @@ export class Renderer {
     ctx.lineWidth = next ? 3 : 2;
     ctx.setLineDash([10, 8]);
     ctx.beginPath();
-    ctx.arc(p.x, p.y, r * VIEW_SCALE, 0, Math.PI * 2);
+    ctx.arc(px, py, r * VIEW_SCALE, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
     if (next) {
       ctx.strokeStyle = 'rgba(30,25,20,0.75)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x, p.y - 56);
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, py - 56);
       ctx.stroke();
       ctx.fillStyle = '#ff9838';
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y - 56);
-      ctx.lineTo(p.x + 22, p.y - 48);
-      ctx.lineTo(p.x, p.y - 40);
+      ctx.moveTo(px, py - 56);
+      ctx.lineTo(px + 22, py - 48);
+      ctx.lineTo(px, py - 40);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
   }
 
-  private drawFinish(cp: Checkpoint, cam: Camera, cx: number, cy: number): void {
+  private drawFinish(cp: Checkpoint, bounds: ViewBounds): void {
+    if (!this.inView(cp.x, cp.y, bounds, cp.r + 100 / VIEW_SCALE)) return;
     const ctx = this.ctx;
-    const center = project(cp.x, cp.y, cam, cx, cy);
-    if (center.x < -300 || center.x > this.width + 300 || center.y < -300 || center.y > this.height + 300) return;
+    const center = { x: cp.x * VIEW_SCALE, y: cp.y * VIEW_SCALE };
 
     // Línea ajedrezada perpendicular al trazado, vista desde arriba.
     const nx = -cp.ty;
@@ -266,36 +281,34 @@ export class Renderer {
       const along = (i % 3 - 1) * cp.r * 0.5;
       const px = cp.x + nx * side * (cp.r * 0.7) + cp.tx * along;
       const py = cp.y + ny * side * (cp.r * 0.7) + cp.ty * along;
-      const p = project(px, py, cam, cx, cy);
-      ctx.drawImage(img, p.x - 22, p.y - 22, 44, 44);
+      ctx.drawImage(img, px * VIEW_SCALE - 22, py * VIEW_SCALE - 22, 44, 44);
     }
   }
 
-  private drawProp(kind: PropKind, variant: number, wx: number, wy: number, cam: Camera, cx: number, cy: number): void {
+  private drawProp(kind: PropKind, variant: number, wx: number, wy: number, bounds: ViewBounds): void {
     const img = this.assets.prop(kind, variant);
-    if (!img) return;
-    const p = project(wx, wy, cam, cx, cy);
-    if (p.x < -60 || p.x > this.width + 60 || p.y < -60 || p.y > this.height + 60) return;
+    if (!img || !this.inView(wx, wy, bounds, 60 / VIEW_SCALE)) return;
+    const px = wx * VIEW_SCALE, py = wy * VIEW_SCALE;
     const s = 46;
-    this.ctx.drawImage(img, p.x - s / 2, p.y - s / 2, s, s);
+    this.ctx.drawImage(img, px - s / 2, py - s / 2, s, s);
   }
 
-  private drawRock(stage: StageData, o: { x: number; y: number; r: number }, cam: Camera, cx: number, cy: number): void {
+  private drawRock(stage: StageData, o: { x: number; y: number; r: number }, bounds: ViewBounds): void {
+    if (!this.inView(o.x, o.y, bounds, o.r + 100 / VIEW_SCALE)) return;
     const ctx = this.ctx;
-    const p = project(o.x, o.y, cam, cx, cy);
+    const px = o.x * VIEW_SCALE, py = o.y * VIEW_SCALE;
     const r = o.r * VIEW_SCALE;
-    if (p.x < -100 || p.x > this.width + 100 || p.y < -100 || p.y > this.height + 100) return;
     ctx.fillStyle = 'rgba(0,0,0,0.26)';
     ctx.beginPath();
-    ctx.ellipse(p.x + 4, p.y + 4, r * 1.15, r, 0, 0, Math.PI * 2);
+    ctx.ellipse(px + 4, py + 4, r * 1.15, r, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const rr = r * (0.75 + hash2(Math.floor(o.x + i), Math.floor(o.y), stage.seed) * 0.4);
-      const px = p.x + Math.cos(a) * rr;
-      const py = p.y + Math.sin(a) * rr;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      const cx = px + Math.cos(a) * rr;
+      const cy = py + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
     }
     ctx.closePath();
     ctx.fillStyle = '#5d574f';

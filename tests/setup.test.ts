@@ -121,11 +121,12 @@ describe('dinámica del vehículo', () => {
     expect(turning.angle).not.toBeCloseTo(straight.angle, 1);
   });
 
-  it('el vector de velocidad y la orientación pueden divergir (derrape)', () => {
+  it('en top view la velocidad sigue al morro sin deriva lateral', () => {
     const car = createCar(stage.start, full, 100);
     for (let i = 0; i < 200; i++) stepCar(car, stage, { steer: 0, gas: 1, brake: 0 }, 1 / 60);
     for (let i = 0; i < 40; i++) stepCar(car, stage, { steer: 1, gas: 1, brake: 0 }, 1 / 60);
-    expect(Math.abs(car.moveAngle - car.angle)).toBeGreaterThan(0.01);
+    const delta = Math.atan2(Math.sin(car.moveAngle - car.angle), Math.cos(car.moveAngle - car.angle));
+    expect(Math.abs(delta)).toBeLessThan(0.01);
     expect(car.slip).toBeGreaterThan(0);
   });
 });

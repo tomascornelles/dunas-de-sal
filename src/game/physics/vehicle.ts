@@ -172,7 +172,8 @@ export function stepVehicle(
     const vAngle = Math.atan2(car.vy, car.vx);
     const backwards = car.vx * cosY + car.vy * sinY < 0;
     const target = backwards ? car.angle + Math.PI : car.angle;
-    const aligned = vAngle + angleDelta(vAngle, target) * Math.min(1, dt * 4.5);
+    // Top view clásico: la marcha se alinea al instante con el morro, sin deriva lateral.
+    const aligned = vAngle + angleDelta(vAngle, target);
     car.vx = Math.cos(aligned) * car.speed;
     car.vy = Math.sin(aligned) * car.speed;
   }

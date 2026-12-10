@@ -69,6 +69,16 @@ describe('datos del coche', () => {
     expect(rwdDrive.slip).toBeGreaterThan(awdDrive.slip);
   });
 
+  it('la velocidad se alinea al instante con el rumbo (top view clásico)', () => {
+    const stage = generateStage(0x1234abcd, 1);
+    const car = createCar(stage.start, parts(), 100);
+    car.angle = 0.8;
+    car.vx = 100; car.vy = -100; // dirección anterior, distinta del morro
+    stepCar(car, stage, { steer: 0, gas: 1, brake: 0 }, 1 / 60, DEFAULT_SETUP, BASE_SPEC);
+    const delta = Math.atan2(Math.sin(car.moveAngle - car.angle), Math.cos(car.moveAngle - car.angle));
+    expect(Math.abs(delta)).toBeLessThan(0.01);
+  });
+
   it('cada modelo tiene perfiles distintos', () => {
     const signatures = CAR_MODELS.map((m) =>
       `${m.spec.mass}:${m.spec.power}:${m.spec.tank}:${m.spec.drivetrain}`);

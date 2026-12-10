@@ -1,0 +1,561 @@
+import { AudioEngine } from './core/audio';
+import { getLocale, setLocale, t, type Locale } from './core/i18n';
+import { Input } from './core/input';
+import { randomSeed } from './core/rng';
+import { loadSave, loadStats, saveSave, saveStats, type CreatedCar, type SaveData, type SavedRun, type Stats } from './core/storage';
+import { generateStage } from './game/stage/generator';
+import { SURFACE_PROPS } from './game/stage/surfaces';
+import { createCar, stepCar } from './game/physics/car';
+import { Renderer } from './game/render/renderer';
+import { Hud } from './game/render/hud';
+import { initialMoney, stagePrize } from './game/systems/economy';
+import { canStart, checkBreakdown, refuelCost, repairCost } from './game/systems/damage';
+import { PART_KEYS, type CarSetup, type CarState, type GameOverReason, type PartKey, type SetupKey, type StageData, type StageResult } from './game/types';
+import { DEFAULT_SETUP } from './game/setup';
+import { Assets } from './game/render/assets';
+import { CAR_MODELS, DEFAULT_CAR_ID, carModelSpec, isCarModelId } from './game/cars';
+import { fuelCapacity, normalizeSpec, type CarSpec } from './game/carSpec';
+import { Ui, type CarChoice, type GarageOptions } from './ui/screens';
+
+type Phase = 'menu' | 'garage' | 'cars' | 'race' | 'result' | 'gameover' | 'pause';
+
+function freshParts(): CarState['parts'] {
+  return { engine: 100, wheels: 100, suspension: 100, tank: 100 };
+}
+
+export class App {
+  private canvas = document.getElementById('game') as HTMLCanvasElement;
+  private uiRoot = document.getElementById('ui') as HTMLElement;
+  private hudRoot = document.getElementById('hud') as HTMLElement;
+  private touchRoot = document.getElementById('touch') as HTMLElement;
+  private pauseBtn = document.getElementById('pause-btn') as HTMLButtonElement;
+
+  private assets = new Assets();
+  private renderer = new Renderer(this.canvas, this.assets);
+  private input = new Input();
+  private audio = new AudioEngine();
+  private hud = new Hud(this.hudRoot);
+  private ui: Ui;
+
+  private save: SaveData;
+  private stats: Stats;
+  private run: SavedRun | null = null;
+  private stage: StageData | null = null;
+  private car: CarState | null = null;
+  private phase: Phase = 'menu';
+  private raceTime = 0;
+  private lastFrame = 0;
+  private accumulator = 0;
+  private lastResult: StageResult | null = null;
+  private lastGameOver: GameOverReason | null = null;
+  private lastSplit: number | null = null;
+  private lastSplitAt = 0;
+  private badImage = false;
+
+  private demoStage = generateStage(0x0dacab12, 0);
+  private demoCar = createCar(this.demoStage.start, freshParts(), 100);
+  private demoIndex = 0;
+
+  private coarsePointer = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+  constructor() {
+    this.save = loadSave() ?? {
+      version: 2, locale: 'es', muted: false, run: null,
+      carSprite: null, carModel: DEFAULT_CAR_ID, carSpec: null, createdCars: [], invertRotation: false,
+    };
+    if (!['es', 'en'].includes(this.save.locale)) this.save.locale = 'es';
+    setLocale(this.save.locale);
+    this.audio.setMuted(this.save.muted);
+    this.renderer.setInvertRotation(this.save.invertRotation);
+    this.applyCarSelection();
+    this.stats = loadStats();
+
+    this.ui = new Ui(this.uiRoot, {
+      newRun: () => this.newRun(),
+      continueRun: () => this.continueRun(),
+      openGarage: () => this.openGarage(),
+      startStage: () => this.startStage(),
+      nextStage: () => this.nextStage(),
+      restart: () => this.newRun(),
+      toMenu: () => this.quit(),
+      resume: () => this.resume(),
+      quit: () => this.quit(),
+      toggleLang: () => this.toggleLang(),
+      toggleSound: () => this.toggleSound(),
+      toggleInvert: () => this.toggleInvert(),
+      repair: (part, amount) => this.repair(part, amount),
+      refuel: (amount) => this.refuel(amount),
+      setSetup: (key, value) => this.setSetup(key, value),
+      selectCar: (id) => this.selectCar(id),
+      createCar: (spec, dataUrl) => this.createCar(spec, dataUrl),
+      updateCar: (id, spec, dataUrl) => this.updateCar(id, spec, dataUrl),
+      badCar: () => { this.badImage = true; this.refreshScreen(); },
+    });
+    this.ui.setInvertRotation(this.save.invertRotation);
+
+    this.input.onUnlock(() => this.audio.unlock());
+    this.pauseBtn.addEventListener('click', () => this.pause());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.phase === 'race') this.pause();
+    });
+
+    void this.assets.load();
+
+    this.showMenu();
+    requestAnimationFrame(this.frame);
+  }
+
+  private persistRun(): void {
+    if (this.run) {
+      this.save.run = {
+        ...this.run,
+        parts: { ...this.run.parts },
+        setup: { ...this.run.setup },
+        carSpec: this.run.carSpec ? { ...this.run.carSpec } : null,
+      };
+    }
+    saveSave(this.save);
+  }
+
+  private selectedCarId(): string {
+    return this.run?.carModel ?? this.save.carModel ?? DEFAULT_CAR_ID;
+  }
+
+  private createdCar(id: string): CreatedCar | undefined {
+    return id.startsWith('custom:') ? this.save.createdCars.find((c) => c.id === id) : undefined;
+  }
+
+  /** Sincroniza los assets con el coche seleccionado (modelo o creado). */
+  private applyCarSelection(): void {
+    const id = this.selectedCarId();
+    const custom = this.createdCar(id);
+    if (custom) void this.assets.setCustomCar(custom.image);
+    else this.assets.clearCustomCar();
+    this.assets.setModel(isCarModelId(id) ? id : DEFAULT_CAR_ID);
+  }
+
+  /** Spec activa: la del coche creado por el usuario o la del modelo elegido. */
+  private currentSpec(): CarSpec {
+    if (this.run?.carSprite && this.run.carSpec) return normalizeSpec(this.run.carSpec);
+    if (!this.run && this.save.carSprite && this.save.carSpec) return normalizeSpec(this.save.carSpec);
+    const id = this.selectedCarId();
+    const custom = this.createdCar(id);
+    if (custom) return normalizeSpec(custom.spec);
+    return carModelSpec(isCarModelId(id) ? id : DEFAULT_CAR_ID);
+  }
+
+  private garageOptions(): GarageOptions {
+    const choices: CarChoice[] = [
+      ...CAR_MODELS.map((model) => ({
+        id: model.id,
+        name: t(model.nameKey),
+        image: `./assets/cars/${model.file}`,
+        spec: model.spec,
+      })),
+      ...this.save.createdCars.map((car) => ({
+        id: car.id, name: car.spec.name, image: car.image, spec: car.spec,
+      })),
+    ];
+    return {
+      choices,
+      selectedId: this.selectedCarId(),
+      badImage: this.badImage,
+      spec: this.currentSpec(),
+    };
+  }
+
+  private showMenu(): void {
+    this.phase = 'menu';
+    this.run = null;
+    this.stage = null;
+    this.car = null;
+    this.hud.hide();
+    this.hideRaceControls();
+    this.audio.silenceEngine();
+    this.ui.showMenu(!!this.save.run, this.audio.isMuted());
+  }
+
+  private newRun(): void {
+    this.run = {
+      seed: randomSeed(), stageNumber: 1,
+      money: initialMoney(), parts: freshParts(), fuel: 100,
+      setup: { ...DEFAULT_SETUP }, carSprite: this.save.carSprite,
+      carModel: this.save.carModel,
+      carSpec: this.save.carSpec ? { ...this.save.carSpec } : null,
+    };
+    this.badImage = false;
+    this.applyCarSelection();
+    this.stats.runs += 1;
+    saveStats(this.stats);
+    this.enterGarage();
+  }
+
+  private continueRun(): void {
+    if (!this.save.run) return;
+    this.run = {
+      ...this.save.run,
+      parts: { ...this.save.run.parts },
+      setup: { ...this.save.run.setup },
+      carSpec: this.save.run.carSpec ? { ...this.save.run.carSpec } : null,
+    };
+    this.applyCarSelection();
+    this.enterGarage();
+  }
+
+  /** Garaje del menú: ver, crear y editar coches sin partida en curso. */
+  private openGarage(): void {
+    this.phase = 'cars';
+    this.hud.hide();
+    this.hideRaceControls();
+    this.audio.silenceEngine();
+    this.ui.showCarManager(this.garageOptions());
+  }
+
+  private enterGarage(): void {
+    if (!this.run) return;
+    this.applyCarSelection();
+    this.phase = 'garage';
+    this.clampFuel();
+    this.persistRun();
+    this.hud.hide();
+    this.hideRaceControls();
+    this.audio.silenceEngine();
+    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions());
+  }
+
+  private startStage(): void {
+    if (!this.run || !canStart(this.run)) return;
+    const seed = (this.run.seed + Math.imul(this.run.stageNumber, 0x9e3779b9)) >>> 0;
+    this.stage = generateStage(seed, this.run.stageNumber);
+    this.car = createCar(this.stage.start, this.run.parts, this.run.fuel);
+    this.raceTime = 0;
+    this.accumulator = 0;
+    this.lastSplit = null;
+    this.lastSplitAt = 0;
+    this.renderer.reset(this.car);
+    this.hud.refreshTexts();
+    this.hud.show();
+    this.ui.hide();
+    this.phase = 'race';
+    this.pauseBtn.classList.remove('hidden');
+    if (this.coarsePointer) {
+      this.touchRoot.classList.remove('hidden');
+      this.touchRoot.classList.add('show');
+    }
+    this.audio.unlock();
+  }
+
+  private finishStage(): void {
+    if (!this.stage || !this.car || !this.run) return;
+    const result: StageResult = {
+      time: this.raceTime,
+      checkpoints: this.car.checkpointIndex,
+      totalCheckpoints: this.stage.checkpoints.length,
+      distance: this.car.distance,
+      prize: 0,
+    };
+    result.prize = stagePrize(result, this.stage.parTime);
+    this.run.money += result.prize;
+    this.stats.stagesCompleted += 1;
+    this.stats.totalDistance += result.distance;
+    this.stats.totalEarned += result.prize;
+    this.stats.bestTime = this.stats.bestTime === null ? result.time : Math.min(this.stats.bestTime, result.time);
+    saveStats(this.stats);
+    this.persistRun();
+    this.audio.finish();
+    this.audio.silenceEngine();
+    this.phase = 'result';
+    this.lastResult = result;
+    this.hud.hide();
+    this.hideRaceControls();
+    this.ui.showResult(result, this.run.money, this.audio.isMuted());
+  }
+
+  private nextStage(): void {
+    if (!this.run) return;
+    this.run.stageNumber += 1;
+    this.enterGarage();
+  }
+
+  private gameOver(reason: GameOverReason): void {
+    this.audio.fail();
+    this.audio.silenceEngine();
+    this.save.run = null;
+    saveSave(this.save);
+    this.phase = 'gameover';
+    this.lastGameOver = reason;
+    this.hud.hide();
+    this.hideRaceControls();
+    this.ui.showGameOver(reason, this.stats, this.audio.isMuted());
+  }
+
+  private pause(): void {
+    if (this.phase !== 'race') return;
+    this.phase = 'pause';
+    this.audio.silenceEngine();
+    this.ui.showPause();
+  }
+
+  private resume(): void {
+    if (this.phase !== 'pause') return;
+    this.ui.hide();
+    this.phase = 'race';
+  }
+
+  private quit(): void {
+    this.persistRun();
+    this.showMenu();
+  }
+
+  private hideRaceControls(): void {
+    this.pauseBtn.classList.add('hidden');
+    this.touchRoot.classList.add('hidden');
+    this.touchRoot.classList.remove('show');
+    this.touchRoot.querySelectorAll<HTMLElement>('[data-control]').forEach((b) => b.classList.remove('active'));
+  }
+
+  private repair(part: PartKey, amount: number): void {
+    if (!this.run || !PART_KEYS.includes(part)) return;
+    const from = this.run.parts[part];
+    const to = Math.min(100, from + amount);
+    const cost = repairCost(part, from, to);
+    if (cost <= 0 || cost > this.run.money) return;
+    this.run.money -= cost;
+    this.stats.totalSpent += cost;
+    this.run.parts[part] = to;
+    saveStats(this.stats);
+    this.persistRun();
+    this.audio.click();
+    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions());
+  }
+
+  private refuel(amount: number): void {
+    if (!this.run) return;
+    const from = this.run.fuel;
+    const capacity = fuelCapacity(this.run.setup, this.currentSpec());
+    const to = Math.min(capacity, from + (amount >= 100 ? capacity : amount));
+    const cost = refuelCost(from, to);
+    if (cost <= 0 || cost > this.run.money) return;
+    this.run.money -= cost;
+    this.stats.totalSpent += cost;
+    this.run.fuel = to;
+    saveStats(this.stats);
+    this.persistRun();
+    this.audio.click();
+    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions());
+  }
+
+  private setSetup(key: SetupKey, value: string): void {
+    if (!this.run) return;
+    this.run.setup = { ...this.run.setup, [key]: value } as CarSetup;
+    this.run.fuel = Math.min(this.run.fuel, fuelCapacity(this.run.setup, this.currentSpec()));
+    this.persistRun();
+    this.audio.click();
+    this.refreshScreen();
+  }
+
+  /** Crea un coche, lo añade a la lista y lo selecciona. */
+  private async createCar(spec: CarSpec, dataUrl: string): Promise<void> {
+    const ok = await this.assets.setCustomCar(dataUrl);
+    if (!ok) { this.badImage = true; this.refreshScreen(); return; }
+    const size = this.assets.getCarSize();
+    const full = normalizeSpec({
+      ...spec,
+      length: Math.max(size.width, size.height),
+      width: Math.min(size.width, size.height),
+    });
+    const created: CreatedCar = { id: `custom:${Date.now().toString(36)}`, spec: full, image: dataUrl };
+    this.save.createdCars.push(created);
+    this.save.carModel = created.id;
+    this.save.carSprite = dataUrl;
+    this.save.carSpec = full;
+    if (this.run) {
+      this.run.carModel = created.id;
+      this.run.carSprite = dataUrl;
+      this.run.carSpec = full;
+    }
+    this.badImage = false;
+    this.applyCarSelection();
+    this.clampFuel();
+    this.persistRun();
+    this.audio.click();
+    this.refreshScreen();
+  }
+
+  /** Actualiza un coche creado; si está seleccionado, se aplica al instante. */
+  private async updateCar(id: string, spec: CarSpec, dataUrl: string): Promise<void> {
+    const car = this.save.createdCars.find((c) => c.id === id);
+    if (!car) return;
+    const ok = await this.assets.setCustomCar(dataUrl);
+    if (!ok) { this.badImage = true; this.refreshScreen(); return; }
+    const size = this.assets.getCarSize();
+    car.spec = normalizeSpec({
+      ...spec, length: Math.max(size.width, size.height), width: Math.min(size.width, size.height),
+    });
+    car.image = dataUrl;
+    if (this.save.carModel === id) {
+      this.save.carSprite = dataUrl;
+      this.save.carSpec = { ...car.spec };
+    }
+    if (this.run?.carModel === id) {
+      this.run.carSprite = dataUrl;
+      this.run.carSpec = { ...car.spec };
+    }
+    this.badImage = false;
+    this.applyCarSelection();
+    this.clampFuel();
+    this.persistRun();
+    this.audio.click();
+    this.refreshScreen();
+  }
+
+  private clampFuel(): void {
+    if (!this.run) return;
+    this.run.fuel = Math.min(this.run.fuel, fuelCapacity(this.run.setup, this.currentSpec()));
+  }
+
+  private selectCar(id: string): void {
+    const custom = this.createdCar(id);
+    if (!custom && !isCarModelId(id)) return;
+    this.save.carModel = id;
+    this.save.carSprite = custom?.image ?? null;
+    this.save.carSpec = custom ? { ...custom.spec } : null;
+    if (this.run) {
+      this.run.carModel = id;
+      this.run.carSprite = custom?.image ?? null;
+      this.run.carSpec = custom ? { ...custom.spec } : null;
+    }
+    this.applyCarSelection();
+    this.badImage = false;
+    this.clampFuel();
+    this.persistRun();
+    this.audio.click();
+    this.refreshScreen();
+  }
+
+  private toggleLang(): void {
+    this.save.locale = (getLocale() === 'es' ? 'en' : 'es') as Locale;
+    setLocale(this.save.locale);
+    saveSave(this.save);
+    this.audio.click();
+    this.refreshScreen();
+  }
+
+  private toggleSound(): void {
+    this.audio.setMuted(!this.audio.isMuted());
+    this.save.muted = this.audio.isMuted();
+    saveSave(this.save);
+    this.audio.unlock();
+    this.audio.click();
+    this.refreshScreen();
+  }
+
+  private toggleInvert(): void {
+    this.save.invertRotation = !this.save.invertRotation;
+    this.renderer.setInvertRotation(this.save.invertRotation);
+    this.ui.setInvertRotation(this.save.invertRotation);
+    saveSave(this.save);
+    this.audio.click();
+    this.refreshScreen();
+  }
+
+  private refreshScreen(): void {
+    switch (this.phase) {
+      case 'menu': this.ui.showMenu(!!this.save.run, this.audio.isMuted()); break;
+      case 'garage': if (this.run) this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions()); break;
+      case 'cars': this.ui.showCarManager(this.garageOptions()); break;
+      case 'pause': this.ui.showPause(); break;
+      case 'race':
+        this.hud.refreshTexts();
+        break;
+      case 'result':
+        if (this.lastResult && this.run) this.ui.showResult(this.lastResult, this.run.money, this.audio.isMuted());
+        break;
+      case 'gameover':
+        if (this.lastGameOver) this.ui.showGameOver(this.lastGameOver, this.stats, this.audio.isMuted());
+        break;
+      default: break;
+    }
+  }
+
+  private step(dt: number): void {
+    if (!this.car || !this.stage) return;
+    const input = this.input.get();
+    const res = stepCar(this.car, this.stage, input, dt, this.run?.setup ?? DEFAULT_SETUP, this.currentSpec(), this.assets.getCarMask());
+    this.raceTime += dt;
+
+    if (res.collision > 0.3) this.audio.crash();
+    this.audio.setEngine(this.car.speed, input.gas, SURFACE_PROPS[res.surface].rough);
+
+    const cp = this.stage.checkpoints[this.car.checkpointIndex];
+    if (cp) {
+      const dist = Math.hypot(this.car.x - cp.x, this.car.y - cp.y);
+      const side = Math.abs((this.car.x - cp.x) * -cp.ty + (this.car.y - cp.y) * cp.tx);
+      const along = (this.car.x - cp.x) * cp.tx + (this.car.y - cp.y) * cp.ty;
+      const reached = cp.finish ? side < cp.r * 0.85 && Math.abs(along) < cp.r * 0.5 : dist < cp.r;
+      if (reached) {
+        this.car.checkpointIndex += 1;
+        this.lastSplit = this.raceTime - this.lastSplitAt;
+        this.lastSplitAt = this.raceTime;
+        this.audio.checkpoint();
+        if (cp.finish) {
+          this.hud.toast(t('result.title'));
+          this.finishStage();
+          return;
+        }
+        this.hud.toast(t('hud.cp', { done: this.car.checkpointIndex, total: this.stage.checkpoints.length }));
+      }
+    }
+
+    const breakdown = checkBreakdown(this.car);
+    if (breakdown) this.gameOver(breakdown);
+  }
+
+  private updateDemo(dt: number): void {
+    const path = this.demoStage.path;
+    this.demoIndex = (this.demoIndex + dt * 1.6) % (path.length - 1);
+    const i = Math.floor(this.demoIndex);
+    const f = this.demoIndex - i;
+    const a = path[i];
+    const b = path[Math.min(path.length - 1, i + 1)];
+    this.demoCar.x = a.x + (b.x - a.x) * f;
+    this.demoCar.y = a.y + (b.y - a.y) * f;
+    this.demoCar.angle = Math.atan2(b.y - a.y, b.x - a.x);
+    this.demoCar.moveAngle = this.demoCar.angle;
+    this.demoCar.speed = 90;
+    this.renderer.follow(this.demoCar, dt);
+    this.renderer.render(this.demoStage, this.demoCar);
+  }
+
+  private frame = (now: number): void => {
+    const rawDt = this.lastFrame ? (now - this.lastFrame) / 1000 : 0;
+    const dt = Math.min(0.1, Math.max(0, rawDt));
+    this.lastFrame = now;
+
+    if (this.phase === 'race' && this.car && this.stage) {
+      if (this.input.consumePause()) this.pause();
+      if (this.phase === 'race') {
+        this.accumulator += dt;
+        let steps = 0;
+        while (this.accumulator >= 1 / 60 && steps++ < 6) {
+          this.step(1 / 60);
+          this.accumulator -= 1 / 60;
+          if (this.phase !== 'race') break;
+        }
+        if (this.phase === 'race') {
+          this.renderer.follow(this.car, dt);
+          this.renderer.updateParticles(this.stage, this.car, dt);
+          this.renderer.render(this.stage, this.car);
+          this.hud.update(this.car, this.stage, this.raceTime, dt, this.lastSplit, this.run?.setup ?? DEFAULT_SETUP, this.currentSpec());
+        }
+      }
+    } else if ((this.phase === 'pause' || this.phase === 'result' || this.phase === 'gameover') && this.car && this.stage) {
+      if (this.phase === 'pause' && this.input.consumePause()) this.resume();
+      this.renderer.render(this.stage, this.car);
+    } else {
+      this.updateDemo(dt);
+    }
+
+    requestAnimationFrame(this.frame);
+  };
+}

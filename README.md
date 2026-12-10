@@ -1,163 +1,138 @@
-# Dunas de Sal
+# My Dakar — Rally infinito
 
-Juego de rally en pixel art para la web, concebido como PWA **100 % local**: sin cuentas, sin backend y sin base de datos en la nube. Conduces etapas en vista cenital por un desierto generado con semilla, gestionas combustible y desgaste, y compites contra nueve rivales de los que solo ves sus tiempos.
+PWA de rally inspirada en el Dakar. Etapas procedurales **vistas desde arriba**, de ~2 minutos, con checkpoints, setup configurable, física de vehículo, gestión de daño por piezas y un presupuesto que se acaba. No hay final: cada etapa es nueva y aleatoria, y la carrera termina cuando ya no puedes reparar el coche o este se rompe.
 
----
-
-## Características
-
-- **PWA offline**: manifiesto, service worker con caché del app shell y de los assets.
-- **Rutas de 1, 5, 10, 15 o 20 etapas**, con mapa de 320 × 320 tiles por etapa y trazado serpenteante de ida y vuelta (pista de 3 tiles de ancho) con 24 tiles de margen sin pista en los bordes. Los tiles de pista llevan **bordes que se unen** con los tiles vecinos y hay **arcos de salida y meta**.
-- **Coches desde `assets/vehicles/`**: cada imagen PNG (36 × 36) aparece en el garaje con el nombre del archivo sin extensión. `npm run assets` regenera el manifiesto. No hay editor de assets.
-- Velocidad máxima **189 km/h = 189 px/s** en pista (1 px/s = 1 km/h); fuera de pista el rozamiento reduce la velocidad. El coche se mantiene centrado y gira sobre sí mismo mientras el mapa queda fijo; su sombra oscura, con la misma forma, gira también con él.
-- **Conducción arcade**: aceleración, frenado, marcha atrás, giro, colisiones y nube de polvo. El vehículo se ancla a 1/3 del borde inferior y gira sobre sí mismo; el mapa queda fijo.
-- **Checkpoints**: tres sobre la pista y dos en dunas fuera de ella; se validan al pasar por una de las 8 tiles colindantes.
-- **Recursos**: combustible, desgaste, 14 pickups por etapa, 5 checkpoints que hay que pasar en orden y meta bloqueada hasta completarlos.
-- **Roadbook** estilo Dakar: muestra solo el siguiente checkpoint (o la meta), con flecha grande, distancia y contador `CP n/5`.
-- **Taller entre etapas**: no hay recuperación gratuita; se ganan créditos por etapa y se gastan en repostar, reparar o comprar kits consumibles.
-- **Clasificaciones**: 9 rivales fantasma con tiempos deterministas por semilla, visibles en el taller y en el resultado final, nunca en pista.
-- **Garaje** para subir la imagen (36 × 36) de cada uno de los cinco coches. No hay editor de assets ni vehículos adicionales.
-- **Resolución dinámica**: el canvas ocupa toda la ventana, con escala de píxel configurable (1x–4x, por defecto 3x).
-
----
-
-## Requisitos
-
-- **Node.js 20 o superior** para los scripts de assets, servidor y tests.
-- Navegador moderno con `Canvas 2D`, `IndexedDB` y `WebAudio`.
-
-El juego en sí no tiene dependencias de producción: es HTML, CSS y módulos JavaScript estándar. La tipografía **VT323** (SIL Open Font License, tamaño base 20 px e incrementos de 10 px) se incluye localmente en `assets/fonts/`, por lo que funciona offline y no depende de Google Fonts en tiempo de ejecución.
-
----
-
-## Puesta en marcha
+## Arranque rápido
 
 ```bash
-npm run dev
+npm install
+npm run dev        # servidor de desarrollo
+npm run build      # build de producción en dist/ (PWA instalable)
+npm run preview    # servir el build
+npm run assets     # regenerar teselas y decoraciones
 ```
 
-Abre **http://localhost:8000**. El service worker no funciona desde `file://`, por eso se sirve por localhost (o HTTPS en despliegue).
-
-Otros comandos:
-
-```bash
-npm test          # 75 tests unitarios, sin dependencias
-npm run assets    # regenera todos los PNG desde tools/pixels.js
-```
-
-`PORT=3000 npm run dev` cambia el puerto del servidor.
-
----
+La PWA funciona offline: manifest, service worker, iconos y banco de assets se generan por código; los coches son PNG incluidos en `public/assets/cars/`.
 
 ## Controles
 
-| Tecla | Acción |
+| Acción | Teclado | Móvil | Mando |
+|---|---|---|---|
+| Acelerar | W / Arriba | GAS | RT / A |
+| Frenar y marcha atrás | S / Abajo / Espacio | FRENO | LT / B |
+| Girar | A / D o Izquierda / Derecha | ◀ ▶ | Stick izquierdo |
+| Pausar | P / ESC | botón II | Start |
+
+## Vista superior
+
+El mundo se dibuja con proyección ortográfica (`src/game/render/topdown.ts`): X e Y del mundo son directamente X e Y de pantalla, sin ejes isométricos ni altura. **El coche avanza por pantalla con su sprite girado según el rumbo y la cámara lo sigue con un pequeño adelanto**; el terreno no gira. Las baldosas son cuadrados de 64 unidades; los obstáculos, decoraciones, checkpoints y la línea de meta se dibujan sobre el suelo y se ordenan por su coordenada Y para que el coche pase por delante o detrás según corresponda.
+
+**Escala de los sprites**: 1 píxel del PNG = 1 unidad del mundo (≈0,1 m), por lo que un coche de 4 m mide 40 px de largo. Se aceptan imágenes de hasta 200×200 px (camiones incluidos): el lado mayor marca el largo del coche y, si el sprite es más ancho que alto, se gira 90° para que su frente quede arriba. El sprite se dibuja a `píxeles × VIEW_SCALE` en pantalla y su tamaño también determina el radio de colisión.
+
+## Coches
+
+Hay **5 modelos seleccionables** en el taller, todos sprites de 36×36 vistos desde arriba y mirando hacia arriba:
+
+- Audi Quattro
+- Peugeot 205
+- Mitsubishi Pajero Evo
+- Nissan Navara
+- Volkswagen Touareg
+
+`src/game/cars.ts` define los modelos y `src/game/render/carTopDown.ts` dibuja el sprite girado según el rumbo (`ángulo + 90°`, porque el frente del sprite apunta arriba). El modelo elegido se guarda en `localStorage` y se aplica tanto al coche de carrera como al del menú.
+
+### Crear un coche
+
+El botón **+ Crear coche**, al final de la lista, abre un modal que muestra **solo el creador**. Se introducen cuatro datos y se sube el PNG (entre 12 y 200 px por lado):
+
+| Dato | Efecto principal |
 |---|---|
-| `↑` / `W` | Acelerar |
-| `↓` / `S` | Frenar y marcha atrás |
-| `←` / `A`, `→` / `D` | Girar |
-| `P` / `Esc` | Pausa |
-| `F` | Usar kit de combustible |
-| `G` | Usar kit de reparación |
+| Nombre | Identifica el coche en la lista y en el HUD |
+| Peso (kg) | Inercia, aceleración, frenada, desgaste y daño |
+| Potencia (CV) | Empuje y velocidad máxima según la relación peso/potencia |
+| Depósito (L) | Capacidad (se multiplica por el ajuste de autonomía) **y peso extra**: 1 L ≈ 0,75 kg, así que con el depósito lleno el coche pesa más y acelera/frena peor; el efecto se recalcula en cada instante a medida que se consume |
+| Tracción | `FWD` subvira y pierde dirección al acelerar fuerte; `RWD` sobrevira y puede ser muy difícil de llevar con mucha potencia y poco peso; `AWD` da más agarre y tracción, a costa de consumo y desgaste |
 
-En móvil hay **aceleración automática** y tres botones: cuadrado a la izquierda para girar a la izquierda, cuadrado a la derecha para girar a la derecha y botón ancho en el centro para frenar. El giro se suaviza en la física del coche. Hay un botón **II** arriba para pausar (también vale `P`/`Esc`). El menú de pausa permite invertir el giro del teclado, activar/desactivar el audio, ajustar el volumen y cambiar la resolución sin salir de la etapa. El HUD es un overlay HTML, independiente de la resolución interna del canvas, para que los textos se lean con nitidez.
+Una vez creado, el coche **se añade a la lista** y queda seleccionado. La lista muestra solo los datos `nombre` y `peso · potencia · tracción · depósito` del coche elegido. Los coches creados se guardan en `localStorage` y se pueden elegir en futuras partidas. Cada coche (modelo o creado) tiene su propia física, derivada en `src/game/carSpec.ts` y aplicada en `src/game/physics/vehicle.ts`.
 
----
+## Preparación Dakar
 
-## Cómo se juega
+En el taller, antes de cada etapa, se elige gratuitamente entre **7 ajustes de coche estilo Dakar**. Los efectos se combinan multiplicativamente y varios dependen del terreno (`surfaceGrip` por superficie):
 
-1. **Menú principal**: nueva partida, continuar, garaje, opciones o récords.
-2. **Selector de ruta**: elige 1, 5, 10, 15 o 20 etapas.
-3. **Selector de vehículo**: elige uno de los disponibles.
-4. **Etapa**: conduce, pasa los 5 checkpoints en orden y llega a la meta antes de quedarte sin combustible o destruir el coche.
-5. **Taller**: se muestran los tiempos de la etapa y la clasificación general. Compra combustible, reparaciones o kits con los créditos ganados; el puesto también da créditos extra.
-6. Repite hasta la etapa final, donde se muestra la clasificación final y se guarda el mejor tiempo por ruta y vehículo.
-
-Si pierdes una etapa puedes reintentarla desde el estado en que empezó, sin coste.
-
-### Pista versus fuera de pista
-
-| | En la pista | Fuera de pista |
+| Ajuste | Opciones | Efecto principal |
 |---|---|---|
-| Velocidad | Máxima del vehículo | Rozamiento extra (`1.8`), se pierde velocidad |
-| Desgaste | No aumenta por el terreno | Sube `0.6 %` por segundo al circular |
-| Polvo | Nube ligera | Nube más densa |
+| Neumáticos | Arena / Mixto / Roca | agarre en dunas y arena frente a resistencia en piedra y barrancos |
+| Presión | Baja / Media / Alta | tracción en arena y desgaste frente a velocidad en pedregales |
+| Suspensión | Blanda / Media / Reforzada | absorción de dunas y baches frente a estabilidad en roca |
+| Desarrollo | Corto / Medio / Largo | escala las relaciones de caja: salida y dunas frente a punta y ahorro |
+| Diferencial | Libre / Central / Bloqueado | giro y desgaste frente a tracción máxima con subviraje |
+| Protección | Ligera / Estándar / Reforzada | peso y aceleración frente a placas de bajos y filtro de arena (menos daño y desgaste de motor) |
+| Autonomía | Ligero / Estándar / Gran autonomía | capacidad del depósito (85 / 100 / 135) frente a peso y consumo |
 
-Para recuperar desgaste y combustible usa los pickups del mapa, los kits (`F`/`G`) o el taller entre etapas.
+El desarrollo escala las relaciones reales de la caja y aplica corte de encendido por régimen; el modelo de conducción usa estos efectos en agarre, tracción, desgaste, daño por impacto, consumo y capacidad de combustible.
 
----
+## Física del vehículo
 
-## Assets
+Modelo dinámico de bicicleta en `src/game/physics/vehicle.ts`, no arcade:
 
-Los PNG por defecto se **generan**, no se editan a mano:
+- vector de velocidad y guiñada independientes, con **asistencia arcade** que alinea la velocidad con el morro y añade guiñada directa para girar rápido incluso a alta velocidad,
+- ángulos de deslizamiento delantero/trasero, rigidez de neumático y saturación por círculo de fricción,
+- transferencia de carga por aceleración/frenada y presupuesto lateral,
+- bloqueo de ruedas al frenar, pérdida de dirección y marcha atrás con empuje hacia delante al acelerar,
+- caja automática de 6 marchas con régimen (rpm), curva de par y cambios rápidos,
+- resistencia aerodinámica (v²), rodadura por superficie y pendientes de duna; punta ~400 unidades/s (~152 km/h en el HUD) y salida 0→170 unidades/s en 2 s,
+- temperatura de motor, consumo ligado a régimen y desgaste por deslizamiento,
+- colisiones por impulso con restitución y enfriamiento de daño,
+- **estela de polvo**: partículas que salen por detrás, se acumulan según velocidad, aspereza del terreno y patinaje, con ráfaga adicional al golpear.
 
-- `src/palette.js`: paleta compartida.
-- `tools/pixels.js`: matrices de píxeles del terreno, objetos, interfaz y arcos.
-- `tools/generate-assets.mjs`: escritor de PNG con `zlib`, sin librerías externas.
+## HUD de carreras
 
-Salida en `assets/sprites/` (terreno, objetos, interfaz y arcos) y `assets/icons/` (iconos PWA). Ejecuta `npm run assets` tras cambiar la paleta o las definiciones. Las imágenes de los coches **no** se generan: se suben desde el garaje.
+Velocímetro con aguja y zona roja, **velocidad dentro del reloj** y marcha en pequeño; telemetría de agarre, temperatura y último parcial (sin RPM ni fuerza G), barras de combustible y de las cuatro piezas, 7 testigos de aviso (combustible, motor, ruedas, suspensión, temperatura, fuera de pista, avería), **flecha pixelada arriba en el centro que apunta al siguiente control y muestra la distancia en metros** (en lugar del minimapa) y badges del setup activo.
 
-El **garaje** lista automáticamente los PNG de `assets/vehicles/` usando el nombre de archivo sin extensión, saneado (guiones/subrayados a espacios y primera letra de cada palabra en mayúscula) como nombre del coche. Tanto el garaje como el selector muestran la imagen del coche. En el garaje, cada nombre es editable (se guarda en `settings`) y se aplica también al selector; el botón de subir va estilizado como los demás y “VOLVER” usa un estilo secundario.
+## Assets procedurales
 
-`npm run assets` **no sobrescribe** PNG modificados a mano: los omite y avisa. Solo se regeneran con `npm run assets -- --force` tras confirmación explícita. Tras añadir, quitar o renombrar archivos, ejecuta `npm run assets` para actualizar `assets/vehicles/manifest.json`. También se puede subir un coche adicional desde la app; se guarda como `Blob` en IndexedDB. Las imágenes son de **36 × 36 px** (el vehículo ocupa los 18 × 36 centrales) y se dibujan apuntando hacia arriba. La pista de cada etapa comienza orientada en la dirección inicial del trazado para que el coche no salga del revés.
+`npm run assets` genera en `public/assets/` (con `manifest.json`):
 
----
+- **1024 teselas** PNG (8 terrenos × 4 variantes × 16 combinaciones de bordes N/E/S/W, 80×80 con 8 px de margen): ripples de duna, estratos y grietas de roca, rodadas de tierra, tierra agrietada del desierto, guijarros y sombreado. El renderer elige la tesela según los terrenos vecinos: los lados que siguen siendo del mismo tipo quedan **opacos hasta el borde** (unión lisa, sin costuras) y solo los lados que cambian llevan un borde orgánico con orla de hierba/arena. No se usa desenfoque: las texturas se mantienen nítidas.
+- **30 decoraciones** (10 tipos × 3 variantes, 64×64): rocas, cantos, matorrales secos, acacias, casas de adobe, camellos, personas, postes y banderas dibujados en planta, con pesos distintos dentro y fuera de pista.
+- **5 coches** en `cars/` (Audi Quattro, Peugeot 205, Mitsubishi Pajero Evo, Nissan Navara y VW Touareg), sprites de 36×36.
 
-## Persistencia
+`npm run icons` genera los iconos PWA de 192 y 512. Todo se dibuja píxel a píxel en Node sin dependencias de imagen, salvo los coches, que son archivos PNG incluidos en el proyecto.
 
-Todo se guarda en IndexedDB (base de datos `dakar-game`, versión 3), sin envío de datos a ningún servidor:
+## Mecánica de rally
 
-| Store | Contenido |
-|---|---|
-| `runs` | Partida activa, créditos, kits y tiempos acumulados de rivales |
-| `stageStates` | Estado de etapa por `(runId, stageIndex)`: recursos, posición y checkpoints |
-| `records` | Mejor tiempo por combinación de ruta y vehículo |
-| `settings` | Escala de píxel, audio y volumen |
-| `assets` | Imágenes de coches añadidos desde la app (los del disco se leen de `assets/vehicles/`) |
-
-Se guarda al iniciar etapa, cada segundo, al terminar y al ocultar la pestaña.
-
----
+- **Etapas**: 330-450 baldosas de ruta muy revirada (~2 min al ritmo del coche), con chicanes y horquillas naturales, tierra, piedra, arena, dunas lentas y barrancos rocosos. La pista es estrecha (2-3 baldosas de semiancho) y en algún tramo **desaparece**: es una sección «sin pista marcada» que hay que seguir con el minimapa.
+- **Checkpoints**: puertas en orden; una flecha pixelada en la parte superior del HUD señala la siguiente e indica la distancia restante en metros. El aviso «fuera de pista» solo salta al salir realmente del corredor, no en los tramos sin marcar.
+- **Colisiones**: el coche choca solo con los **píxeles no transparentes** de su sprite (`src/game/physics/collision.ts`), así que un camión con partes vacías no golpea donde no hay carrocería. Al ir marcha atrás el volante invierte su efecto sobre la guiñada, como en un coche real.
+- **Meta**: línea ajedrezada perpendicular al trazado, postes y gente esperando a ambos lados; se termina al pasar bajo la línea.
+- **Coche**: motor, ruedas, suspensión y depósito se desgastan; golpes y temperatura añaden daño. Una pieza a cero o sin combustible = fin.
+- **Taller**: solo entre etapas. Reparaciones y repostaje con 9.000 € iniciales más premios; mínimo 15% para continuar. No permite cambiar de coche ni de setup: solo **neumáticos y presión, en dos líneas**, y tiene botón de salida. Para ver, crear o editar coches se usa el **garaje del menú inicial**.
+- **Sin progresión**: dificultad y precios constantes; cambia el azar de la etapa.
+- **Guardado**: partida, setup, coche seleccionado, lista de coches creados con sus parámetros e imágenes, y estadísticas en `localStorage`; interfaz español/inglés.
 
 ## Estructura
 
 ```
-index.html              App shell del canvas y overlays
-manifest.webmanifest    PWA
-sw.js                   Service worker (cache-first)
 src/
-  main.js               Máquina de estados y bucle principal
-  world.js              Mapa procedural, colisiones y cámara
-  stage.js              Recursos, pickups, checkpoints y fin de etapa
-  vehicle.js            Física del vehículo
-  render.js             Dibujado del mundo, HUD y roadbook
-  roadbook.js           Distancias, flechas y estados
-  rivals.js             Competidores fantasma
-  storage.js            IndexedDB
-  assets.js             Composición de atlas con assets propios
-  ui.js / hud.js        Menús y HUD en DOM
-  input.js              Teclado y gestos táctiles
-  audio.js / particles.js
-tools/                  Generador de PNG y servidor estático
-tests/                  Suite node:test + mock de IndexedDB
+  core/       RNG, i18n, input (teclado/táctil/mando), audio WebAudio, storage
+  game/
+    cars.ts     modelos de coche y sprite superior
+    carSpec.ts  parámetros, física derivada y escala del coche
+    setup.ts    opciones y efectos del setup
+    stage/    generador procedural, superficies
+    physics/  vehicle.ts (dinámica) y car.ts (compatibilidad)
+    render/   topdown, tiles, assets, carTopDown, renderer, HUD, minimapa, partículas
+    systems/  desgaste, reparaciones, economía
+  ui/         pantallas y estilos
+tests/        lógica, generador, economía, setup, dinámica, vista superior, física por coche y completabilidad
+scripts/      PNG comunes, iconos, assets y prueba end-to-end
 ```
 
-El plan de diseño está en `DESIGN.md` y las convenciones para agentes en `AGENTS.md`.
-
----
-
-## Tests
+## Verificación
 
 ```bash
-npm test
+npm test       # pruebas de lógica, etapa completa, vista superior, física y coches
+npm run smoke  # comprobaciones en Chrome headless, 0 errores
 ```
 
-Usa el test runner integrado de Node, sin dependencias. Cubre generación del mundo, colisiones, cámara, recursos, checkpoints, roadbook, rivales, partículas, física, persistencia, catálogo, viewport, input y composición de assets. Los módulos ligados al DOM o a WebAudio se verifican en el navegador con `npm run dev`.
-
----
-
-## Solución de problemas
-
-- **La página no carga después de cambiar archivos del juego**: el service worker está sirviendo la caché antigua. Sube el valor de `CACHE` en `sw.js` o haz una recarga forzada.
-- **IndexedDB no responde al cambiar de versión**: cierra las pestañas abiertas de la app; una conexión antigua bloquea la actualización de la base de datos.
-- **Los PNG no reflejan un cambio de paleta**: ejecuta `npm run assets` para regenerarlos.
+La prueba E2E cubre menú, garaje de coches, selección, creación y edición de un camión de 100×40 px con tracción RWD, taller (solo neumáticos y presión), carrera, flecha de navegación, velocímetro, telemetría, testigos, pausa, guardado, salida y cambio de idioma.

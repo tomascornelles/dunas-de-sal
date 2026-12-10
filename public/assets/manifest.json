@@ -1,0 +1,44 @@
+{
+  "tiles": {
+    "offroad": 128,
+    "dirt": 128,
+    "rock": 128,
+    "sand": 128,
+    "dune": 128,
+    "ravine": 128,
+    "wall": 128,
+    "unmarked": 128
+  },
+  "props": {
+    "boulder": 3,
+    "rock": 3,
+    "shrub": 3,
+    "tuft": 3,
+    "acacia": 3,
+    "house": 3,
+    "camel": 3,
+    "person": 3,
+    "post": 3,
+    "flag": 3
+  },
+  "cars": [
+    "audi-quattro.png",
+    "peugeot-205.png",
+    "pajero-evo.png",
+    "navara.png",
+    "touareg.png"
+  ],
+  "tileSize": [
+    80,
+    80
+  ],
+  "propSize": [
+    64,
+    64
+  ],
+  "carSize": [
+    36,
+    36
+  ],
+  "view": "top-down"
+}

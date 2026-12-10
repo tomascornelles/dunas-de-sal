@@ -1,0 +1,197 @@
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from 'playwright-core';
+import { createBuffer, encodePNG } from './png.mjs';
+
+const ROOT = new URL('../dist/', import.meta.url).pathname;
+const OUT = '/tmp/opencode';
+mkdirSync(OUT, { recursive: true });
+
+const MIME = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json',
+};
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  let path = normalize(join(ROOT, decodeURIComponent(url.pathname)));
+  if (!path.startsWith(ROOT)) path = join(ROOT, 'index.html');
+  if (!existsSync(path) || path === ROOT) path = join(ROOT, 'index.html');
+  res.writeHead(200, { 'Content-Type': MIME[extname(path)] ?? 'application/octet-stream' });
+  res.end(readFileSync(path));
+});
+
+await new Promise((resolve) => server.listen(4173, '127.0.0.1', resolve));
+
+const errors = [];
+const browser = await chromium.launch({
+  executablePath: '/usr/bin/google-chrome',
+  args: ['--no-sandbox', '--disable-dev-shm-usage'],
+});
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+});
+
+function check(name, ok) {
+  console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}`);
+  if (!ok) errors.push(`check failed: ${name}`);
+}
+
+async function setNumber(id, value) {
+  await page.locator(id).fill(String(value));
+  await page.locator(id).dispatchEvent('change');
+}
+
+try {
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(700);
+  check('menú visible', await page.locator('.menu-logo h1').isVisible());
+  check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
+  check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
+  await page.locator('[data-action="invert"]').click();
+  check('giro invertido guardado', await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
+  await page.locator('[data-action="invert"]').click();
+  await page.screenshot({ path: `${OUT}/dakar-menu.png` });
+
+  // ---- Garaje del menú: ver, crear y editar coches ----
+  await page.locator('[data-action="openGarage"]').click();
+  await page.waitForTimeout(200);
+  check('garaje de coches', await page.locator('.manager-head h1').isVisible());
+  check('cinco modelos y botón crear', await page.locator('.car-choice').count() === 6);
+  await page.locator('[data-action="car"][data-arg="pajero-evo"]').click();
+  await page.waitForTimeout(150);
+  check('selección de modelo', await page.locator('.car-choice.selected').textContent().then((s) => s.includes('Pajero')));
+  await page.screenshot({ path: `${OUT}/dakar-garage.png` });
+
+  await page.locator('[data-action="managerCreateCarForm"]').click();
+  await page.waitForTimeout(150);
+  check('modal solo con el creador', await page.locator('.creator-modal').isVisible()
+    && await page.locator('.garage-head').count() === 0 && await page.locator('.manager-head').count() === 0);
+  check('tres parámetros numéricos', await page.locator('.creator-fields input[type="number"]').count() === 3);
+  check('selector FWD/RWD/AWD', await page.locator('#drive-options [data-action="drive"]').count() === 3);
+  await page.screenshot({ path: `${OUT}/dakar-creator.png` });
+
+  const truck = createBuffer(100, 40);
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 100; x++) truck.set(x, y, 40, 120, 200);
+  await page.locator('#creator-upload').setInputFiles({ name: 'camion.png', mimeType: 'image/png', buffer: encodePNG(100, 40, truck.data) });
+  await page.waitForTimeout(600);
+  check('escala 1 px = 1 unidad del mundo', (await page.locator('#creator-size').textContent()).includes('10.0 m'));
+  await page.locator('#car-name').fill('Camión Dakar');
+  await page.locator('#car-name').dispatchEvent('change');
+  await setNumber('#param-mass', 2400);
+  await setNumber('#param-power', 400);
+  await setNumber('#param-tank', 180);
+  await page.locator('[data-action="drive"][data-arg="RWD"]').click();
+  await page.locator('[data-action="createCar"]').click();
+  await page.waitForTimeout(250);
+  check('coche añadido a la lista', await page.locator('.car-choice').count() === 7);
+  check('coche creado seleccionado', await page.locator('.car-choice.selected').textContent().then((s) => s.includes('Camión Dakar')));
+  check('datos del coche creados', await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('mydakar.save.v2'));
+    const c = s?.createdCars?.[0];
+    return !!c && c.spec.name === 'Camión Dakar' && c.spec.mass === 2400 && c.spec.power === 400
+      && c.spec.tank === 180 && c.spec.drivetrain === 'RWD' && c.spec.length === 100 && c.spec.width === 40
+      && s.carModel === c.id;
+  }));
+
+  // Editar el coche creado.
+  await page.locator('[data-action="editCar"]').first().click();
+  await page.waitForTimeout(150);
+  check('edición del coche', (await page.locator('.creator-head h1').textContent()).includes('EDITAR'));
+  await setNumber('#param-power', 450);
+  await page.locator('[data-action="createCar"]').click();
+  await page.waitForTimeout(200);
+  check('coche editado', await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mydakar.save.v2'))?.createdCars?.[0]?.spec?.power === 450));
+
+  await page.locator('[data-action="menu"]').click();
+  await page.waitForTimeout(150);
+  check('volver al menú desde el garaje', await page.locator('.menu-logo h1').isVisible());
+
+  // ---- Nueva partida / taller ----
+  await page.locator('[data-action="new"]').click();
+  await page.waitForTimeout(300);
+  check('taller visible', await page.locator('.garage-head h1').isVisible());
+  check('botón salir en el taller', await page.locator('.garage-head [data-action="menu"]').isVisible());
+  check('botón continuar', (await page.locator('[data-action="start"]').textContent()).includes('CONTINUAR'));
+  check('solo neumáticos y presión', await page.locator('.setup-row').count() === 2);
+  check('sin selector de coches en el taller', await page.locator('.car-choice').count() === 0);
+  await page.locator('[data-action="setup"][data-arg="tires:arena"]').click();
+  await page.waitForTimeout(120);
+  check('cambio de neumáticos', await page.locator('[data-arg="tires:arena"]').evaluate((el) => el.classList.contains('selected')));
+  await page.screenshot({ path: `${OUT}/dakar-taller.png` });
+
+  await page.locator('[data-action="start"]').click();
+  await page.waitForTimeout(500);
+  check('HUD visible en carrera', await page.locator('.hud').isVisible());
+  check('flecha al próximo control', await page.locator('#nav-arrow').isVisible());
+  check('distancia al próximo control', /\d+ m/.test(await page.locator('#nav-distance').textContent()));
+  check('minimapa eliminado', await page.locator('#minimap').count() === 0);
+  check('coche creado en el HUD', (await page.locator('#hud-car').textContent()).includes('Camión Dakar'));
+  check('botón de pausa visible', await page.locator('#pause-btn').isVisible());
+  check('velocímetro y marcha', await page.locator('#tacho').isVisible() && await page.evaluate(() =>
+    document.getElementById('tacho')?.dataset.speed !== undefined && document.getElementById('hud-gear')?.textContent !== ''));
+  check('telemetría', await page.locator('.hud-telemetry > div').count() === 3);
+  check('testigos de estado', await page.locator('.warn-light').count() === 7);
+  check('assets PNG de terreno cargados', await page.evaluate(() =>
+    performance.getEntriesByType('resource').some((r) => r.name.includes('/tiles/dirt-'))));
+  const rendered = await page.evaluate(() => {
+    const c = document.getElementById('game');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const colors = new Set();
+    for (let i = 0; i < d.length; i += 4000) colors.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+    return colors.size;
+  });
+  check('canvas con terreno renderizado', rendered > 12);
+  await page.screenshot({ path: `${OUT}/dakar-race.png` });
+
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(2500);
+  await page.keyboard.up('ArrowUp');
+  check('el coche acelera', Number(await page.locator('#tacho').getAttribute('data-speed')) > 0);
+  check('el cronómetro avanza', (await page.locator('#hud-time').textContent()) !== '00:00.0');
+  check('coche centrado y cámara sin adelanto', await page.evaluate(() => {
+    const a = window.__dakar;
+    return Math.abs(a.renderer.camera.x - a.car.x) < 0.01 && Math.abs(a.renderer.camera.y - a.car.y) < 0.01;
+  }));
+  await page.screenshot({ path: `${OUT}/dakar-driving-topdown.png` });
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  check('pausa funciona', await page.locator('[data-action="resume"]').isVisible());
+  await page.locator('[data-action="resume"]').click();
+  await page.waitForTimeout(200);
+  await page.keyboard.press('KeyP');
+  await page.waitForTimeout(150);
+  await page.locator('[data-action="quit"]').click();
+  await page.waitForTimeout(200);
+  check('abandonar vuelve al menú con continuar', await page.locator('[data-action="continue"]').isVisible());
+
+  await page.locator('[data-action="continue"]').click();
+  await page.waitForTimeout(200);
+  check('continuar partida funciona', await page.locator('.garage-head h1').isVisible());
+  check('coche creado conservado', await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('mydakar.save.v2'));
+    return s?.createdCars?.length === 1 && s.carModel.startsWith('custom:');
+  }));
+
+  await page.locator('.garage-head [data-action="menu"]').click();
+  await page.waitForTimeout(150);
+  check('salir del taller vuelve al menú', await page.locator('.menu-logo h1').isVisible());
+  await page.locator('[data-action="lang"]').click();
+  await page.waitForTimeout(150);
+  check('cambio de idioma a inglés', (await page.locator('[data-action="new"]').textContent()).toLowerCase().includes('new run'));
+
+  console.log(`\nErrores capturados: ${errors.length}`);
+  for (const e of errors) console.log(`  - ${e}`);
+} finally {
+  await browser.close();
+  server.close();
+}
+
+process.exit(errors.length ? 1 : 0);

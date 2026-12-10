@@ -1,0 +1,459 @@
+import { t, getLocale } from '../core/i18n';
+import { PART_KEYS, type GameOverReason, type PartKey, type SetupKey, type StageResult } from '../game/types';
+import { canStart, MIN_CONDITION, refuelCost, repairCost } from '../game/systems/damage';
+import { SETUP_CATEGORIES } from '../game/setup';
+import type { SavedRun, Stats } from '../core/storage';
+import type { TranslationKey } from '../core/i18n';
+import { BASE_SPEC, DRIVETRAINS, SPEC_LIMITS, type CarSpec, type DriveTrain, type SpecKey } from '../game/carSpec';
+
+export interface UiCallbacks {
+  newRun(): void;
+  continueRun(): void;
+  openGarage(): void;
+  startStage(): void;
+  nextStage(): void;
+  restart(): void;
+  toMenu(): void;
+  resume(): void;
+  quit(): void;
+  toggleLang(): void;
+  toggleSound(): void;
+  toggleInvert(): void;
+  repair(part: PartKey, amount: number): void;
+  refuel(amount: number): void;
+  setSetup(key: SetupKey, value: string): void;
+  createCar(spec: CarSpec, dataUrl: string): void;
+  updateCar(id: string, spec: CarSpec, dataUrl: string): void;
+  selectCar(id: string): void;
+  badCar(): void;
+}
+
+const PART_LABEL: Record<PartKey, TranslationKey> = {
+  engine: 'garage.part.engine',
+  wheels: 'garage.part.wheels',
+  suspension: 'garage.part.suspension',
+  tank: 'garage.part.tank',
+};
+
+function conditionClass(v: number): string {
+  return v > 50 ? 'good' : v > MIN_CONDITION ? 'warn' : 'bad';
+}
+
+function formatTime(seconds: number | null): string {
+  if (seconds === null) return '—';
+  const m = Math.floor(seconds / 60);
+  return `${String(m).padStart(2, '0')}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
+export interface CarChoice {
+  id: string;
+  name: string;
+  image: string;
+  spec: CarSpec;
+}
+
+export interface GarageOptions {
+  choices: CarChoice[];
+  selectedId: string;
+  badImage: boolean;
+  spec: CarSpec;
+}
+
+interface GarageView {
+  run: SavedRun;
+  stageNumber: number;
+  muted: boolean;
+  opts: GarageOptions;
+}
+
+export class Ui {
+  private root: HTMLElement;
+  private cb: UiCallbacks;
+  private lastGarage: GarageView | null = null;
+  private lastManager: GarageOptions | null = null;
+  private draft: CarSpec = { ...BASE_SPEC };
+  private draftImage: string | null = null;
+  private editingId: string | null = null;
+  private creatorFromManager = false;
+  private invertRotation = false;
+
+  setInvertRotation(value: boolean): void {
+    this.invertRotation = value;
+  }
+
+  constructor(root: HTMLElement, cb: UiCallbacks) {
+    this.root = root;
+    this.cb = cb;
+    this.root.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
+      if (!el) return;
+      this.handle(el.dataset.action!, el.dataset.arg);
+    });
+    this.root.addEventListener('change', (e) => this.onChange(e.target as HTMLInputElement | HTMLSelectElement));
+  }
+
+  private onChange(input: HTMLInputElement | HTMLSelectElement): void {
+    if (input.id === 'creator-upload') {
+      const file = (input as HTMLInputElement).files?.[0];
+      if (!file) return;
+      if (file.type !== 'image/png') { this.cb.badCar(); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result);
+        const img = new Image();
+        img.onload = () => {
+          if (img.naturalWidth < 12 || img.naturalHeight < 12 || img.naturalWidth > 200 || img.naturalHeight > 200) {
+            this.cb.badCar();
+            return;
+          }
+          this.draftImage = dataUrl;
+          // El lado mayor del sprite es el largo del coche (los camiones pueden ir en vertical u horizontal).
+          this.draft.length = Math.max(img.naturalWidth, img.naturalHeight);
+          this.draft.width = Math.min(img.naturalWidth, img.naturalHeight);
+          const preview = this.root.querySelector<HTMLImageElement>('#creator-preview');
+          if (preview) preview.src = dataUrl;
+          const size = this.root.querySelector<HTMLElement>('#creator-size');
+          if (size) size.textContent = this.sizeHint();
+        };
+        img.onerror = () => this.cb.badCar();
+        img.src = dataUrl;
+      };
+      reader.onerror = () => this.cb.badCar();
+      reader.readAsDataURL(file);
+      return;
+    }
+    if (input.id === 'car-name') {
+      this.draft.name = input.value.trim().slice(0, 24) || BASE_SPEC.name;
+      return;
+    }
+    if (input.id === 'car-drivetrain') {
+      const value = input.value as DriveTrain;
+      if (DRIVETRAINS.includes(value)) this.draft.drivetrain = value;
+      return;
+    }
+    const match = /^param-(\w+)$/.exec(input.id);
+    if (!match || !(match[1] in SPEC_LIMITS)) return;
+    const key = match[1] as SpecKey;
+    const limit = SPEC_LIMITS[key];
+    const value = Number(input.value);
+    this.draft[key] = Number.isFinite(value)
+      ? Math.max(limit.min, Math.min(limit.max, value))
+      : BASE_SPEC[key];
+    input.value = String(this.draft[key]);
+  }
+
+  private sizeHint(): string {
+    return t('garage.imageSize', {
+      w: this.draft.length, h: this.draft.width, m: (this.draft.length / 10).toFixed(1),
+    });
+  }
+
+  private handle(action: string, arg?: string): void {
+    switch (action) {
+      case 'new': this.cb.newRun(); break;
+      case 'continue': this.cb.continueRun(); break;
+      case 'openGarage': this.cb.openGarage(); break;
+      case 'start': this.cb.startStage(); break;
+      case 'next': this.cb.nextStage(); break;
+      case 'restart': this.cb.restart(); break;
+      case 'menu': this.cb.toMenu(); break;
+      case 'resume': this.cb.resume(); break;
+      case 'quit': this.cb.quit(); break;
+      case 'lang': this.cb.toggleLang(); break;
+      case 'sound': this.cb.toggleSound(); break;
+      case 'invert': this.cb.toggleInvert(); break;
+      case 'repair': {
+        const [part, amount] = (arg ?? '').split(':');
+        this.cb.repair(part as PartKey, Number(amount));
+        break;
+      }
+      case 'refuel': this.cb.refuel(Number(arg)); break;
+      case 'setup': {
+        const [key, value] = (arg ?? '').split(':');
+        this.cb.setSetup(key as SetupKey, value);
+        break;
+      }
+      case 'car': this.cb.selectCar(arg ?? ''); break;
+      case 'editCar': {
+        const id = arg ?? '';
+        const car = this.lastManager?.choices.find((c) => c.id === id);
+        if (!car || !id.startsWith('custom:')) return;
+        this.editingId = id;
+        this.creatorFromManager = true;
+        this.draft = { ...car.spec };
+        this.draftImage = car.image;
+        this.renderCreator();
+        break;
+      }
+      case 'managerCreateCarForm':
+        this.editingId = null;
+        this.draft = { ...BASE_SPEC };
+        this.draftImage = null;
+        this.creatorFromManager = true;
+        this.renderCreator();
+        break;
+      case 'drive': {
+        const drive = arg as DriveTrain;
+        if (!DRIVETRAINS.includes(drive)) return;
+        this.draft.drivetrain = drive;
+        this.root.querySelectorAll<HTMLElement>('#drive-options [data-action="drive"]').forEach((el) => {
+          el.classList.toggle('selected', el.dataset.arg === drive);
+        });
+        break;
+      }
+      case 'createCarForm':
+        this.editingId = null;
+        this.draft = { ...BASE_SPEC };
+        this.draftImage = null;
+        this.creatorFromManager = false;
+        this.renderCreator();
+        break;
+      case 'cancelCarForm':
+        this.creatorFromManager ? this.renderCarManager() : this.renderGarage();
+        break;
+      case 'createCar':
+        if (!this.draftImage) { this.cb.badCar(); return; }
+        if (this.editingId) this.cb.updateCar(this.editingId, { ...this.draft }, this.draftImage);
+        else this.cb.createCar({ ...this.draft }, this.draftImage);
+        break;
+    }
+  }
+
+  hide(): void {
+    this.root.innerHTML = '';
+    this.root.classList.add('hidden');
+  }
+
+  private set(html: string, className = ''): void {
+    this.root.innerHTML = `<div class="panel ${className}">${html}</div>`;
+    this.root.classList.remove('hidden');
+  }
+
+  private toggleButtons(muted: boolean): string {
+    const locale = getLocale();
+    return `
+      <div class="settings">
+        <button class="chip" data-action="lang"><span>${t('menu.language')}</span><b>${locale === 'es' ? t('lang.es') : t('lang.en')}</b></button>
+        <button class="chip" data-action="sound"><span>${t('menu.sound')}</span><b>${muted ? t('common.off') : t('common.on')}</b></button>
+        <button class="chip" data-action="invert"><span>${t('menu.invert')}</span><b>${this.invertRotation ? t('common.on') : t('common.off')}</b></button>
+      </div>`;
+  }
+
+  showMenu(hasSave: boolean, muted: boolean): void {
+    this.set(`
+      <div class="menu-logo"><span class="logo-sun">◐</span><h1>${t('app.name')}</h1><p>${t('menu.title')}</p></div>
+      <p class="subtitle">${t('menu.subtitle')}</p>
+      <div class="menu-actions">
+        <button class="btn primary" data-action="new">${t('menu.new')}</button>
+        ${hasSave ? `<button class="btn" data-action="continue">${t('menu.continue')}</button>` : ''}
+        <button class="btn" data-action="openGarage">${t('menu.garage')}</button>
+      </div>
+      ${this.toggleButtons(muted)}
+      <div class="menu-info">
+        <div><h3>${t('menu.controls')}</h3><p>${t('menu.controlsText')}</p></div>
+        <div><h3>${t('menu.howto')}</h3><p>${t('menu.howtoText')}</p></div>
+      </div>
+      <p class="footer">${t('menu.footer')}</p>
+    `);
+  }
+
+  showGarage(run: SavedRun, stageNumber: number, muted: boolean, opts: GarageOptions): void {
+    this.lastGarage = { run, stageNumber, muted, opts };
+    this.renderGarage();
+  }
+
+  private renderGarage(): void {
+    if (!this.lastGarage) return;
+    const { run, stageNumber, muted, opts } = this.lastGarage;
+    const money = run.money;
+    const rows = PART_KEYS.map((key) => {
+      const v = run.parts[key];
+      const c25 = repairCost(key, v, v + 25);
+      const cMax = repairCost(key, v, 100);
+      return `
+        <div class="part-row">
+          <div class="part-name"><b>${t(PART_LABEL[key])}</b><span>${Math.round(v)}%</span></div>
+          <div class="bar big"><i class="${conditionClass(v)}" style="width:${v}%"></i></div>
+          <div class="part-actions">
+            <button class="btn small" data-action="repair" data-arg="${key}:25" ${c25 > money || v >= 100 ? 'disabled' : ''}>${t('garage.repair25')} · ${c25} €</button>
+            <button class="btn small" data-action="repair" data-arg="${key}:100" ${cMax > money || v >= 100 ? 'disabled' : ''}>${t('garage.repairMax')} · ${cMax} €</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    const setupRows = SETUP_CATEGORIES.filter((cat) => cat.key === 'tires' || cat.key === 'pressure').map((cat) => `
+      <div class="setup-row">
+        <span>${t(cat.labelKey)}</span>
+        <div class="setup-options">
+          ${cat.options.map((o) => `
+            <button class="chip-opt ${run.setup[cat.key] === o.value ? 'selected' : ''}" data-action="setup" data-arg="${cat.key}:${o.value}" title="${t(o.detailKey)}">
+              <b>${t(o.labelKey)}</b><small>${t(o.detailKey)}</small>
+            </button>`).join('')}
+        </div>
+      </div>`).join('');
+
+    const capacity = Math.round(opts.spec.tank);
+    const f25 = refuelCost(run.fuel, Math.min(capacity, run.fuel + 25));
+    const fMax = refuelCost(run.fuel, capacity);
+    const ready = canStart(run);
+
+    this.set(`
+      <div class="garage-head">
+        <h1>${t('garage.title', { stage: stageNumber })}</h1>
+        <div class="garage-head-right">
+          <div class="money"><span>${t('garage.money')}</span><b>${money} €</b></div>
+          <button class="btn primary" data-action="start" ${ready ? '' : 'disabled'}>${t('garage.start')}</button>
+          <button class="btn small" data-action="menu">${t('garage.exit')}</button>
+        </div>
+      </div>
+      <div class="garage-grid">
+        <div class="garage-col">
+          <h2>${t('garage.parts')}</h2>
+          ${rows}
+        </div>
+        <div class="garage-col">
+          <h2>${t('garage.fuel')}</h2>
+          <div class="part-row">
+            <div class="part-name"><b>${t('garage.fuel')}</b><span>${Math.round(run.fuel)}/${capacity}</span></div>
+            <div class="bar big"><i class="${conditionClass((run.fuel / capacity) * 100)}" style="width:${(run.fuel / capacity) * 100}%"></i></div>
+            <div class="part-actions">
+              <button class="btn small" data-action="refuel" data-arg="25" ${f25 > money || run.fuel >= capacity ? 'disabled' : ''}>${t('garage.refuel25')} · ${f25} €</button>
+              <button class="btn small" data-action="refuel" data-arg="100" ${fMax > money || run.fuel >= capacity ? 'disabled' : ''}>${t('garage.refuelMax')} · ${fMax} €</button>
+            </div>
+          </div>
+          <p class="hint">${t('garage.hint')}</p>
+          <p class="hint ${ready ? '' : 'danger'}">${ready ? '' : `${t('garage.minRequired')} ${t('garage.notReady')}`}</p>
+          <h2 class="section-title setup-title">${t('setup.title')}</h2>
+          <div class="setup-list">${setupRows}</div>
+        </div>
+      </div>
+      ${this.toggleButtons(muted)}
+    `, 'garage-panel');
+  }
+
+  showCarManager(opts: GarageOptions): void {
+    this.lastManager = opts;
+    this.renderCarManager();
+  }
+
+  private renderCarManager(): void {
+    const opts = this.lastManager;
+    if (!opts) return;
+    const s = opts.spec;
+    const tiles = opts.choices.map((car) => {
+      const editable = car.id.startsWith('custom:');
+      return `
+        <div class="car-choice manager-tile ${opts.selectedId === car.id ? 'selected' : ''}">
+          <button class="car-pick" data-action="car" data-arg="${escapeHtml(car.id)}" title="${escapeHtml(car.name)}">
+            <img src="${car.image}" alt="${escapeHtml(car.name)}" />
+            <span>${escapeHtml(car.name)}</span>
+          </button>
+          ${editable ? `<button class="car-edit" data-action="editCar" data-arg="${escapeHtml(car.id)}">${t('garage.edit')}</button>` : ''}
+        </div>`;
+    }).join('');
+    this.set(`
+      <div class="manager-head">
+        <h1>${t('garage.managerTitle')}</h1>
+        <button class="btn small" data-action="menu">${t('garage.exit')}</button>
+      </div>
+      <p class="hint">${t('garage.managerHint')}</p>
+      <div class="car-list">
+        ${tiles}
+        <button class="car-choice car-create" data-action="managerCreateCarForm">
+          <span class="car-plus">+</span><span>${t('garage.create')}</span>
+        </button>
+      </div>
+      <div class="car-data">
+        <b>${escapeHtml(s.name)}</b>
+        <span>${s.mass} kg · ${s.power} CV · ${s.drivetrain} · ${s.tank} L</span>
+      </div>
+    `);
+  }
+
+  /** Modal exclusivo: solo el creador de coches. */
+  private renderCreator(): void {
+    const fields = (Object.keys(SPEC_LIMITS) as SpecKey[]).map((key) => {
+      const lim = SPEC_LIMITS[key];
+      return `<label class="field"><span>${t(`car.param.${key}` as TranslationKey)}</span><input id="param-${key}" type="number" min="${lim.min}" max="${lim.max}" step="${lim.step}" value="${this.draft[key]}" /><small>${lim.unit}</small></label>`;
+    }).join('');
+    const drives = DRIVETRAINS.map((drive) => `
+      <button class="chip-opt ${this.draft.drivetrain === drive ? 'selected' : ''}" data-action="drive" data-arg="${drive}">
+        <b>${t(`car.drive.${drive}` as TranslationKey)}</b>
+      </button>`).join('');
+
+    this.set(`
+      <div class="creator-modal">
+        <div class="creator-head">
+          <h1>${this.editingId ? t('garage.editCar') : t('garage.createCar')}</h1>
+          <button class="btn small" data-action="cancelCarForm">${t('garage.cancel')}</button>
+        </div>
+        <div class="creator-grid">
+          <div class="creator-image">
+            <img id="creator-preview" src="${this.draftImage ?? './assets/cars/audi-quattro.png'}" alt="coche" />
+            <label class="btn small" for="creator-upload">${t('garage.carImage')}</label>
+            <input id="creator-upload" type="file" accept="image/png,.png" class="hidden" />
+            <p class="hint" id="creator-size">${this.sizeHint()}</p>
+            <p class="hint">${t('garage.imageHint')}</p>
+            ${this.lastGarage?.opts.badImage ? `<p class="hint danger">${t('garage.badImage')}</p>` : ''}
+          </div>
+          <div class="creator-fields">
+            <label class="field"><span>${t('garage.carName')}</span><input id="car-name" type="text" maxlength="24" value="${escapeHtml(this.draft.name)}" /></label>
+            ${fields}
+            <div class="field drive-field">
+              <span>${t('car.drivetrain')}</span>
+              <div class="setup-options" id="drive-options">${drives}</div>
+            </div>
+            <button class="btn primary" data-action="createCar">${this.editingId ? t('garage.save') : t('garage.create')}</button>
+          </div>
+        </div>
+      </div>
+    `);
+  }
+
+  showResult(result: StageResult, money: number, muted: boolean): void {
+    this.set(`
+      <h1 class="success">${t('result.title')}</h1>
+      <div class="result-grid">
+        <div><span>${t('result.time')}</span><b>${formatTime(result.time)}</b></div>
+        <div><span>${t('result.cp')}</span><b>${result.checkpoints}/${result.totalCheckpoints}</b></div>
+        <div><span>${t('result.prize')}</span><b class="gold">+${result.prize} €</b></div>
+        <div><span>${t('result.money')}</span><b>${money} €</b></div>
+      </div>
+      ${this.toggleButtons(muted)}
+      <button class="btn primary wide" data-action="next">${t('result.next')}</button>
+    `);
+  }
+
+  showGameOver(reason: GameOverReason, stats: Stats, muted: boolean): void {
+    this.set(`
+      <h1 class="fail">${t('gameover.title')}</h1>
+      <p class="subtitle">${t(`gameover.${reason}` as TranslationKey)}</p>
+      <div class="result-grid">
+        <div><span>${t('gameover.stages')}</span><b>${stats.stagesCompleted}</b></div>
+        <div><span>${t('gameover.best')}</span><b>${formatTime(stats.bestTime)}</b></div>
+        <div><span>${t('gameover.distance')}</span><b>${(stats.totalDistance / 1000).toFixed(1)} km</b></div>
+        <div><span>${t('gameover.earned')}</span><b class="gold">${stats.totalEarned} €</b></div>
+        <div><span>${t('gameover.spent')}</span><b>${stats.totalSpent} €</b></div>
+      </div>
+      ${this.toggleButtons(muted)}
+      <div class="menu-actions">
+        <button class="btn primary" data-action="restart">${t('gameover.restart')}</button>
+        <button class="btn" data-action="menu">${t('gameover.menu')}</button>
+      </div>
+    `);
+  }
+
+  showPause(): void {
+    this.set(`
+      <h1>${t('pause.title')}</h1>
+      <div class="menu-actions">
+        <button class="btn primary" data-action="resume">${t('pause.resume')}</button>
+        <button class="btn danger-btn" data-action="quit">${t('pause.quit')}</button>
+      </div>
+    `);
+  }
+}

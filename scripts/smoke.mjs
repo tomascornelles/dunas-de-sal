@@ -52,7 +52,8 @@ try {
   check('menú visible', await page.locator('.menu-logo h1').isVisible());
   check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
   check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
-  check('versión y botón de actualización', (await page.locator('[data-action="update"]').textContent()).includes('0.1.0'));
+  check('versión y botón de actualización', await page.locator('[data-action="update"]').first().isVisible()
+    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.1.0'));
   await page.locator('[data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
@@ -165,6 +166,10 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   check('pausa funciona', await page.locator('[data-action="resume"]').isVisible());
+  check('opciones en pausa', await page.locator('[data-action="invert"]').isVisible()
+    && await page.locator('[data-action="sound"]').isVisible()
+    && await page.locator('[data-action="update"]').isVisible());
+  check('info de partida en pausa', (await page.locator('.pause-info').textContent()).includes('ETAPA'));
   await page.locator('[data-action="resume"]').click();
   await page.waitForTimeout(200);
   await page.keyboard.press('KeyP');

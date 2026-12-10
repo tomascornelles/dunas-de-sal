@@ -263,6 +263,7 @@ export class Ui {
         <button class="btn primary" data-action="new">${t('menu.new')}</button>
         ${hasSave ? `<button class="btn" data-action="continue">${t('menu.continue')}</button>` : ''}
         <button class="btn" data-action="openGarage">${t('menu.garage')}</button>
+        <button class="btn" data-action="update">${t('menu.update')} · v${APP_VERSION}</button>
       </div>
       ${this.toggleButtons(muted)}
       <div class="menu-info">
@@ -459,13 +460,15 @@ export class Ui {
     `);
   }
 
-  showPause(): void {
+  showPause(muted: boolean, info = ''): void {
     this.set(`
       <h1>${t('pause.title')}</h1>
+      ${info ? `<p class="hint pause-info">${escapeHtml(info)}</p>` : ''}
       <div class="menu-actions">
         <button class="btn primary" data-action="resume">${t('pause.resume')}</button>
         <button class="btn danger-btn" data-action="quit">${t('pause.quit')}</button>
       </div>
+      ${this.toggleButtons(muted)}
     `);
   }
 }

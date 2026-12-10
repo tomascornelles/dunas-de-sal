@@ -288,7 +288,16 @@ export class App {
     if (this.phase !== 'race') return;
     this.phase = 'pause';
     this.audio.silenceEngine();
-    this.ui.showPause();
+    this.ui.showPause(this.audio.isMuted(), this.pauseInfo());
+  }
+
+  private pauseInfo(): string {
+    if (!this.stage || !this.car) return '';
+    return [
+      t('hud.stage', { stage: this.stage.stageNumber }),
+      t('hud.cp', { done: this.car.checkpointIndex, total: this.stage.checkpoints.length }),
+      this.currentSpec().name,
+    ].join(' · ');
   }
 
   private resume(): void {
@@ -477,7 +486,7 @@ export class App {
       case 'menu': this.ui.showMenu(!!this.save.run, this.audio.isMuted()); break;
       case 'garage': if (this.run) this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions()); break;
       case 'cars': this.ui.showCarManager(this.garageOptions()); break;
-      case 'pause': this.ui.showPause(); break;
+      case 'pause': this.ui.showPause(this.audio.isMuted(), this.pauseInfo()); break;
       case 'race':
         this.hud.refreshTexts();
         break;

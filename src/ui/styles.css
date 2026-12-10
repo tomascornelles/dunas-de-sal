@@ -118,6 +118,7 @@ p { margin: 6px 0; line-height: 1.5; }
 .bar i.bad { background: var(--bad); }
 .part-actions { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
 .hint { color: var(--muted); font-size: 11px; }
+.pause-info { text-align: center; font-size: 12px; color: var(--sand); margin-bottom: 18px; }
 .hint.danger { color: var(--warn); }
 .section-title { margin-top: 22px; }
 .setup-title { margin-top: 14px; }

@@ -1,6 +1,6 @@
 # Sistema de versiones
 
-La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.1.0** y aparece en el menú y en el taller.
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.2.0** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
 
 ## Reglas
 
@@ -36,6 +36,13 @@ Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
 El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
 
 ## Historial
+
+### 0.2.0
+
+- Controles móviles por gestos, sin botones en pantalla.
+- Botón de actualización y versión visible en el inicio y en la pausa.
+- Menú de pausa con idioma, sonido, invertir giro, actualización e info de la partida.
+- Corrección: el coche permanece fijo y mirando arriba también con «Invertir giro».
 
 ### 0.1.0
 

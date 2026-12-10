@@ -52,6 +52,7 @@ try {
   check('menú visible', await page.locator('.menu-logo h1').isVisible());
   check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
   check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
+  check('versión y botón de actualización', (await page.locator('[data-action="update"]').textContent()).includes('0.1.0'));
   await page.locator('[data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));

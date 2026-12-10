@@ -5,6 +5,7 @@ import { SETUP_CATEGORIES } from '../game/setup';
 import type { SavedRun, Stats } from '../core/storage';
 import type { TranslationKey } from '../core/i18n';
 import { BASE_SPEC, DRIVETRAINS, SPEC_LIMITS, type CarSpec, type DriveTrain, type SpecKey } from '../game/carSpec';
+import { APP_VERSION } from '../version';
 
 export interface UiCallbacks {
   newRun(): void;
@@ -19,6 +20,7 @@ export interface UiCallbacks {
   toggleLang(): void;
   toggleSound(): void;
   toggleInvert(): void;
+  updateApp(): void;
   repair(part: PartKey, amount: number): void;
   refuel(amount: number): void;
   setSetup(key: SetupKey, value: string): void;
@@ -80,9 +82,16 @@ export class Ui {
   private editingId: string | null = null;
   private creatorFromManager = false;
   private invertRotation = false;
+  private updateStatus = '';
 
   setInvertRotation(value: boolean): void {
     this.invertRotation = value;
+  }
+
+  setUpdateStatus(text: string): void {
+    this.updateStatus = text;
+    const el = this.root.querySelector<HTMLElement>('#update-status');
+    if (el) el.textContent = text;
   }
 
   constructor(root: HTMLElement, cb: UiCallbacks) {
@@ -166,6 +175,7 @@ export class Ui {
       case 'lang': this.cb.toggleLang(); break;
       case 'sound': this.cb.toggleSound(); break;
       case 'invert': this.cb.toggleInvert(); break;
+      case 'update': this.cb.updateApp(); break;
       case 'repair': {
         const [part, amount] = (arg ?? '').split(':');
         this.cb.repair(part as PartKey, Number(amount));
@@ -240,6 +250,8 @@ export class Ui {
         <button class="chip" data-action="lang"><span>${t('menu.language')}</span><b>${locale === 'es' ? t('lang.es') : t('lang.en')}</b></button>
         <button class="chip" data-action="sound"><span>${t('menu.sound')}</span><b>${muted ? t('common.off') : t('common.on')}</b></button>
         <button class="chip" data-action="invert"><span>${t('menu.invert')}</span><b>${this.invertRotation ? t('common.on') : t('common.off')}</b></button>
+        <button class="chip" data-action="update"><span>${t('menu.update')}</span><b id="update-status">${this.updateStatus || `v${APP_VERSION}`}</b></button>
+        <span class="chip"><span>${t('menu.version')}</span><b>v${APP_VERSION}</b></span>
       </div>`;
   }
 

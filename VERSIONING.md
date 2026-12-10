@@ -1,0 +1,45 @@
+# Sistema de versiones
+
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.1.0** y aparece en el menú y en el taller.
+
+## Reglas
+
+| Cambio | Incremento | Ejemplo |
+|---|---|---|
+| **Nueva funcionalidad** | `+0.1` en la parte menor | `0.1.0 → 0.2.0` |
+| **Corrección de errores** | `+0.0.1` en el parche | `0.2.0 → 0.2.1` |
+| **Cambio incompatible** | `+1.0.0` en la mayor | `0.2.1 → 1.0.0` |
+
+- Un bump de **menor** reinicia el parche a `0` (`0.1.2 → 0.2.0`).
+- Un bump de **mayor** reinicia menor y parche a `0`.
+- Nunca se reutiliza una versión ya publicada.
+
+## Dónde se guarda
+
+- `package.json` → campo `"version"`.
+- `src/version.ts` → constante `APP_VERSION`.
+- Etiqueta de Git: `vX.Y.Z` (por ejemplo `v0.1.0`).
+- Este documento → sección «Historial».
+
+Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
+
+## Procedimiento de release
+
+1. Decidir el incremento según la tabla anterior.
+2. Actualizar `package.json` y `src/version.ts`.
+3. Añadir una entrada al historial de este fichero con la fecha y los cambios.
+4. `npm test && npm run build` (y `npm run smoke` si cambia la interacción).
+5. Commit: `Release vX.Y.Z`.
+6. `git tag vX.Y.Z && git push origin main --tags`.
+7. Netlify despliega automáticamente desde `main`.
+
+El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
+
+## Historial
+
+### 0.1.0
+
+- Vista superior del mapa con coche centrado y giro del terreno (opción de invertir giro).
+- Coches seleccionables y creador de coches con parámetros y física propia.
+- Controles móviles por gestos (un dedo acelera/gira, dos dedos frenan).
+- Tiles con uniones lisas y HUD con flecha y distancia al próximo control.

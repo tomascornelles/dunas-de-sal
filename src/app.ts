@@ -16,6 +16,7 @@ import { Assets } from './game/render/assets';
 import { CAR_MODELS, DEFAULT_CAR_ID, carModelSpec, isCarModelId } from './game/cars';
 import { fuelCapacity, normalizeSpec, type CarSpec } from './game/carSpec';
 import { Ui, type CarChoice, type GarageOptions } from './ui/screens';
+import { APP_VERSION } from './version';
 
 type Phase = 'menu' | 'garage' | 'cars' | 'race' | 'result' | 'gameover' | 'pause';
 
@@ -80,6 +81,7 @@ export class App {
       toggleLang: () => this.toggleLang(),
       toggleSound: () => this.toggleSound(),
       toggleInvert: () => this.toggleInvert(),
+      updateApp: () => void this.updateApp(),
       repair: (part, amount) => this.repair(part, amount),
       refuel: (amount) => this.refuel(amount),
       setSetup: (key, value) => this.setSetup(key, value),
@@ -447,6 +449,27 @@ export class App {
     saveSave(this.save);
     this.audio.click();
     this.refreshScreen();
+  }
+
+  /** Comprueba la última release y refresha el service worker de la PWA. */
+  private async updateApp(): Promise<void> {
+    this.audio.click();
+    this.ui.setUpdateStatus(t('update.checking'));
+    try {
+      const res = await fetch('https://api.github.com/repos/tomascornelles/dunas-de-sal/releases/latest');
+      if (res.ok) {
+        const latest = String((await res.json() as { tag_name?: string }).tag_name ?? '').replace(/^v/, '');
+        if (latest && latest !== APP_VERSION) {
+          this.ui.setUpdateStatus(`${t('update.available')} ${latest}`);
+          return;
+        }
+      }
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.update();
+      this.ui.setUpdateStatus(t('update.ok'));
+    } catch {
+      this.ui.setUpdateStatus(t('update.error'));
+    }
   }
 
   private refreshScreen(): void {

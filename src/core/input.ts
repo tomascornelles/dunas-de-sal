@@ -9,9 +9,19 @@ const KEY_RIGHT = ['ArrowRight', 'KeyD'];
 const KEY_GAS = ['ArrowUp', 'KeyW'];
 const KEY_BRAKE = ['ArrowDown', 'KeyS', 'Space'];
 
+interface TouchGesture {
+  active: boolean;
+  id: number | null;
+  startX: number;
+  steer: number;
+  multi: boolean;
+  brakeUntil: number;
+}
+
 export class Input {
   private keys = new Set<string>();
-  private touch = { left: false, right: false, gas: false, brake: false };
+  private gesture: TouchGesture = { active: false, id: null, startX: 0, steer: 0, multi: false, brakeUntil: 0 };
+  private touchEnabled = false;
   private pauseQueued = false;
   private gamepadPrevPause = false;
   private unlockCallback: (() => void) | null = null;
@@ -28,27 +38,62 @@ export class Input {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
 
-    document.querySelectorAll<HTMLButtonElement>('#touch [data-control]').forEach((btn) => {
-      const name = btn.dataset.control as keyof typeof this.touch;
-      const down = (e: PointerEvent) => {
-        e.preventDefault();
-        btn.setPointerCapture(e.pointerId);
-        this.touch[name] = true;
-        btn.classList.add('active');
-        this.unlock();
-      };
-      const up = (e: PointerEvent) => {
-        e.preventDefault();
-        this.touch[name] = false;
-        btn.classList.remove('active');
-      };
-      btn.addEventListener('pointerdown', down);
-      btn.addEventListener('pointerup', up);
-      btn.addEventListener('pointercancel', up);
-      btn.addEventListener('lostpointercapture', up);
-    });
-
     document.addEventListener('pointerdown', () => this.unlock(), { passive: true });
+
+    // Controles móviles por gestos: 1 dedo acelera y gira al deslizar, soltar frena,
+    // 2 dedos frenan (y desde parado meten la marcha atrás).
+    const canvas = document.getElementById('game');
+    if (canvas) {
+      canvas.addEventListener('touchstart', (e) => {
+        if (!this.touchEnabled) return;
+        e.preventDefault();
+        this.unlock();
+        if (e.touches.length >= 2) {
+          this.gesture.multi = true;
+          this.gesture.active = false;
+          this.gesture.steer = 0;
+          return;
+        }
+        const t = e.touches[0];
+        this.gesture.active = true;
+        this.gesture.id = t.identifier;
+        this.gesture.startX = t.clientX;
+        this.gesture.steer = 0;
+        this.gesture.multi = false;
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (!this.touchEnabled || !this.gesture.active || this.gesture.id === null) return;
+        e.preventDefault();
+        const t = [...e.touches].find((p) => p.identifier === this.gesture.id);
+        if (!t) return;
+        this.gesture.steer = Math.max(-1, Math.min(1, (t.clientX - this.gesture.startX) / 80));
+      }, { passive: false });
+
+      const end = (e: TouchEvent) => {
+        if (e.touches.length < 2) this.gesture.multi = false;
+        if (this.gesture.active && this.gesture.id !== null
+          && [...e.changedTouches].some((p) => p.identifier === this.gesture.id)) {
+          this.gesture.active = false;
+          this.gesture.id = null;
+          this.gesture.steer = 0;
+          this.gesture.brakeUntil = performance.now() + 320;
+        }
+      };
+      canvas.addEventListener('touchend', end, { passive: true });
+      canvas.addEventListener('touchcancel', end, { passive: true });
+    }
+  }
+
+  setTouchEnabled(enabled: boolean): void {
+    if (!enabled) {
+      this.gesture.active = false;
+      this.gesture.id = null;
+      this.gesture.steer = 0;
+      this.gesture.multi = false;
+      this.gesture.brakeUntil = 0;
+    }
+    this.touchEnabled = enabled;
   }
 
   onUnlock(cb: () => void): void {
@@ -74,10 +119,20 @@ export class Input {
     let gas = 0;
     let brake = 0;
 
-    if (KEY_LEFT.some((k) => this.keys.has(k)) || this.touch.left) steer -= 1;
-    if (KEY_RIGHT.some((k) => this.keys.has(k)) || this.touch.right) steer += 1;
-    if (KEY_GAS.some((k) => this.keys.has(k)) || this.touch.gas) gas = 1;
-    if (KEY_BRAKE.some((k) => this.keys.has(k)) || this.touch.brake) brake = 1;
+    if (KEY_LEFT.some((k) => this.keys.has(k))) steer -= 1;
+    if (KEY_RIGHT.some((k) => this.keys.has(k))) steer += 1;
+    if (KEY_GAS.some((k) => this.keys.has(k))) gas = 1;
+    if (KEY_BRAKE.some((k) => this.keys.has(k))) brake = 1;
+
+    if (this.touchEnabled) {
+      const g = this.gesture;
+      if (g.active && !g.multi) {
+        gas = 1;
+        steer += g.steer;
+      }
+      const brakePulse = g.multi ? 1 : Math.max(0, (g.brakeUntil - performance.now()) / 320);
+      brake = Math.max(brake, brakePulse);
+    }
 
     const pads = navigator.getGamepads?.() ?? [];
     for (const pad of pads) {

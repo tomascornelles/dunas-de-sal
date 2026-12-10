@@ -27,7 +27,6 @@ export class App {
   private canvas = document.getElementById('game') as HTMLCanvasElement;
   private uiRoot = document.getElementById('ui') as HTMLElement;
   private hudRoot = document.getElementById('hud') as HTMLElement;
-  private touchRoot = document.getElementById('touch') as HTMLElement;
   private pauseBtn = document.getElementById('pause-btn') as HTMLButtonElement;
 
   private assets = new Assets();
@@ -55,8 +54,6 @@ export class App {
   private demoStage = generateStage(0x0dacab12, 0);
   private demoCar = createCar(this.demoStage.start, freshParts(), 100);
   private demoIndex = 0;
-
-  private coarsePointer = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
   constructor() {
     this.save = loadSave() ?? {
@@ -238,10 +235,6 @@ export class App {
     this.ui.hide();
     this.phase = 'race';
     this.pauseBtn.classList.remove('hidden');
-    if (this.coarsePointer) {
-      this.touchRoot.classList.remove('hidden');
-      this.touchRoot.classList.add('show');
-    }
     this.audio.unlock();
   }
 
@@ -309,9 +302,6 @@ export class App {
 
   private hideRaceControls(): void {
     this.pauseBtn.classList.add('hidden');
-    this.touchRoot.classList.add('hidden');
-    this.touchRoot.classList.remove('show');
-    this.touchRoot.querySelectorAll<HTMLElement>('[data-control]').forEach((b) => b.classList.remove('active'));
   }
 
   private repair(part: PartKey, amount: number): void {
@@ -531,6 +521,7 @@ export class App {
     const rawDt = this.lastFrame ? (now - this.lastFrame) / 1000 : 0;
     const dt = Math.min(0.1, Math.max(0, rawDt));
     this.lastFrame = now;
+    this.input.setTouchEnabled(this.phase === 'race');
 
     if (this.phase === 'race' && this.car && this.stage) {
       if (this.input.consumePause()) this.pause();

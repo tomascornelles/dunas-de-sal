@@ -187,6 +187,37 @@ try {
   await page.waitForTimeout(150);
   check('cambio de idioma a inglés', (await page.locator('[data-action="new"]').textContent()).toLowerCase().includes('new run'));
 
+  // ---- Controles móviles por gestos (sin botones) ----
+  const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const mp = await mobileCtx.newPage();
+  mp.on('pageerror', (e) => errors.push(`mobile pageerror: ${e.message}`));
+  await mp.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await mp.waitForTimeout(500);
+  await mp.locator('[data-action="new"]').click();
+  await mp.waitForTimeout(250);
+  await mp.locator('[data-action="start"]').click();
+  await mp.waitForTimeout(300);
+  check('sin botones táctiles en móvil', await mp.locator('#touch').count() === 0);
+  const gesture = (type, touches, changed = touches) => mp.evaluate(({ type, touches, changed }) => {
+    const c = document.getElementById('game');
+    const mk = (p) => new Touch({ identifier: p.id, target: c, clientX: p.x, clientY: p.y });
+    c.dispatchEvent(new TouchEvent(type, {
+      touches: touches.map(mk), changedTouches: changed.map(mk), bubbles: true, cancelable: true,
+    }));
+  }, { type, touches, changed });
+  await gesture('touchstart', [{ id: 1, x: 195, y: 400 }]);
+  await mp.waitForTimeout(120);
+  check('un dedo acelera', await mp.evaluate(() => window.__dakar.input.get().gas === 1));
+  await gesture('touchmove', [{ id: 1, x: 275, y: 400 }]);
+  check('deslizar gira a la derecha', await mp.evaluate(() => window.__dakar.input.get().steer > 0.5));
+  await gesture('touchend', [], [{ id: 1, x: 275, y: 400 }]);
+  await mp.waitForTimeout(60);
+  check('soltar el dedo frena', await mp.evaluate(() => window.__dakar.input.get().brake > 0));
+  await gesture('touchstart', [{ id: 2, x: 100, y: 400 }, { id: 3, x: 280, y: 400 }]);
+  check('dos dedos frenan', await mp.evaluate(() => window.__dakar.input.get().brake === 1));
+  await mp.screenshot({ path: `${OUT}/dakar-mobile.png` });
+  await mobileCtx.close();
+
   console.log(`\nErrores capturados: ${errors.length}`);
   for (const e of errors) console.log(`  - ${e}`);
 } finally {

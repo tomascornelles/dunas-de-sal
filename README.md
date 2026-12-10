@@ -18,10 +18,12 @@ La PWA funciona offline: manifest, service worker, iconos y banco de assets se g
 
 | Acción | Teclado | Móvil | Mando |
 |---|---|---|---|
-| Acelerar | W / Arriba | GAS | RT / A |
-| Frenar y marcha atrás | S / Abajo / Espacio | FRENO | LT / B |
-| Girar | A / D o Izquierda / Derecha | ◀ ▶ | Stick izquierdo |
+| Acelerar | W / Arriba | Mantener **un dedo** en la pantalla | RT / A |
+| Frenar y marcha atrás | S / Abajo / Espacio | **Dos dedos**; soltar el dedo frena brevemente | LT / B |
+| Girar | A / D o Izquierda / Derecha | **Deslizar** el dedo: izquierda/derecha | Stick izquierdo |
 | Pausar | P / ESC | botón II | Start |
+
+En móvil **no hay botones de gas/freno/giro**: todo se hace con gestos sobre la pantalla. Un dedo acelera y su desplazamiento horizontal gira (80 px ≈ media vuelta); al soltar se aplica un frenazo corto; dos dedos frenan continuamente y, desde parado, engranan la marcha atrás.
 
 ## Vista superior
 

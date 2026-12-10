@@ -23,6 +23,7 @@ function pickProp(roll: number, surface: number): PropKind {
   return 'rock';
 }
 
+/** Partículas en coordenadas locales del coche: +y siempre es "detrás" en pantalla. */
 interface Particle {
   x: number;
   y: number;
@@ -87,14 +88,11 @@ export class Renderer {
     if (car.speed > 35 && intensity > 0.08) {
       const count = Math.min(5, Math.floor(intensity * 4) + 1);
       for (let i = 0; i < count; i++) {
-        const back = 26 + this.rng() * 14;
-        const bx = car.x - Math.cos(car.moveAngle) * back + (this.rng() - 0.5) * 26;
-        const by = car.y - Math.sin(car.moveAngle) * back + (this.rng() - 0.5) * 26;
-        const drift = 30 + this.rng() * 70;
         this.particles.push({
-          x: bx, y: by,
-          vx: -Math.cos(car.moveAngle) * drift + (this.rng() - 0.5) * 50,
-          vy: -Math.sin(car.moveAngle) * drift + (this.rng() - 0.5) * 50,
+          x: (this.rng() - 0.5) * 26,
+          y: 26 + this.rng() * 14,
+          vx: (this.rng() - 0.5) * 50,
+          vy: 30 + this.rng() * 70,
           life: 0.9 + this.rng() * 0.8, maxLife: 1.7,
         });
       }
@@ -102,8 +100,8 @@ export class Renderer {
     if (car.shake > 0.3 && this.rng() < 0.35) {
       for (let i = 0; i < 5; i++) {
         this.particles.push({
-          x: car.x + (this.rng() - 0.5) * 45,
-          y: car.y + (this.rng() - 0.5) * 45,
+          x: (this.rng() - 0.5) * 45,
+          y: (this.rng() - 0.5) * 45,
           vx: (this.rng() - 0.5) * 90, vy: (this.rng() - 0.5) * 90,
           life: 0.8 + this.rng() * 0.6, maxLife: 1.4,
         });
@@ -203,8 +201,9 @@ export class Renderer {
       else drawCarTopDown(ctx, car, zero, 0, 0, this.assets.getCarImage(), this.assets.getCarSize(), true, this.invertRotation);
     }
 
-    this.drawParticles(zero, 0, 0);
     ctx.restore();
+    // El polvo se dibuja en pantalla, detrás del coche, sin seguir el giro del mundo.
+    this.drawParticles(cx, cy);
   }
 
   private drawCheckpoint(index: number, x: number, y: number, r: number, car: CarState, cam: Camera, cx: number, cy: number): void {
@@ -311,10 +310,10 @@ export class Renderer {
     ctx.stroke();
   }
 
-  private drawParticles(cam: Camera, cx: number, cy: number): void {
+  private drawParticles(cx: number, cy: number): void {
     const ctx = this.ctx;
     for (const p of this.particles) {
-      const sp = project(p.x, p.y, cam, cx, cy);
+      const sp = { x: cx + p.x * VIEW_SCALE, y: cy + p.y * VIEW_SCALE };
       const k = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = `rgba(238,214,172,${k * 0.3})`;
       ctx.beginPath();

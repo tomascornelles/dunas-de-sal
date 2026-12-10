@@ -1,5 +1,5 @@
 import type { CarState } from '../types';
-import { project, VIEW_SCALE, type Camera } from './topdown';
+import { project, VIEW_SCALE, worldRotationForHeading, type Camera } from './topdown';
 
 /** Dibuja el sprite directamente sobre el suelo: 1 px del PNG = 1 unidad del mundo. */
 export function drawCarTopDown(
@@ -11,6 +11,7 @@ export function drawCarTopDown(
   image: CanvasImageSource | null,
   size: { width: number; height: number } = { width: 36, height: 36 },
   cameraRelative = false,
+  invertRotation = false,
 ): void {
   const p = project(car.x, car.y, cam, cx, cy);
   const w = size.width * VIEW_SCALE;
@@ -25,7 +26,8 @@ export function drawCarTopDown(
   ctx.fillStyle = '#1a120c';
   ctx.beginPath();
   const long = Math.max(w, h);
-  ctx.ellipse(p.x + 3 + jx, p.y + 4 + jy, long * 0.46, long * 0.26, car.angle, 0, Math.PI * 2);
+  ctx.ellipse(p.x + 3 + jx, p.y + 4 + jy, long * 0.46, long * 0.26,
+    invertRotation ? -car.angle : car.angle, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -33,9 +35,9 @@ export function drawCarTopDown(
   const facingOffset = size.width > size.height ? -Math.PI / 2 : 0;
   ctx.save();
   ctx.translate(p.x + jx, p.y + jy);
-  // Con la cámara girada, el giro local + el giro del mundo dejan el frente arriba.
+  // Compensa el giro del mundo (también si está invertido) para que el frente quede arriba.
   void cameraRelative;
-  ctx.rotate(car.angle + Math.PI / 2 + facingOffset);
+  ctx.rotate(carScreenRotation(car.angle, invertRotation, facingOffset));
   if (image) {
     ctx.drawImage(image, -w / 2, -h / 2, w, h);
   } else {
@@ -43,6 +45,11 @@ export function drawCarTopDown(
     ctx.fillRect(-w / 2, -h / 2, w, h);
   }
   ctx.restore();
+}
+
+/** Giro local del sprite que deja su frente arriba tras aplicar el giro del mundo. */
+export function carScreenRotation(angle: number, invert = false, facingOffset = 0): number {
+  return -worldRotationForHeading(angle, invert) + facingOffset;
 }
 
 /** Frente del sprite en coordenadas de pantalla (para tests). */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { VIEW_SCALE, project, spriteRotationForHeading, unproject } from '../src/game/render/topdown';
-import { spriteFront } from '../src/game/render/carTopDown';
+import { VIEW_SCALE, project, spriteRotationForHeading, unproject, worldRotationForHeading } from '../src/game/render/topdown';
+import { carScreenRotation, spriteFront } from '../src/game/render/carTopDown';
 import { CAR_MODELS, DEFAULT_CAR_ID, isCarModelId } from '../src/game/cars';
 
 const CAM = { x: 100, y: 200 };
@@ -34,6 +34,16 @@ describe('vista superior', () => {
       const angle = (i / 24) * Math.PI * 2;
       const front = spriteFront(spriteRotationForHeading(angle));
       expect(cosineSimilarity(front, { x: Math.cos(angle), y: Math.sin(angle) })).toBeGreaterThan(0.999);
+    }
+  });
+
+  it('el coche no gira en pantalla, también con el giro invertido', () => {
+    for (const invert of [false, true]) {
+      for (let i = 0; i < 24; i++) {
+        const angle = (i / 24) * Math.PI * 2;
+        const total = worldRotationForHeading(angle, invert) + carScreenRotation(angle, invert);
+        expect(Math.abs(Math.atan2(Math.sin(total), Math.cos(total)))).toBeLessThan(1e-9);
+      }
     }
   });
 

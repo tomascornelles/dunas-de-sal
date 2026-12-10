@@ -1,6 +1,6 @@
 import { hash2, mulberry32 } from '../../core/rng';
 import { type CarState, type Checkpoint, type StageData } from '../types';
-import { VIEW_SCALE, project, type Camera } from './topdown';
+import { VIEW_SCALE, project, worldRotationForHeading, type Camera } from './topdown';
 import { createTileSprites, TILE_SPRITE_SIZE, type TileSprites } from './tiles';
 import { PROP_KINDS, type Assets, type PropKind } from './assets';
 import { drawCarTopDown } from './carTopDown';
@@ -129,7 +129,7 @@ export class Renderer {
     ctx.fillRect(0, 0, this.width, this.height);
 
     // El rumbo del mundo se alinea con arriba en pantalla: giro = -(rumbo + 90°).
-    const rot = (car.angle + Math.PI / 2) * (this.invertRotation ? 1 : -1);
+    const rot = worldRotationForHeading(car.angle, this.invertRotation);
     const co = Math.cos(rot), si = Math.sin(rot);
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const [sx, sy] of [[0, 0], [this.width, 0], [0, this.height], [this.width, this.height]]) {
@@ -200,7 +200,7 @@ export class Renderer {
     for (const item of drawables) {
       if (item.kind === 'rock') this.drawRock(stage, stage.obstacles[item.index], zero, 0, 0);
       else if (item.kind === 'prop') this.drawProp(item.propKind, item.variant, item.wx, item.wy, zero, 0, 0);
-      else drawCarTopDown(ctx, car, zero, 0, 0, this.assets.getCarImage(), this.assets.getCarSize(), true);
+      else drawCarTopDown(ctx, car, zero, 0, 0, this.assets.getCarImage(), this.assets.getCarSize(), true, this.invertRotation);
     }
 
     this.drawParticles(zero, 0, 0);

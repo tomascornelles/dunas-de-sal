@@ -31,7 +31,7 @@ export function spriteRotationForHeading(angle: number): number {
   return angle + Math.PI / 2;
 }
 
-/** Giro global del mundo para que el rumbo del coche quede arriba en pantalla. */
-export function worldRotationForHeading(angle: number, invert = false): number {
-  return spriteRotationForHeading(angle) * (invert ? 1 : -1);
+/** Giro global del mundo: el rumbo del coche siempre queda arriba en pantalla. */
+export function worldRotationForHeading(angle: number): number {
+  return -spriteRotationForHeading(angle);
 }

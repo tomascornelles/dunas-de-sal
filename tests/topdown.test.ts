@@ -37,13 +37,13 @@ describe('vista superior', () => {
     }
   });
 
-  it('el coche no gira en pantalla, también con el giro invertido', () => {
-    for (const invert of [false, true]) {
-      for (let i = 0; i < 24; i++) {
-        const angle = (i / 24) * Math.PI * 2;
-        const total = worldRotationForHeading(angle, invert) + carScreenRotation(angle, invert);
-        expect(Math.abs(Math.atan2(Math.sin(total), Math.cos(total)))).toBeLessThan(1e-9);
-      }
+  it('el coche no gira en pantalla y el rumbo siempre apunta arriba', () => {
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      const total = worldRotationForHeading(angle) + carScreenRotation(angle);
+      expect(Math.abs(Math.atan2(Math.sin(total), Math.cos(total)))).toBeLessThan(1e-9);
+      const screenHeading = angle + worldRotationForHeading(angle);
+      expect(Math.atan2(Math.sin(screenHeading + Math.PI / 2), Math.cos(screenHeading + Math.PI / 2))).toBeCloseTo(0, 6);
     }
   });
 

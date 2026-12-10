@@ -64,7 +64,7 @@ export class App {
     if (!['es', 'en'].includes(this.save.locale)) this.save.locale = 'es';
     setLocale(this.save.locale);
     this.audio.setMuted(this.save.muted);
-    this.renderer.setInvertRotation(this.save.invertRotation);
+    this.input.setInvertRotation(this.save.invertRotation);
     this.applyCarSelection();
     this.stats = loadStats();
 
@@ -453,7 +453,7 @@ export class App {
 
   private toggleInvert(): void {
     this.save.invertRotation = !this.save.invertRotation;
-    this.renderer.setInvertRotation(this.save.invertRotation);
+    this.input.setInvertRotation(this.save.invertRotation);
     this.ui.setInvertRotation(this.save.invertRotation);
     saveSave(this.save);
     this.audio.click();

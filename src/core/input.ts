@@ -22,6 +22,7 @@ export class Input {
   private keys = new Set<string>();
   private gesture: TouchGesture = { active: false, id: null, startX: 0, steer: 0, multi: false, brakeUntil: 0 };
   private touchEnabled = false;
+  private invertSteer = false;
   private pauseQueued = false;
   private gamepadPrevPause = false;
   private unlockCallback: (() => void) | null = null;
@@ -83,6 +84,11 @@ export class Input {
       canvas.addEventListener('touchend', end, { passive: true });
       canvas.addEventListener('touchcancel', end, { passive: true });
     }
+  }
+
+  /** «Invertir giro» invierte el sentido del volante, no la rotación del mundo. */
+  setInvertRotation(value: boolean): void {
+    this.invertSteer = value;
   }
 
   setTouchEnabled(enabled: boolean): void {
@@ -149,7 +155,7 @@ export class Input {
     }
 
     return {
-      steer: Math.max(-1, Math.min(1, steer)),
+      steer: Math.max(-1, Math.min(1, this.invertSteer ? -steer : steer)),
       gas: Math.max(0, Math.min(1, gas)),
       brake: Math.max(0, Math.min(1, brake)),
     };

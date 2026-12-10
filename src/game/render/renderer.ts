@@ -47,11 +47,6 @@ export class Renderer {
   private rng = mulberry32(0x5eed);
   private width = 0;
   private height = 0;
-  private invertRotation = false;
-
-  setInvertRotation(value: boolean): void {
-    this.invertRotation = value;
-  }
 
   constructor(canvas: HTMLCanvasElement, private assets: Assets) {
     this.canvas = canvas;
@@ -127,7 +122,7 @@ export class Renderer {
     ctx.fillRect(0, 0, this.width, this.height);
 
     // El rumbo del mundo se alinea con arriba en pantalla: giro = -(rumbo + 90°).
-    const rot = worldRotationForHeading(car.angle, this.invertRotation);
+    const rot = worldRotationForHeading(car.angle);
     const co = Math.cos(rot), si = Math.sin(rot);
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const [sx, sy] of [[0, 0], [this.width, 0], [0, this.height], [this.width, this.height]]) {
@@ -198,7 +193,7 @@ export class Renderer {
     for (const item of drawables) {
       if (item.kind === 'rock') this.drawRock(stage, stage.obstacles[item.index], zero, 0, 0);
       else if (item.kind === 'prop') this.drawProp(item.propKind, item.variant, item.wx, item.wy, zero, 0, 0);
-      else drawCarTopDown(ctx, car, zero, 0, 0, this.assets.getCarImage(), this.assets.getCarSize(), true, this.invertRotation);
+      else drawCarTopDown(ctx, car, zero, 0, 0, this.assets.getCarImage(), this.assets.getCarSize(), true);
     }
 
     ctx.restore();

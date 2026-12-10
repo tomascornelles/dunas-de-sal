@@ -1,6 +1,6 @@
 # Sistema de versiones
 
-La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.2.1** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.2.2** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
 
 ## Reglas
 
@@ -36,6 +36,11 @@ Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
 El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
 
 ## Historial
+
+### 0.2.2
+
+- La PWA recarga automáticamente cuando un service worker nuevo toma el control (evita quedarse con builds antiguos en móvil).
+- Prueba E2E de que el terreno no se desplaza lateralmente durante un giro sostenido.
 
 ### 0.2.1
 

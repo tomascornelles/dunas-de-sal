@@ -53,7 +53,7 @@ try {
   check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
   check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
   check('versión y botón de actualización', await page.locator('[data-action="update"]').first().isVisible()
-    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.2.1'));
+    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.2.2'));
   await page.locator('[data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
@@ -157,6 +157,18 @@ try {
   await page.keyboard.up('ArrowUp');
   check('el coche acelera', Number(await page.locator('#tacho').getAttribute('data-speed')) > 0);
   check('el cronómetro avanza', (await page.locator('#hud-time').textContent()) !== '00:00.0');
+  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(800);
+  check('giro sin desplazamiento lateral del terreno', await page.evaluate(() => {
+    const c = window.__dakar.car;
+    const rot = -(c.angle + Math.PI / 2);
+    const sx = Math.cos(rot) * c.vx - Math.sin(rot) * c.vy;
+    const sy = Math.sin(rot) * c.vx + Math.cos(rot) * c.vy;
+    return Math.abs(Math.atan2(sy, sx) + Math.PI / 2) < 0.1;
+  }));
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('ArrowUp');
   check('coche centrado y cámara sin adelanto', await page.evaluate(() => {
     const a = window.__dakar;
     return Math.abs(a.renderer.camera.x - a.car.x) < 0.01 && Math.abs(a.renderer.camera.y - a.car.y) < 0.01;

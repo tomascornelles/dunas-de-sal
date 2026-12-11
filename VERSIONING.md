@@ -1,6 +1,6 @@
 # Sistema de versiones
 
-La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.2.6** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.2.7** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
 
 ## Reglas
 
@@ -36,6 +36,10 @@ Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
 El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
 
 ## Historial
+
+### 0.2.7
+
+- Salir de la pista frena de verdad al coche: frenada extra al entrar en tierra suelta a alta velocidad, sin dejarlo inmóvil al circular despacio.
 
 ### 0.2.6
 

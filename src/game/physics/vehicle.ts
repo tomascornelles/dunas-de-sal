@@ -23,6 +23,9 @@ const BASE_ENGINE = 34;
 const RPM_PER_SPEED = 16;
 const DRAG_K = 0.00013;
 const BASE_LAT_GRIP = 125;
+/** Fuera del corredor el coche come velocidad, pero puede seguir avanzando despacio. */
+const OFFROAD_BRAKE_FROM = 140;
+const OFFROAD_BRAKE = 0.9;
 
 export interface VehicleStepResult {
   collision: number;
@@ -121,6 +124,7 @@ export function stepVehicle(
   const topFactor = Math.pow(fx.topSpeed, 2.5) / p.topSpeed * Math.max(0.15, props.speed);
   const dragForce = (DRAG_K * vLong * Math.abs(vLong) + (0.006 + props.wear * 0.003) * vLong + Math.sign(vLong) * props.rough * 3) * p.drag / topFactor;
   let aLong = drive - (vLong > -2 ? brakeDemand : 0) - dragForce;
+  if (surface === SURFACE.OFFROAD) aLong -= Math.max(0, vLong - OFFROAD_BRAKE_FROM) * OFFROAD_BRAKE;
 
   // Marcha atrás al frenar detenido
   if (input.brake > 0 && vLong < 3) aLong -= 42 * input.brake;

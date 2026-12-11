@@ -100,6 +100,25 @@ describe('física del coche', () => {
     expect(forwardSpeed).toBeGreaterThan(20);
   });
 
+  it('frena con fuerza al acelerar yendo marcha atrás', () => {
+    const grid = 360;
+    const stage = {
+      seed: 1, stageNumber: 1, nameIndex: 0,
+      tiles: new Uint8Array(grid * grid).fill(SURFACE.DIRT),
+      heights: new Float32Array(grid * grid),
+      grid, tileSize: 64,
+      path: [{ x: 1000, y: 1000 }, { x: 3000, y: 1000 }],
+      pathLength: 2000, checkpoints: [], obstacles: [],
+      start: { x: 2000, y: 1000, angle: 0 }, parTime: 10, worldSize: grid * 64,
+    } as Parameters<typeof stepCar>[1];
+    const c = createCar(stage.start, { engine: 100, wheels: 100, suspension: 100, tank: 100 }, 100);
+    for (let i = 0; i < 90; i++) stepCar(c, stage, { steer: 0, gas: 0, brake: 1 }, 1 / 60);
+    const before = c.vx * Math.cos(c.angle) + c.vy * Math.sin(c.angle);
+    for (let i = 0; i < 30; i++) stepCar(c, stage, { steer: 0, gas: 1, brake: 0 }, 1 / 60);
+    const after = c.vx * Math.cos(c.angle) + c.vy * Math.sin(c.angle);
+    expect(after - before).toBeGreaterThan(20);
+  });
+
   it('gira con autoridad suficiente a velocidad alta', () => {
     const stage = generateStage(0x1234abcd, 1);
     const c = createCar(stage.start, { engine: 100, wheels: 100, suspension: 100, tank: 100 }, 100);

@@ -108,7 +108,12 @@ p { margin: 8px 0; line-height: 1.4; }
 /* Botones de acción siempre arriba del todo: [ Ajustes ] [ X ]. */
 .manager-head, .creator-head, .garage-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .top-tools { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }
-.settings-btn { min-width: 88px; }
+.settings-btn {
+  min-width: 88px; height: 34px; min-height: 34px; padding: 0 12px;
+  border-radius: 8px; background: var(--card); border: 1px solid var(--border); font-size: 12px;
+}
+.head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.head-row .top-tools { margin-bottom: 0; }
 .icon-btn {
   width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   background: var(--card); border: 1px solid var(--border); border-radius: 8px;
@@ -240,7 +245,7 @@ p { margin: 8px 0; line-height: 1.4; }
 
 /* Rally por etapas: duración, dificultad y clasificaciones con pestañas. */
 .rally-setup { max-width: 720px; margin: 0 auto; text-align: center; }
-.rally-setup h1 { color: var(--text); }
+.rally-setup h1 { color: var(--text); text-align: left; }
 .rally-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 8px 0 16px; }
 .rally-difficulty { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rally-option { text-align: center; min-height: 56px; padding: 8px; }
@@ -252,7 +257,8 @@ p { margin: 8px 0; line-height: 1.4; }
 .tab.selected { background: #f3fcff; border-color: var(--link); color: var(--link); }
 .standings-panel { width: min(760px, 100%); }
 .standings-panel .result-grid { margin: 12px 0; }
-.final-head { text-align: center; }
+.final-head { text-align: left; }
+.standings-panel h1 { text-align: left; }
 .standings-wrap { max-height: 32vh; overflow-y: auto; margin: 8px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .standings { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .standings th { position: sticky; top: 0; z-index: 1; background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }

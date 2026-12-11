@@ -709,8 +709,10 @@ export class Ui {
         <div class="pause-info-card car"><b>${escapeHtml(info.car)}</b></div>
       </div>` : '';
     this.set(`
-      ${this.topTools()}
-      <h1>${t('pause.title')}</h1>
+      <div class="head-row">
+        <h1>${t('pause.title')}</h1>
+        ${this.topTools()}
+      </div>
       ${cards}
       <div class="menu-actions vertical">
         <button class="btn primary big" data-action="resume">${t('pause.resume')}</button>

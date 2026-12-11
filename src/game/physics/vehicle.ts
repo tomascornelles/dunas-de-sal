@@ -114,7 +114,7 @@ export function stepVehicle(
     drive *= p.drive;
     drive *= props.accel;
     drive *= clamp((MAX_RPM - car.rpm) / 700, 0, 1);
-    // Marcha atrás: el acelerador empuja hacia delante hasta detener el retroceso
+    // Empuje inicial hacia delante al estar retrocediendo.
     if (vLong < -1) drive += 75 * input.gas;
   }
   const tractionLimit = maxLat * 1.1 * fx.traction * p.tractionLimit;
@@ -124,7 +124,9 @@ export function stepVehicle(
   // Cada superficie limita su propia punta: fuera de pista la rodadura frena al coche.
   const topFactor = Math.pow(fx.topSpeed, 2.5) / p.topSpeed * Math.max(0.15, props.speed);
   const dragForce = (DRAG_K * vLong * Math.abs(vLong) + (0.006 + props.wear * 0.003) * vLong + Math.sign(vLong) * props.rough * 3) * p.drag / topFactor;
-  let aLong = drive - (vLong > -2 ? brakeDemand : 0) - dragForce;
+  // Al ir marcha atrás, pisar el acelerador frena con más fuerza antes de avanzar.
+  const reverseBrake = vLong < -8 && input.gas > 0 ? 240 * input.gas : 0;
+  let aLong = drive - (vLong > -2 ? brakeDemand : 0) + reverseBrake - dragForce;
   if (surface === SURFACE.OFFROAD) aLong -= Math.max(0, vLong - OFFROAD_BRAKE_FROM) * OFFROAD_BRAKE;
 
   // Marcha atrás al frenar detenido

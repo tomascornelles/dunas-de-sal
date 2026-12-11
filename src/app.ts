@@ -16,7 +16,7 @@ import { DEFAULT_SETUP } from './game/setup';
 import { Assets } from './game/render/assets';
 import { CAR_MODELS, DEFAULT_CAR_ID, carModelSpec, isCarModelId } from './game/cars';
 import { fuelCapacity, normalizeSpec, type CarSpec } from './game/carSpec';
-import { Ui, type CarChoice, type FinalView, type GarageOptions, type ResultView } from './ui/screens';
+import { Ui, type CarChoice, type FinalView, type GarageOptions, type PauseInfo, type ResultView } from './ui/screens';
 import { APP_VERSION } from './version';
 
 type Phase = 'menu' | 'rallySetup' | 'garage' | 'cars' | 'countdown' | 'race' | 'result' | 'final' | 'gameover' | 'pause';
@@ -410,13 +410,14 @@ export class App {
     this.ui.showPause(this.audio.isMuted(), this.pauseInfo());
   }
 
-  private pauseInfo(): string {
-    if (!this.stage || !this.car) return '';
-    return [
-      t(this.run && this.run.stageCount > 0 ? 'hud.stageOf' : 'hud.stage', { stage: this.stage.stageNumber, total: this.run?.stageCount ?? 0 }),
-      t('hud.cp', { done: this.car.checkpointIndex, total: this.stage.checkpoints.length }),
-      this.currentSpec().name,
-    ].join(' · ');
+  private pauseInfo(): PauseInfo {
+    if (!this.stage || !this.car) return { stage: '', controls: '', car: '' };
+    const total = this.run?.stageCount ?? 0;
+    return {
+      stage: total > 0 ? `${this.stage.stageNumber}/${total}` : String(this.stage.stageNumber),
+      controls: `${this.car.checkpointIndex}/${this.stage.checkpoints.length}`,
+      car: this.currentSpec().name,
+    };
   }
 
   private resume(): void {

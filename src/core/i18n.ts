@@ -150,6 +150,8 @@ const es = {
   'pause.title': 'EN PAUSA',
   'pause.resume': 'CONTINUAR',
   'pause.quit': 'ABANDONAR PARTIDA',
+  'pause.stage': 'ETAPA',
+  'pause.controls': 'CONTROLES',
 
   'setup.title': 'PREPARACIÓN DAKAR',
   'setup.tires': 'Neumáticos',
@@ -399,6 +401,8 @@ const en: Record<keyof typeof es, string> = {
   'pause.title': 'PAUSED',
   'pause.resume': 'RESUME',
   'pause.quit': 'QUIT RUN',
+  'pause.stage': 'STAGE',
+  'pause.controls': 'CHECKPOINTS',
 
   'setup.title': 'DAKAR PREP',
   'setup.tires': 'Tires',

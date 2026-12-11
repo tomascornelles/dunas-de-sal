@@ -153,7 +153,7 @@ try {
     return run?.stageCount === 5 && run?.difficulty === 'dificil';
   }));
   check('taller muestra las 5 etapas', (await page.locator('.garage-head h1').textContent()).includes('1/5'));
-  check('botón salir en el taller', await page.locator('.garage-head [data-action="menu"]').isVisible());
+  check('botón salir en el taller', await page.locator('.top-tools [data-action="menu"]').isVisible());
   check('botón continuar', (await page.locator('[data-action="start"]').textContent()).includes('CONTINUAR'));
   check('solo neumáticos y presión', await page.locator('.setup-row').count() === 2);
   check('sin selector de coches en el taller', await page.locator('.car-choice').count() === 0);
@@ -274,7 +274,7 @@ try {
     return s?.createdCars?.length === 1 && s.carModel.startsWith('custom:');
   }));
 
-  await page.locator('.garage-head [data-action="menu"]').click();
+  await page.locator('.top-tools [data-action="menu"]').click();
   await page.waitForTimeout(150);
   check('salir del taller vuelve al menú', await page.locator('.menu-logo h1').isVisible());
   await page.locator('[data-action="openSettings"]').click();

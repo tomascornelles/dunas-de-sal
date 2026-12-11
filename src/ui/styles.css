@@ -56,7 +56,7 @@ button, input, select { font: inherit; color: inherit; cursor: pointer; }
   justify-content: center;
   padding: 16px;
   overflow-y: auto;
-  background: rgba(246, 233, 214, 0.96);
+  background: rgba(246, 233, 214, 0.72);
   z-index: 20;
 }
 
@@ -105,9 +105,10 @@ p { margin: 8px 0; line-height: 1.4; }
 .menu-actions.vertical .btn { width: 100%; }
 .bottom-action { display: flex; justify-content: center; margin: 20px 0 4px; }
 
-/* Botones de acción de cada pantalla: X para cerrar/volver y engranaje de ajustes. */
-.screen-head, .manager-head, .creator-head, .garage-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.screen-tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+/* Botones de acción siempre arriba del todo: [ Ajustes ] [ X ]. */
+.manager-head, .creator-head, .garage-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.top-tools { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }
+.settings-btn { min-width: 88px; }
 .icon-btn {
   width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   background: var(--card); border: 1px solid var(--border); border-radius: 8px;
@@ -115,8 +116,6 @@ p { margin: 8px 0; line-height: 1.4; }
 }
 .icon-btn.close { font-size: 26px; }
 .icon-btn:hover { border-color: var(--input-border); filter: brightness(0.96); }
-.rally-setup, .standings-panel { position: relative; }
-.rally-setup > .screen-tools, .standings-panel > .screen-tools { position: absolute; top: 0; right: 0; }
 
 /* Panel de ajustes compartido: una opción por línea. */
 .settings-overlay { position: fixed; inset: 0; background: rgba(15, 17, 17, 0.5); z-index: 30; }
@@ -166,11 +165,15 @@ p { margin: 8px 0; line-height: 1.4; }
 .part-actions { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 .hint { color: var(--muted); font-size: 13px; }
 .hint.danger { color: var(--error); }
-.pause-info {
-  text-align: center; font-size: 17px; font-weight: 700; color: var(--text);
-  margin: 16px auto; padding: 12px; background: var(--surface);
-  border: 1px solid var(--border); border-radius: 8px;
+.pause-info { display: flex; justify-content: center; align-items: stretch; gap: 12px; margin: 20px 0; flex-wrap: wrap; }
+.pause-info-card {
+  flex: 0 1 160px; min-width: 120px; padding: 14px 12px; text-align: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
 }
+.pause-info-card b { font-size: 26px; line-height: 1.15; font-weight: 700; }
+.pause-info-card span { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.pause-info-card.car b { font-size: 20px; }
 .section-title { margin-top: 20px; }
 .setup-title { margin-top: 12px; }
 .setup-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
@@ -314,6 +317,10 @@ p { margin: 8px 0; line-height: 1.4; }
   .creator-grid { grid-template-columns: 1fr; }
   .creator-image { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .panel { padding: 12px; }
+  .pause-info { gap: 8px; }
+  .pause-info-card { flex: 1 1 100px; min-width: 90px; padding: 10px 6px; }
+  .pause-info-card b { font-size: 20px; }
+  .pause-info-card.car b { font-size: 16px; }
   .result-grid { grid-template-columns: 1fr 1fr; }
   .rally-options { gap: 4px; }
   .rally-option { min-height: 52px; padding: 6px 3px; }

@@ -109,6 +109,12 @@ interface GameOverView {
   stageRows: StandingRow[];
 }
 
+export interface PauseInfo {
+  stage: string;
+  controls: string;
+  car: string;
+}
+
 export class Ui {
   private root: HTMLElement;
   private cb: UiCallbacks;
@@ -150,12 +156,12 @@ export class Ui {
     return this.iconButton(action, '×', 'close', t('common.close'));
   }
 
-  private gearBtn(): string {
-    return this.iconButton('openSettings', '⚙', 'gear', t('menu.settings'));
+  private settingsBtn(): string {
+    return `<button class="btn small settings-btn" data-action="openSettings">${t('menu.settings')}</button>`;
   }
 
-  private screenTools(closeAction?: string): string {
-    return `<div class="screen-tools">${closeAction ? this.closeBtn(closeAction) : ''}${this.gearBtn()}</div>`;
+  private topTools(closeAction?: string): string {
+    return `<div class="top-tools">${this.settingsBtn()}${closeAction ? this.closeBtn(closeAction) : ''}</div>`;
   }
 
   /** Ajustes compartidos por todas las pantallas: una opción por línea. */
@@ -382,7 +388,7 @@ export class Ui {
       </button>`).join('');
     this.set(`
       <div class="rally-setup">
-        ${this.screenTools('menu')}
+        ${this.topTools('menu')}
         <h1>${t('rally.setupTitle')}</h1>
         <p class="subtitle">${t('rally.setupSubtitle')}</p>
         <h2>${t('rally.length')}</h2>
@@ -479,11 +485,11 @@ export class Ui {
     const ready = canStart(run);
 
     this.set(`
+      ${this.topTools('menu')}
       <div class="garage-head">
         <h1>${t(stageCount > 0 ? 'garage.titleOf' : 'garage.title', { stage: stageNumber, total: stageCount })}</h1>
         <div class="garage-head-right">
           <div class="money"><span>${t('garage.money')}</span><b>${money} €</b></div>
-          ${this.screenTools('menu')}
         </div>
       </div>
       <div class="garage-grid">
@@ -536,9 +542,9 @@ export class Ui {
         </div>`;
     }).join('');
     this.set(`
+      ${this.topTools(this.carStepForRally ? 'rallyCarBack' : 'menu')}
       <div class="manager-head">
         <h1>${t(this.carStepForRally ? 'rally.carTitle' : 'garage.managerTitle')}</h1>
-        ${this.screenTools(this.carStepForRally ? 'rallyCarBack' : 'menu')}
       </div>
       <p class="hint">${t(this.carStepForRally ? 'rally.carHint' : 'garage.managerHint')}</p>
       <div class="car-list">
@@ -571,9 +577,9 @@ export class Ui {
 
     this.set(`
       <div class="creator-modal">
+        ${this.topTools('cancelCarForm')}
         <div class="creator-head">
           <h1>${this.editingId ? t('garage.editCar') : t('garage.createCar')}</h1>
-          ${this.screenTools('cancelCarForm')}
         </div>
         <div class="creator-grid">
           <div class="creator-image">
@@ -610,7 +616,7 @@ export class Ui {
     if (!view) return;
     const { result, stageNumber, rows, stageRows, lastStage } = view;
     this.set(`
-      ${this.screenTools()}
+      ${this.topTools()}
       <h1 class="success">${t('result.title')}</h1>
       <div class="result-grid">
         <div><span>${t('result.time')}</span><b>${formatTime(result.time)}</b></div>
@@ -635,7 +641,7 @@ export class Ui {
     if (!view) return;
     const { rows, stageRows, position, total, gap, bonus, stages, money, stageNumber } = view;
     this.set(`
-      ${this.screenTools()}
+      ${this.topTools()}
       <div class="final-head">
         <h1 class="success">${t('rally.finalTitle')}</h1>
         <p class="subtitle">${t('rally.finalSubtitle')}</p>
@@ -667,7 +673,7 @@ export class Ui {
     if (!view) return;
     const { reason, stats, rows, stageRows, stageNumber } = view;
     this.set(`
-      ${this.screenTools()}
+      ${this.topTools()}
       <h1 class="fail">${t('gameover.title')}</h1>
       <p class="subtitle">${t(`gameover.${reason}` as TranslationKey)}</p>
       <div class="result-grid">
@@ -694,14 +700,18 @@ export class Ui {
     }
   }
 
-  showPause(muted: boolean, info = ''): void {
+  showPause(muted: boolean, info?: PauseInfo): void {
     this.rememberMuted(muted);
+    const cards = info && (info.stage || info.controls || info.car) ? `
+      <div class="pause-info">
+        <div class="pause-info-card"><b>${escapeHtml(info.stage)}</b><span>${t('pause.stage')}</span></div>
+        <div class="pause-info-card"><b>${escapeHtml(info.controls)}</b><span>${t('pause.controls')}</span></div>
+        <div class="pause-info-card car"><b>${escapeHtml(info.car)}</b></div>
+      </div>` : '';
     this.set(`
-      <div class="screen-head">
-        <h1>${t('pause.title')}</h1>
-        ${this.screenTools()}
-      </div>
-      ${info ? `<div class="pause-info">${escapeHtml(info)}</div>` : ''}
+      ${this.topTools()}
+      <h1>${t('pause.title')}</h1>
+      ${cards}
       <div class="menu-actions vertical">
         <button class="btn primary big" data-action="resume">${t('pause.resume')}</button>
         <button class="btn danger-btn" data-action="quit">${t('pause.quit')}</button>

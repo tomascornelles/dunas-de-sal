@@ -296,7 +296,7 @@ p { margin: 8px 0; line-height: 1.4; }
 .hud-gauge-wrap { position: relative; width: 150px; height: 150px; flex: 0 0 150px; border: 0; background: none; border-radius: 0; box-shadow: none; }
 #tacho { display: block; width: 100%; height: 100%; }
 .hud-gear { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -68%); font-size: 30px; font-weight: 700; }
-.hud-fuel { display: flex; flex-direction: column; align-items: center; gap: 2px; justify-self: end; }
+.hud-fuel { display: flex; flex-direction: column; align-items: center; gap: 2px; justify-self: start; }
 .fuel-label { font-size: 9px; font-weight: 700; color: #e9c389; line-height: 1; }
 .fuel-segments { display: flex; flex-direction: column-reverse; gap: 2px; }
 .fuel-segments i { display: block; width: 14px; height: 5px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
@@ -334,7 +334,10 @@ p { margin: 8px 0; line-height: 1.4; }
   .rally-option small { font-size: 10px; }
   .standings { font-size: 11px; }
   .standings th, .standings td { padding: 4px; }
-  .hud-top { padding: 6px 8px; gap: 6px; }
+  /* El salpicadero va arriba del todo; la fila de la flecha queda justo debajo. */
+  .hud { display: flex; flex-direction: column; align-items: stretch; }
+  .hud-bottom { position: static; order: -1; }
+  .hud-top { position: static; order: 0; padding: 4px 8px 6px; gap: 6px; }
   .hud-info { min-width: 0; }
   .hud-info, .hud-nav { padding: 4px 6px; }
   .hud-info.center .hud-label { font-size: 10px; }
@@ -343,7 +346,7 @@ p { margin: 8px 0; line-height: 1.4; }
   .hud-nav { min-width: 80px; }
   .nav-arrow { width: 24px; height: 24px; }
   .nav-distance { font-size: 12px; }
-  .hud-bottom { padding: 0 4px calc(4px + env(safe-area-inset-bottom)); }
+  .hud-bottom { padding: calc(4px + env(safe-area-inset-top)) 4px 4px; }
   .hud-dashboard { gap: 6px; padding: 4px 6px; }
   .hud-gauge-wrap { width: 96px; height: 96px; flex-basis: 96px; }
   .fuel-segments i { width: 12px; height: 4px; }

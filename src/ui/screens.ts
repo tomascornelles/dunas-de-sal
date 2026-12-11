@@ -380,7 +380,6 @@ export class Ui {
     const options = STAGE_COUNTS.map((count) => `
       <button class="chip-opt rally-option ${this.stageCount === count ? 'selected' : ''}" data-action="stageCount" data-arg="${count}">
         <b>${t(`rally.count.${count}` as TranslationKey)}</b>
-        <small>${t(`rally.count.${count}.d` as TranslationKey)}</small>
       </button>`).join('');
     const difficulties = DIFFICULTIES.map((level) => `
       <button class="chip-opt rally-option ${this.difficulty === level ? 'selected' : ''}" data-action="difficulty" data-arg="${level}">
@@ -390,12 +389,9 @@ export class Ui {
       <div class="rally-setup">
         ${this.topTools('menu')}
         <h1>${t('rally.setupTitle')}</h1>
-        <p class="subtitle">${t('rally.setupSubtitle')}</p>
-        <h2>${t('rally.length')}</h2>
         <div class="rally-options">${options}</div>
         <h2>${t('rally.difficulty')}</h2>
         <div class="rally-options rally-difficulty">${difficulties}</div>
-        <p class="hint">${t('rally.standingsHint')}</p>
         <div class="menu-actions vertical">
           <button class="btn primary big" data-action="rallyStart">${t('rally.start')}</button>
         </div>

@@ -64,7 +64,7 @@ export class Renderer {
   }
 
   follow(car: CarState, _dt: number): void {
-    // El coche se queda exactamente en el centro: gira y se desplaza el terreno.
+    // El coche se queda a un cuarto de pantalla desde abajo: gira y se desplaza el terreno.
     this.camera.x = car.x;
     this.camera.y = car.y;
   }
@@ -105,7 +105,7 @@ export class Renderer {
     const ctx = this.ctx;
     const shake = car.shake * 7;
     const cx = this.width / 2 + (this.rng() - 0.5) * shake;
-    const cy = this.height / 2 + (this.rng() - 0.5) * shake;
+    const cy = this.height * 0.75 + (this.rng() - 0.5) * shake;
     const cam = this.camera;
 
     // Fondo bajo los parches de terreno (bordes orgánicos semitransparentes).

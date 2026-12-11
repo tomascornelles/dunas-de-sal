@@ -1,7 +1,7 @@
 {
   "name": "my-dakar",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "Rally Dakar infinito: etapas procedurales vistas desde arriba en PWA",
   "scripts": {

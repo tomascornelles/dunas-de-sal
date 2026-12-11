@@ -1,6 +1,6 @@
 # Sistema de versiones
 
-La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.5.0** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.5.1** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
 
 ## Reglas
 
@@ -36,6 +36,13 @@ Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
 El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
 
 ## Historial
+
+### 0.5.1
+
+- El indicador de combustible se alinea con el borde izquierdo del salpicadero, sin hueco a su izquierda.
+- En móvil el salpicadero va arriba del todo, con la fila de la flecha justo debajo.
+- El coche se queda a un cuarto de pantalla desde abajo, en lugar de en el centro.
+- La pantalla de configuración del rally pierde los textos sobre rivales y las opciones de etapas muestran solo `1`, `5`, `10`, `20` y `sin fin`.
 
 ### 0.5.0
 

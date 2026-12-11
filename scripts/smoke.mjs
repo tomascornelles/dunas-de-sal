@@ -55,7 +55,7 @@ try {
   check('panel de ajustes en el menú', await page.locator('.settings-panel').isVisible());
   check('opción de invertir giro', await page.locator('.settings-panel [data-action="invert"]').isVisible());
   check('actualización y versión en ajustes', await page.locator('.settings-panel [data-action="update"]').isVisible()
-    && (await page.locator('.settings-panel [data-action="update"]').textContent()).includes('0.5.0'));
+    && (await page.locator('.settings-panel [data-action="update"]').textContent()).includes('0.5.1'));
   await page.locator('.settings-panel [data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
@@ -123,7 +123,11 @@ try {
   await page.waitForTimeout(200);
   check('pantalla de configuración del rally', await page.locator('.rally-setup h1').isVisible());
   check('cinco duraciones de rally', await page.locator('[data-action="stageCount"]').count() === 5);
-  check('19 rivales anunciados', (await page.locator('.rally-setup .subtitle').textContent()).includes('19'));
+  check('sin textos de rivales en la configuración',
+    !(await page.locator('.rally-setup').innerText()).toLowerCase().includes('rival'));
+  check('etapas solo con 1, 5, 10, 20 y sin fin',
+    (await page.locator('.rally-options:not(.rally-difficulty) .rally-option').allInnerTexts())
+      .map((text) => text.trim()).join('|') === '1|5|10|20|sin fin');
   await page.locator('[data-action="stageCount"][data-arg="5"]').click();
   check('duración seleccionada', await page.locator('[data-action="stageCount"][data-arg="5"]')
     .evaluate((el) => el.classList.contains('selected')));
@@ -299,6 +303,16 @@ try {
   await mp.waitForFunction(() => window.__dakar.phase === 'race' && window.__dakar.input.touchEnabled,
     null, { timeout: 15000 });
   check('sin botones táctiles en móvil', await mp.locator('#touch').count() === 0);
+  check('salpicadero móvil apilado sobre la fila de la flecha', await mp.evaluate(() => {
+    const dash = document.querySelector('.hud-dashboard').getBoundingClientRect();
+    const nav = document.querySelector('.hud-nav').getBoundingClientRect();
+    return dash.bottom <= nav.top + 1;
+  }));
+  check('combustible alineado a la izquierda del salpicadero', await mp.evaluate(() => {
+    const panel = document.querySelector('.hud-dashboard').getBoundingClientRect();
+    const fuel = document.querySelector('.hud-fuel').getBoundingClientRect();
+    return fuel.left - panel.left < 14;
+  }));
   const gesture = (type, touches, changed = touches) => mp.evaluate(({ type, touches, changed }) => {
     const c = document.getElementById('game');
     const mk = (p) => new Touch({ identifier: p.id, target: c, clientX: p.x, clientY: p.y });

@@ -125,7 +125,7 @@ export function stepVehicle(
   const topFactor = Math.pow(fx.topSpeed, 2.5) / p.topSpeed * Math.max(0.15, props.speed);
   const dragForce = (DRAG_K * vLong * Math.abs(vLong) + (0.006 + props.wear * 0.003) * vLong + Math.sign(vLong) * props.rough * 3) * p.drag / topFactor;
   // Al ir marcha atrás, pisar el acelerador frena con más fuerza antes de avanzar.
-  const reverseBrake = vLong < -8 && input.gas > 0 ? 240 * input.gas : 0;
+  const reverseBrake = vLong < -20 && input.gas > 0 ? 240 * input.gas : 0;
   let aLong = drive - (vLong > -2 ? brakeDemand : 0) + reverseBrake - dragForce;
   if (surface === SURFACE.OFFROAD) aLong -= Math.max(0, vLong - OFFROAD_BRAKE_FROM) * OFFROAD_BRAKE;
 

@@ -670,7 +670,10 @@ export class App {
     const b = path[Math.min(path.length - 1, i + 1)];
     this.demoCar.x = a.x + (b.x - a.x) * f;
     this.demoCar.y = a.y + (b.y - a.y) * f;
-    this.demoCar.angle = Math.atan2(b.y - a.y, b.x - a.x);
+    // El rumbo se interpola: al cambiar de tramo el coche gira suavemente, sin saltos.
+    const target = Math.atan2(b.y - a.y, b.x - a.x);
+    const delta = Math.atan2(Math.sin(target - this.demoCar.angle), Math.cos(target - this.demoCar.angle));
+    this.demoCar.angle += delta * Math.min(1, dt * 5);
     this.demoCar.moveAngle = this.demoCar.angle;
     this.demoCar.speed = 90;
     this.renderer.follow(this.demoCar, dt);

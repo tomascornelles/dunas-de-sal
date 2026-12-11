@@ -676,6 +676,8 @@ export class App {
     this.demoCar.angle += delta * Math.min(1, dt * 5);
     this.demoCar.moveAngle = this.demoCar.angle;
     this.demoCar.speed = 90;
+    // Sin atlas cargados, dibujar generaría teselas de reserva y bloquearía el inicio.
+    if (!this.assets.ready) return;
     this.renderer.follow(this.demoCar, dt);
     this.renderer.render(this.demoStage, this.demoCar);
   }

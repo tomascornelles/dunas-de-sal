@@ -1,13 +1,13 @@
 {
   "tiles": {
-    "offroad": 128,
-    "dirt": 128,
-    "rock": 128,
-    "sand": 128,
-    "dune": 128,
-    "ravine": 128,
-    "wall": 128,
-    "unmarked": 128
+    "offroad": 64,
+    "dirt": 64,
+    "rock": 64,
+    "sand": 64,
+    "dune": 64,
+    "ravine": 64,
+    "wall": 64,
+    "unmarked": 64
   },
   "props": {
     "boulder": 3,
@@ -40,5 +40,9 @@
     36,
     36
   ],
-  "view": "top-down"
+  "view": "top-down",
+  "tileAtlas": [
+    4,
+    16
+  ]
 }

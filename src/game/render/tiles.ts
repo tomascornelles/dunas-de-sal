@@ -112,21 +112,19 @@ function makeTile(code: SurfaceCode, variant: number, mask = 0): HTMLCanvasEleme
   return canvas;
 }
 
-/** 4 variantes × 16 combinaciones de bordes (N=1, E=2, S=4, W=8). */
-export type TileSprites = Record<SurfaceCode, HTMLCanvasElement[]>;
+/** 4 variantes × 16 combinaciones de bordes (N=1, E=2, S=4, W=8).
+ *  Se generan solo las teselas que se llegan a dibujar: construir las 512
+ *  al arrancar bloqueaba el hilo casi un segundo antes de mostrar el menú. */
+export class TileSprites {
+  private cache = new Map<string, HTMLCanvasElement>();
 
-export function createTileSprites(): TileSprites {
-  const codes: SurfaceCode[] = [
-    SURFACE.OFFROAD, SURFACE.DIRT, SURFACE.ROCK, SURFACE.SAND,
-    SURFACE.DUNE, SURFACE.RAVINE, SURFACE.WALL, SURFACE.UNMARKED,
-  ];
-  const out = {} as TileSprites;
-  for (const code of codes) {
-    const list: HTMLCanvasElement[] = [];
-    for (let mask = 0; mask < 16; mask++) {
-      for (let v = 0; v < 4; v++) list[mask * 4 + v] = makeTile(code, v, mask);
+  get(code: SurfaceCode, variant: number, mask = 0): HTMLCanvasElement {
+    const key = `${code}:${mask}:${variant % 4}`;
+    let tile = this.cache.get(key);
+    if (!tile) {
+      tile = makeTile(code, variant % 4, mask);
+      this.cache.set(key, tile);
     }
-    out[code] = list;
+    return tile;
   }
-  return out;
 }

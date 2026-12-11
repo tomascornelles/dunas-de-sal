@@ -5,6 +5,18 @@ import { SURFACE, type SurfaceCode } from '../types';
 export const PROP_KINDS = ['boulder', 'rock', 'shrub', 'tuft', 'acacia', 'house', 'camel', 'person', 'post', 'flag'] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
+/** Recorte de un atlas: 4 variantes en columnas, 16 máscaras en filas. */
+export interface TileSprite {
+  image: CanvasImageSource;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
+const TILE_SIZE = 80;
+const ATLAS_VARIANTS = 4;
+
 const SURFACE_NAMES: Record<SurfaceCode, string> = {
   [SURFACE.OFFROAD]: 'offroad',
   [SURFACE.DIRT]: 'dirt',
@@ -26,7 +38,7 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
 }
 
 export class Assets {
-  private tiles: Partial<Record<SurfaceCode, (CanvasImageSource | null)[]>> = {};
+  private atlases: Partial<Record<SurfaceCode, HTMLImageElement>> = {};
   private props: Partial<Record<PropKind, (CanvasImageSource | null)[]>> = {};
   private models: Partial<Record<CarModelId, HTMLImageElement>> = {};
   private customCar: HTMLImageElement | null = null;
@@ -47,13 +59,9 @@ export class Assets {
     const jobs: Promise<void>[] = [];
     for (const code of codes) {
       const name = SURFACE_NAMES[code];
-      const list: (CanvasImageSource | null)[] = new Array(64).fill(null);
-      this.tiles[code] = list;
-      for (let mask = 0; mask < 16; mask++) {
-        for (let v = 0; v < 4; v++) {
-          jobs.push(loadImage(`${base}/tiles/${name}-${v}-${mask}.png`).then((img) => { list[mask * 4 + v] = img; }));
-        }
-      }
+      jobs.push(loadImage(`${base}/tiles/${name}-atlas.png`).then((img) => {
+        if (img) this.atlases[code] = img;
+      }));
     }
     for (const kind of PROP_KINDS) {
       const list: (CanvasImageSource | null)[] = new Array(3).fill(null);
@@ -71,8 +79,16 @@ export class Assets {
     this.ready = true;
   }
 
-  tile(code: SurfaceCode, variant: number, mask = 0): CanvasImageSource | null {
-    return this.tiles[code]?.[mask * 4 + (variant % 4)] ?? null;
+  tile(code: SurfaceCode, variant: number, mask = 0): TileSprite | null {
+    const image = this.atlases[code];
+    if (!image) return null;
+    return {
+      image,
+      sx: (variant % ATLAS_VARIANTS) * TILE_SIZE,
+      sy: mask * TILE_SIZE,
+      sw: TILE_SIZE,
+      sh: TILE_SIZE,
+    };
   }
 
   prop(kind: PropKind, variant: number): CanvasImageSource | null {

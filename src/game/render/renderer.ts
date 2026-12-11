@@ -1,7 +1,7 @@
 import { hash2, mulberry32 } from '../../core/rng';
 import { type CarState, type Checkpoint, type StageData } from '../types';
 import { VIEW_SCALE, worldRotationForHeading, type Camera } from './topdown';
-import { createTileSprites, TILE_SPRITE_SIZE, type TileSprites } from './tiles';
+import { TileSprites, TILE_SPRITE_SIZE } from './tiles';
 import { type Assets, type PropKind } from './assets';
 import { propAt } from '../stage/props';
 import { drawCarTopDown } from './carTopDown';
@@ -32,7 +32,7 @@ interface ViewBounds {
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
-  private sprites: TileSprites = createTileSprites();
+  private sprites = new TileSprites();
   private camera: Camera = { x: 0, y: 0 };
   private particles: Particle[] = [];
   private rng = mulberry32(0x5eed);
@@ -149,11 +149,18 @@ export class Renderer {
           && stage.tiles[ny * stage.grid + nx] === surface;
         const mask = (same(tx, ty - 1) ? 0 : 1) | (same(tx + 1, ty) ? 0 : 2)
           | (same(tx, ty + 1) ? 0 : 4) | (same(tx - 1, ty) ? 0 : 8);
-        const sprite = this.assets.tile(surface, variant, mask) ?? this.sprites[surface][mask * 4 + variant];
+        const atlasTile = this.assets.tile(surface, variant, mask);
         // Cada tesela es un parche con margen: se solapan y sus bordes se mezclan.
         const pad = (TILE_SPRITE_SIZE - tile) / 2;
-        ctx.drawImage(sprite, p.x - pad * VIEW_SCALE, p.y - pad * VIEW_SCALE,
-          TILE_SPRITE_SIZE * VIEW_SCALE, TILE_SPRITE_SIZE * VIEW_SCALE);
+        const dx = p.x - pad * VIEW_SCALE;
+        const dy = p.y - pad * VIEW_SCALE;
+        const dw = TILE_SPRITE_SIZE * VIEW_SCALE;
+        const dh = TILE_SPRITE_SIZE * VIEW_SCALE;
+        if (atlasTile) {
+          ctx.drawImage(atlasTile.image, atlasTile.sx, atlasTile.sy, atlasTile.sw, atlasTile.sh, dx, dy, dw, dh);
+        } else {
+          ctx.drawImage(this.sprites.get(surface, variant, mask), dx, dy, dw, dh);
+        }
 
         const prop = propAt(stage, tx, ty);
         if (prop) {

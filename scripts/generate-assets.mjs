@@ -255,13 +255,30 @@ const manifest = {
   view: 'top-down',
 };
 
-for (const [name, colors] of Object.entries(SURFACES)) {
-  manifest.tiles[name] = colors.length * 16;
-  for (let v = 0; v < colors.length; v++) {
-    for (let mask = 0; mask < 16; mask++) {
-      writePNG(`${OUT}/tiles/${name}-${v}-${mask}.png`, makeTile(name, v, mask));
+// Un atlas por terreno: 4 variantes × 16 máscaras en una sola imagen.
+// Antes se servían cientos de PNG sueltos y la PWA los precacheaba todos.
+const ATLAS_VARIANTS = 4;
+const ATLAS_MASKS = 16;
+manifest.tileAtlas = [ATLAS_VARIANTS, ATLAS_MASKS];
+
+function blit(dst, src, dx, dy) {
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) {
+      const [r, g, b, a] = src.get(x, y);
+      dst.blend(dx + x, dy + y, r, g, b, a / 255);
     }
   }
+}
+
+for (const name of Object.keys(SURFACES)) {
+  manifest.tiles[name] = ATLAS_VARIANTS * ATLAS_MASKS;
+  const atlas = createBuffer(TW * ATLAS_VARIANTS, TH * ATLAS_MASKS);
+  for (let mask = 0; mask < ATLAS_MASKS; mask++) {
+    for (let v = 0; v < ATLAS_VARIANTS; v++) {
+      blit(atlas, makeTile(name, v, mask), v * TW, mask * TH);
+    }
+  }
+  writePNG(`${OUT}/tiles/${name}-atlas.png`, atlas);
 }
 for (const kind of PROP_KINDS) {
   manifest.props[kind] = 3;

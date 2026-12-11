@@ -97,7 +97,7 @@ Velocímetro con aguja y zona roja, **velocidad dentro del reloj** y marcha en p
 
 `npm run assets` genera en `public/assets/` (con `manifest.json`):
 
-- **1024 teselas** PNG (8 terrenos × 4 variantes × 16 combinaciones de bordes N/E/S/W, 80×80 con 8 px de margen): ripples de duna, estratos y grietas de roca, rodadas de tierra, tierra agrietada del desierto, guijarros y sombreado. El renderer elige la tesela según los terrenos vecinos: los lados que siguen siendo del mismo tipo quedan **opacos hasta el borde** (unión lisa, sin costuras) y solo los lados que cambian llevan un borde orgánico con orla de hierba/arena. No se usa desenfoque: las texturas se mantienen nítidas.
+- **8 atlas de terreno** con 64 teselas cada uno (4 variantes × 16 combinaciones de bordes N/E/S/W, 80×80 con 8 px de margen): ripples de duna, estratos y grietas de roca, rodadas de tierra, tierra agrietada del desierto, guijarros y sombreado. Antes se servían cientos de PNG sueltos; agruparlos en un atlas por terreno reduce el arranque y el precache de la PWA. El renderer elige la tesela según los terrenos vecinos: los lados que siguen siendo del mismo tipo quedan **opacos hasta el borde** (unión lisa, sin costuras) y solo los lados que cambian llevan un borde orgánico con orla de hierba/arena. No se usa desenfoque: las texturas se mantienen nítidas. Si falta un atlas se generan teselas de reserva solo cuando se dibujan.
 - **30 decoraciones** (10 tipos × 3 variantes, 64×64): rocas, cantos, matorrales secos, acacias, casas de adobe, camellos, personas, postes y banderas dibujados en planta, con pesos distintos dentro y fuera de pista.
 - **5 coches** en `cars/` (Audi Quattro, Peugeot 205, Mitsubishi Pajero Evo, Nissan Navara y VW Touareg), sprites de 36×36.
 

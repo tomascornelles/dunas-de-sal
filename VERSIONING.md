@@ -1,6 +1,6 @@
 # Sistema de versiones
 
-La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.4.0** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.5.0** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
 
 ## Reglas
 
@@ -36,6 +36,11 @@ Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
 El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
 
 ## Historial
+
+### 0.5.0
+
+- Fondo cálido de arena (#F6E9D6) para la interfaz, sobre la paleta Orange Cart.
+- Elementos del HUD en cajas oscuras tipo salpicadero (#1F2429), dejando el velocímetro sin caja.
 
 ### 0.4.0
 

@@ -143,7 +143,7 @@ scripts/      PNG comunes, iconos, assets y prueba end-to-end
 
 ## Estilo (DESIGN.md)
 
-La interfaz sigue el sistema **Orange Cart** descrito en `DESIGN.md`: paleta Amazon (naranja `#FF9900`, azul marino `#232F3E`, grises `#F0F2F2`/`#D5D9D9`, teal `#007185` para selección y enlaces), tipografía **Source Sans 3** (y JetBrains Mono para código) cargada desde Google Fonts con respaldo del sistema, botones dorados degradados, tarjetas y entradas con borde de 1 px y radio 4-8 px, y elevación mínima (sin sombras decorativas). Las barras de desplazamiento usan la misma paleta. El HUD no tiene fondos degradados, bordes ni sombras: solo los elementos (texto claro con contorno oscuro, flecha, barras y velocímetro) sobre la pista.
+La interfaz sigue el sistema **Orange Cart** descrito en `DESIGN.md`: paleta Amazon (naranja `#FF9900`, azul marino `#232F3E`, teal `#007185` para selección y enlaces), tipografía **Source Sans 3** (y JetBrains Mono para código) cargada desde Google Fonts con respaldo del sistema, botones dorados degradados, tarjetas y entradas con borde de 1 px y radio 4-8 px, y elevación mínima (sin sombras decorativas). El fondo de la UI es **arena cálida `#F6E9D6`** en lugar del blanco y las barras de desplazamiento usan la misma paleta. Los elementos del HUD van en **cajas oscuras tipo salpicadero `#1F2429`** (texto claro, flecha, barras, telemetría y avisos), salvo el **velocímetro**, que se deja sin caja.
 
 ## Verificación
 

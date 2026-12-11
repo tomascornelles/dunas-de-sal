@@ -24,6 +24,7 @@ export interface UiCallbacks {
   toggleLang(): void;
   toggleSound(): void;
   toggleInvert(): void;
+  setSteerSensitivity(value: number): void;
   updateApp(): void;
   repair(part: PartKey, amount: number): void;
   refuel(amount: number): void;
@@ -133,6 +134,7 @@ export class Ui {
   private editingId: string | null = null;
   private creatorFromManager = false;
   private invertRotation = false;
+  private steerSensitivity = 1;
   private updateStatus = '';
   private muted = false;
   private settingsOpen = false;
@@ -142,6 +144,10 @@ export class Ui {
 
   setInvertRotation(value: boolean): void {
     this.invertRotation = value;
+  }
+
+  setSteerSensitivity(value: number): void {
+    this.steerSensitivity = value;
   }
 
   private rememberMuted(muted: boolean): void {
@@ -160,8 +166,8 @@ export class Ui {
     return `<button class="btn small settings-btn" data-action="openSettings">${t('menu.settings')}</button>`;
   }
 
-  private topTools(closeAction?: string): string {
-    return `<div class="top-tools">${this.settingsBtn()}${closeAction ? this.closeBtn(closeAction) : ''}</div>`;
+  private topTools(closeAction?: string, extra = ''): string {
+    return `<div class="top-tools">${extra}${this.settingsBtn()}${closeAction ? this.closeBtn(closeAction) : ''}</div>`;
   }
 
   /** Ajustes compartidos por todas las pantallas: una opción por línea. */
@@ -175,6 +181,12 @@ export class Ui {
         <button class="setting-row" data-action="lang"><span>${t('menu.language')}</span><b>${locale === 'es' ? t('lang.es') : t('lang.en')} ›</b></button>
         <button class="setting-row" data-action="sound"><span>${t('menu.sound')}</span>${toggle(!this.muted)}</button>
         <button class="setting-row" data-action="invert"><span>${t('menu.invert')}</span>${toggle(this.invertRotation)}</button>
+        <div class="setting-row slider-row">
+          <span>${t('menu.steerSensitivity')}</span>
+          <input id="steer-sensitivity" class="pixel-slider" type="range" min="50" max="150" step="5"
+            value="${Math.round(this.steerSensitivity * 100)}" aria-label="${t('menu.steerSensitivity')}">
+          <b id="steer-sensitivity-value">${Math.round(this.steerSensitivity * 100)} %</b>
+        </div>
         <button class="setting-row" data-action="update"><span>${t('menu.update')}</span><b id="update-status">${this.updateStatus || `v${APP_VERSION}`}</b></button>
         <button class="setting-row" data-action="controls"><span>${t('menu.controls')}</span><b>${this.controlsOpen ? '−' : '+'}</b></button>
         ${this.controlsOpen ? `<p class="settings-help">${t('menu.controlsText')}</p>` : ''}
@@ -199,6 +211,13 @@ export class Ui {
   }
 
   private onChange(input: HTMLInputElement | HTMLSelectElement): void {
+    if (input.id === 'steer-sensitivity') {
+      const value = Number(input.value) / 100;
+      this.cb.setSteerSensitivity(value);
+      const label = this.root.querySelector<HTMLElement>('#steer-sensitivity-value');
+      if (label) label.textContent = `${input.value} %`;
+      return;
+    }
     if (input.id === 'creator-upload') {
       const file = (input as HTMLInputElement).files?.[0];
       if (!file) return;
@@ -481,7 +500,7 @@ export class Ui {
     const ready = canStart(run);
 
     this.set(`
-      ${this.topTools('menu')}
+      ${this.topTools('menu', `<button class="btn small primary start-btn" data-action="start" ${ready ? '' : 'disabled'}>${t('garage.start')}</button>`)}
       <div class="garage-head">
         <h1>${t(stageCount > 0 ? 'garage.titleOf' : 'garage.title', { stage: stageNumber, total: stageCount })}</h1>
         <div class="garage-head-right">
@@ -508,9 +527,6 @@ export class Ui {
           <h2 class="section-title setup-title">${t('setup.title')}</h2>
           <div class="setup-list">${setupRows}</div>
         </div>
-      </div>
-      <div class="bottom-action">
-        <button class="btn primary big" data-action="start" ${ready ? '' : 'disabled'}>${t('garage.start')}</button>
       </div>
     `, 'garage-panel');
   }

@@ -31,15 +31,15 @@ interface SectionSpec {
 /** Tramos alternos: rectas rápidas, curvas cerradas y zonas abiertas sin pista. */
 function buildSections(rng: () => number): Section[] {
   const fast = (): SectionSpec => ({
-    kind: 'fast', surface: rng() < 0.5 ? SURFACE.DIRT : SURFACE.SAND, weight: randRange(rng, 0.7, 1),
+    kind: 'fast', surface: rng() < 0.5 ? SURFACE.DIRT : SURFACE.SAND, weight: randRange(rng, 0.45, 0.7),
   });
   const middle: SectionSpec[] = shuffle(rng, [
-    { kind: 'tech', surface: SURFACE.ROCK, weight: randRange(rng, 1, 1.3) },
-    { kind: 'tech', surface: SURFACE.DIRT, weight: randRange(rng, 0.9, 1.2) },
-    { kind: 'tech', surface: SURFACE.RAVINE, weight: randRange(rng, 0.75, 1) },
-    { kind: 'tech', surface: SURFACE.ROCK, weight: randRange(rng, 0.8, 1.1) },
-    { kind: 'open', surface: SURFACE.UNMARKED, weight: randRange(rng, 0.45, 0.65) },
-    { kind: 'open', surface: SURFACE.DUNE, weight: randRange(rng, 0.55, 0.8) },
+    { kind: 'tech', surface: SURFACE.ROCK, weight: randRange(rng, 1.3, 1.7) },
+    { kind: 'tech', surface: SURFACE.DIRT, weight: randRange(rng, 1.2, 1.6) },
+    { kind: 'tech', surface: SURFACE.RAVINE, weight: randRange(rng, 1, 1.4) },
+    { kind: 'tech', surface: SURFACE.ROCK, weight: randRange(rng, 1.1, 1.5) },
+    { kind: 'open', surface: SURFACE.UNMARKED, weight: randRange(rng, 0.4, 0.6) },
+    { kind: 'open', surface: SURFACE.DUNE, weight: randRange(rng, 0.5, 0.7) },
   ]);
   // La salida siempre es tierra firme: arranca limpia y con buen agarre.
   const specs: SectionSpec[] = [{ kind: 'fast', surface: SURFACE.DIRT, weight: 0.8 }, ...middle, fast()];
@@ -87,20 +87,22 @@ function buildNodes(rng: () => number, sections: Section[]): { nodes: Vec[]; hor
     const f = i / steps;
     const section = sectionAt(sections, Math.min(0.9999, f));
     if (section.kind === 'fast') {
-      slope += randRange(rng, -0.09, 0.09);
-      slope *= 0.97;
+      slope += randRange(rng, -0.11, 0.11);
+      slope *= 0.96;
     } else if (section.kind === 'tech') {
       // Horquillas frecuentes: el tramo técnico serpentea de verdad.
-      if (i % 7 === 0 && rng() < 0.6) slope = -slope * randRange(rng, 0.55, 1.15);
-      slope += randRange(rng, -0.55, 0.55);
-      slope *= 0.86;
+      if (i % 5 === 0 && rng() < 0.72) slope = -slope * randRange(rng, 0.6, 1.2);
+      slope += randRange(rng, -0.7, 0.7);
+      slope *= 0.83;
     } else {
-      slope += randRange(rng, -0.25, 0.25);
-      slope *= 0.9;
+      slope += randRange(rng, -0.3, 0.3);
+      slope *= 0.88;
     }
+    // Onda de fondo: curvas amplias y continuas además de las horquillas.
+    slope += Math.sin(f * Math.PI * 5 + cross * 0.01) * 0.12;
     // Tracción muy suave hacia el centro para que la meta quede cerca del borde opuesto.
     slope += (GRID / 2 - lateral) * 0.00035;
-    slope = Math.max(-1.9, Math.min(1.9, slope));
+    slope = Math.max(-2.1, Math.min(2.1, slope));
     lateral += slope * advance;
     if (lateral < MARGIN) { lateral = MARGIN; slope = Math.abs(slope) * 0.5; }
     if (lateral > GRID - MARGIN) { lateral = GRID - MARGIN; slope = -Math.abs(slope) * 0.5; }

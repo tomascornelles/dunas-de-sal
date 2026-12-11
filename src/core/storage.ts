@@ -38,6 +38,8 @@ export interface SaveData {
   carSpec: CarSpec | null;
   createdCars: CreatedCar[];
   invertRotation: boolean;
+  /** Multiplicador de la sensibilidad del volante (0,5–1,5; 1 = normal). */
+  steerSensitivity: number;
 }
 
 export interface Stats {
@@ -60,6 +62,10 @@ const defaultStats: Stats = {
   totalSpent: 0,
   runs: 0,
 };
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
 
 function safeParse<T>(raw: string | null): T | null {
   if (!raw) return null;
@@ -86,6 +92,8 @@ export function loadSave(): SaveData | null {
     fresh.carModel = validId(fresh.carModel) ? fresh.carModel : DEFAULT_CAR_ID;
     fresh.carSpec = fresh.carSpec ? normalizeSpec(fresh.carSpec) : null;
     fresh.invertRotation = !!fresh.invertRotation;
+    const sensitivity = Number(fresh.steerSensitivity);
+    fresh.steerSensitivity = Number.isFinite(sensitivity) ? clamp(sensitivity, 0.5, 1.5) : 1;
     if (fresh.run) {
       fresh.run.setup = normalizeSetup(fresh.run.setup);
       fresh.run.carSprite = fresh.run.carSprite ?? null;
@@ -112,6 +120,7 @@ export function loadSave(): SaveData | null {
     carSpec: null,
     createdCars: [],
     invertRotation: false,
+    steerSensitivity: 1,
     run: run
       ? { ...run, setup: DEFAULT_SETUP, carSprite: null, carModel: DEFAULT_CAR_ID, carSpec: null, stageCount: 0, difficulty: 'normal', results: [] }
       : null,

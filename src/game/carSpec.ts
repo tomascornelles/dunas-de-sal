@@ -144,15 +144,20 @@ export function derivePhysics(spec: CarSpec, fuel = spec.tank): CarPhysics {
     oversteer = 0;
   }
 
+  // Coche corto y ligero = Radio de giro menor. El largo castiga la inercia de
+  // guiñada (brazo de palanca) y el peso reduce la capacidad de girar.
+  const size = clamp(BASE_SPEC.length / spec.length, 0.55, 1.8);
+  const lightness = clamp(1 / Math.pow(mass, 0.15), 0.8, 1.25);
+
   return {
     drive: clamp(powerWeight, 0.3, 3.2),
     grip: clamp((spec.drivetrain === 'AWD' ? 1.1 : spec.drivetrain === 'FWD' ? 1 : 0.95) * (0.9 + 0.1 * mass), 0.4, 1.8),
     brake: clamp(spec.braking / 100 / Math.pow(mass, 0.45), 0.35, 2),
-    steer: clamp(spec.handling / 100 / Math.pow(mass, 0.25), 0.5, 1.7),
+    steer: clamp(spec.handling / 100 / Math.pow(mass, 0.25) * size * lightness, 0.5, 2.1),
     drag: clamp(aero, 0.5, 1.8),
     stability: clamp(aero, 0.6, 1.7),
     topSpeed: clamp(Math.sqrt(powerWeight) / Math.pow(aero, 0.25), 0.55, 1.8),
-    inertia: clamp(mass, 0.5, 2.6),
+    inertia: clamp(mass * Math.pow(spec.length / BASE_SPEC.length, 1.5), 0.35, 3),
     wear: clamp(Math.pow(mass, 0.35) / trust * tractionLimit, 0.4, 2.8),
     damage: clamp(Math.pow(mass, 0.4) / trust, 0.4, 2.8),
     fuel: clamp(0.55 + 0.45 * powerWeight + 0.25 * (mass - 1) + (spec.drivetrain === 'AWD' ? 0.12 : 0), 0.5, 2.6),

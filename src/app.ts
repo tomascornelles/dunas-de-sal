@@ -68,12 +68,13 @@ export class App {
   constructor() {
     this.save = loadSave() ?? {
       version: 2, locale: 'es', muted: false, run: null,
-      carSprite: null, carModel: DEFAULT_CAR_ID, carSpec: null, createdCars: [], invertRotation: false,
+      carSprite: null, carModel: DEFAULT_CAR_ID, carSpec: null, createdCars: [], invertRotation: false, steerSensitivity: 1,
     };
     if (!['es', 'en'].includes(this.save.locale)) this.save.locale = 'es';
     setLocale(this.save.locale);
     this.audio.setMuted(this.save.muted);
     this.input.setInvertRotation(this.save.invertRotation);
+    this.input.setSteerSensitivity(this.save.steerSensitivity);
     this.applyCarSelection();
     this.stats = loadStats();
 
@@ -93,6 +94,7 @@ export class App {
       toggleLang: () => this.toggleLang(),
       toggleSound: () => this.toggleSound(),
       toggleInvert: () => this.toggleInvert(),
+      setSteerSensitivity: (value) => this.setSteerSensitivity(value),
       updateApp: () => void this.updateApp(),
       repair: (part, amount) => this.repair(part, amount),
       refuel: (amount) => this.refuel(amount),
@@ -103,6 +105,7 @@ export class App {
       badCar: () => { this.badImage = true; this.refreshScreen(); },
     });
     this.ui.setInvertRotation(this.save.invertRotation);
+    this.ui.setSteerSensitivity(this.save.steerSensitivity);
 
     this.input.onUnlock(() => this.audio.unlock());
     this.pauseBtn.addEventListener('click', () => this.pause());
@@ -291,6 +294,7 @@ export class App {
     this.renderer.reset(this.car);
     this.hud.refreshTexts();
     this.hud.show();
+    this.updateHud(0);
     this.hud.countdown('3', 'red');
     this.ui.hide();
     this.phase = 'countdown';
@@ -582,6 +586,13 @@ export class App {
     this.refreshScreen();
   }
 
+  private setSteerSensitivity(value: number): void {
+    this.save.steerSensitivity = Math.max(0.5, Math.min(1.5, value));
+    this.input.setSteerSensitivity(this.save.steerSensitivity);
+    this.ui.setSteerSensitivity(this.save.steerSensitivity);
+    saveSave(this.save);
+  }
+
   /** Comprueba la última release y refresha el service worker de la PWA. */
   private async updateApp(): Promise<void> {
     this.audio.click();
@@ -661,6 +672,14 @@ export class App {
     if (breakdown) this.gameOver(breakdown);
   }
 
+  private updateHud(dt: number): void {
+    if (!this.car || !this.stage) return;
+    this.hud.update(
+      this.car, this.stage, this.raceTime, dt, this.lastSplit,
+      this.run?.setup ?? DEFAULT_SETUP, this.currentSpec(), this.run?.stageCount ?? 0,
+    );
+  }
+
   private updateDemo(dt: number): void {
     const path = this.demoStage.path;
     this.demoIndex = (this.demoIndex + dt * 1.6) % (path.length - 1);
@@ -705,6 +724,7 @@ export class App {
         this.pauseBtn.classList.remove('hidden');
         this.audio.go();
       }
+      this.updateHud(dt);
       this.renderer.render(this.stage, this.car);
     } else if (this.phase === 'race' && this.car && this.stage) {
       if (this.input.consumePause()) this.pause();
@@ -724,7 +744,7 @@ export class App {
           this.renderer.follow(this.car, dt);
           this.renderer.updateParticles(this.stage, this.car, dt);
           this.renderer.render(this.stage, this.car);
-          this.hud.update(this.car, this.stage, this.raceTime, dt, this.lastSplit, this.run?.setup ?? DEFAULT_SETUP, this.currentSpec(), this.run?.stageCount ?? 0);
+          this.updateHud(dt);
         }
       }
     } else if ((this.phase === 'pause' || this.phase === 'result' || this.phase === 'final' || this.phase === 'gameover') && this.car && this.stage) {

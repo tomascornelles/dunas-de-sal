@@ -140,6 +140,9 @@ p { margin: 8px 0; line-height: 1.4; }
 .setting-row:hover { border-color: var(--input-border); }
 .setting-row > span { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
 .setting-row b { font-size: 13px; color: var(--text); }
+.slider-row { flex-wrap: wrap; gap: 4px 8px; }
+.slider-row > span { flex: 1 1 100%; }
+.pixel-slider { flex: 1; min-width: 0; accent-color: var(--primary); }
 .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .toggle i { position: relative; width: 30px; height: 16px; border-radius: 999px; background: var(--border); }
 .toggle i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); transition: left 0.15s ease; }
@@ -156,8 +159,9 @@ p { margin: 8px 0; line-height: 1.4; }
 .money { text-align: right; }
 .money span { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
 .money b { font-size: 21px; color: var(--text); }
-.garage-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; margin-top: 16px; }
-.part-row { margin-bottom: 12px; }
+.garage-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 12px; margin-top: 8px; }
+.part-row { margin-bottom: 6px; }
+.start-btn { min-width: 96px; }
 .part-name { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
 .part-name b { text-transform: uppercase; font-weight: 700; }
 .part-name span { color: var(--muted); }
@@ -179,8 +183,9 @@ p { margin: 8px 0; line-height: 1.4; }
 .pause-info-card b { font-size: 26px; line-height: 1.15; font-weight: 700; }
 .pause-info-card span { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
 .pause-info-card.car b { font-size: 20px; }
-.section-title { margin-top: 20px; }
-.setup-title { margin-top: 12px; }
+.section-title { margin-top: 12px; }
+.setup-title { margin-top: 8px; }
+.garage-panel h2 { margin-bottom: 8px; }
 .setup-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 .garage-panel .setup-list { grid-template-columns: 1fr; gap: 8px; }
 .garage-panel .setup-row { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -317,9 +322,13 @@ p { margin: 8px 0; line-height: 1.4; }
 .hud-countdown.green { color: var(--success); font-size: 40px; }
 .pause-btn { position: absolute; top: 10px; right: 12px; z-index: 30; }
 
-@media (max-width: 720px) {
+/* En móvil estrecho sí apilamos el taller; a 720 px caben dos columnas. */
+@media (max-width: 560px) {
   .garage-grid { grid-template-columns: 1fr; }
-  .setup-list, .garage-panel .setup-list { grid-template-columns: 1fr; }
+  .garage-panel .setup-list { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
   .creator-grid { grid-template-columns: 1fr; }
   .creator-image { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .panel { padding: 12px; }

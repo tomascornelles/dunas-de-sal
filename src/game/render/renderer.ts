@@ -71,14 +71,18 @@ export class Renderer {
 
   updateParticles(_stage: StageData, car: CarState, dt: number): void {
     const intensity = Math.max(car.dust, car.wheelspin * 0.9);
+    // En marcha atrás el polvo sale por delante: las partículas viven en
+    // coordenadas del coche, con el morro siempre arriba en pantalla.
+    const reverse = car.vx * Math.cos(car.angle) + car.vy * Math.sin(car.angle) < -2;
+    const side = reverse ? -1 : 1;
     if (car.speed > 35 && intensity > 0.08) {
       const count = Math.min(5, Math.floor(intensity * 4) + 1);
       for (let i = 0; i < count; i++) {
         this.particles.push({
           x: (this.rng() - 0.5) * 26,
-          y: 26 + this.rng() * 14,
+          y: side * (26 + this.rng() * 14),
           vx: (this.rng() - 0.5) * 50,
-          vy: 30 + this.rng() * 70,
+          vy: side * (30 + this.rng() * 70),
           life: 0.9 + this.rng() * 0.8, maxLife: 1.7,
         });
       }

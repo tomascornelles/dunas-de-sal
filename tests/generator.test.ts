@@ -36,6 +36,16 @@ describe('generador de etapas', () => {
     expect(stage.parTime).toBeLessThan(220);
   });
 
+  it('el trazado serpentea con curvas frecuentes', () => {
+    let turn = 0;
+    for (let i = 2; i < stage.path.length; i++) {
+      const a1 = Math.atan2(stage.path[i - 1].y - stage.path[i - 2].y, stage.path[i - 1].x - stage.path[i - 2].x);
+      const a2 = Math.atan2(stage.path[i].y - stage.path[i - 1].y, stage.path[i].x - stage.path[i - 1].x);
+      turn += Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1)));
+    }
+    expect(turn).toBeGreaterThan(35);
+  });
+
   it('los checkpoints están ordenados y sobre la pista', () => {
     expect(stage.checkpoints.length).toBeGreaterThanOrEqual(4);
     expect(stage.checkpoints.length).toBeLessThanOrEqual(8);

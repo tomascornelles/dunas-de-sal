@@ -26,6 +26,7 @@ export class Input {
   private gesture: TouchGesture = { active: false, id: null, startX: 0, steer: 0, multi: false, brakeUntil: 0 };
   private touchEnabled = false;
   private invertSteer = false;
+  private steerSensitivity = 1;
   private pauseQueued = false;
   private gamepadPrevPause = false;
   private unlockCallback: (() => void) | null = null;
@@ -96,6 +97,11 @@ export class Input {
     this.invertSteer = value;
   }
 
+  /** 1 = normal; valores mayores giran más, menores giran menos. */
+  setSteerSensitivity(value: number): void {
+    if (Number.isFinite(value)) this.steerSensitivity = Math.max(0.5, Math.min(1.5, value));
+  }
+
   setTouchEnabled(enabled: boolean): void {
     if (!enabled) {
       this.gesture.active = false;
@@ -160,7 +166,7 @@ export class Input {
     }
 
     return {
-      steer: Math.max(-1, Math.min(1, this.invertSteer ? -steer : steer)),
+      steer: Math.max(-1, Math.min(1, (this.invertSteer ? -steer : steer) * this.steerSensitivity)),
       gas: Math.max(0, Math.min(1, gas)),
       brake: Math.max(0, Math.min(1, brake)),
     };

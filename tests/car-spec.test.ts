@@ -49,6 +49,16 @@ describe('datos del coche', () => {
     expect(derivePhysics(spec, 160).brake).toBeLessThan(derivePhysics(spec, 0).brake);
   });
 
+  it('un coche corto y ligero gira más que uno largo y pesado', () => {
+    const longHeavySpec = { ...BASE_SPEC, mass: 2600, length: 70 };
+    const shortLightSpec = { ...BASE_SPEC, mass: 800, length: 20 };
+    const longHeavy = derivePhysics(longHeavySpec);
+    const shortLight = derivePhysics(shortLightSpec);
+    expect(shortLight.steer).toBeGreaterThan(longHeavy.steer * 1.5);
+    expect(shortLight.inertia).toBeLessThan(longHeavy.inertia);
+    expect(drive(shortLightSpec).yaw).toBeGreaterThan(drive(longHeavySpec).yaw);
+  });
+
   it('el depósito del coche escala la capacidad del setup', () => {
     expect(fuelCapacity(DEFAULT_SETUP, BASE_SPEC)).toBe(100);
     expect(fuelCapacity(DEFAULT_SETUP, { ...BASE_SPEC, tank: 180 })).toBe(180);

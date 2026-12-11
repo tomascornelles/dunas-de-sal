@@ -72,14 +72,14 @@ export class Hud {
       </div>
       <div class="hud-bottom">
         <div class="hud-dashboard">
-          <div class="hud-gauge-wrap">
-            <canvas id="tacho" width="150" height="150"></canvas>
-            <span class="hud-gear hidden" id="hud-gear">1</span>
-          </div>
           <div class="hud-fuel">
             <span class="fuel-label">F</span>
             <div class="fuel-segments" id="fuel-segments">${'<i></i>'.repeat(8)}</div>
             <span class="fuel-label">E</span>
+          </div>
+          <div class="hud-gauge-wrap">
+            <canvas id="tacho" width="150" height="150"></canvas>
+            <span class="hud-gear hidden" id="hud-gear">1</span>
           </div>
           <div class="hud-warn">
             ${WARN_KEYS.map((k) => `<span class="warn-icon" id="warn-${k}" title="${t(WARN_LABEL[k])}">${WARN_ICON[k]}</span>`).join('')}

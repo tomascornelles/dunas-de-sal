@@ -1,3 +1,5 @@
+<p align="center"><img src="public/assets/logo.svg" alt="Dunas de Sal" width="260" /></p>
+
 # Dunas de Sal — Rally infinito
 
 PWA de rally inspirada en el Dakar. Etapas procedurales **vistas desde arriba**, de ~2 minutos, con checkpoints, setup configurable, física de vehículo, gestión de daño por piezas y un presupuesto que se acaba. Al empezar se elige un rally de **1, 5, 10, 20 etapas o sin fin** y la **dificultad de los rivales**; compites contra **19 rivales** cuyos tiempos solo aparecen en la clasificación, nunca en la pista. Cada etapa es una ruta entre dos bordes opuestos, con tramos rápidos, zonas técnicas y dunas sin pista marcada. La carrera termina al completar el rally o cuando ya no puedes reparar el coche o este se rompe.

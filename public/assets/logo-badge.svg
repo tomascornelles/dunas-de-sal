@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 590" role="img" aria-label="Dunas de Sal">
+  <defs>
+    <path id="shieldOuter" d="M72 20C52 20 40 32 40 52V400C40 418 46 428 58 438L232 552C246 562 266 562 280 552L454 438C466 428 472 418 472 400V52C472 32 460 20 440 20Z"/>
+    <path id="shieldInner" d="M58 38C55 38 54 41 54 46V396C54 410 59 417 69 425L240 537C250 544 262 544 272 537L443 425C453 417 458 410 458 396V46C458 41 457 38 454 38Z"/>
+    <clipPath id="scene"><use href="#shieldInner"/></clipPath>
+  </defs>
+
+  <use href="#shieldOuter" fill="#f5e9cd" stroke="#2a1a12" stroke-width="6"/>
+  <use href="#shieldInner" fill="#2a1a12"/>
+
+  <g clip-path="url(#scene)">
+    <rect x="50" y="30" width="412" height="400" fill="#a6532a"/>
+
+    <circle cx="368" cy="142" r="58" fill="#ffc233" stroke="#2a1a12" stroke-width="9"/>
+
+    <path d="M50 320C120 268 190 260 250 292C310 324 380 316 462 282V440H50Z" fill="#8c4a28" stroke="#2a1a12" stroke-width="7" stroke-linejoin="round"/>
+
+    <path d="M204 282C262 268 316 294 350 334C382 372 420 392 462 396V442C410 438 362 414 324 370C292 334 250 320 194 334C176 339 184 292 204 282Z" fill="#fffdf6" stroke="#2a1a12" stroke-width="8" stroke-linejoin="round"/>
+
+    <path d="M50 400C120 362 196 368 258 392C330 420 396 414 462 400V470H50Z" fill="#c99a57"/>
+    <rect x="50" y="502" width="412" height="8" fill="#2a1a12"/>
+
+    <g fill="#fffdf6" stroke="#2a1a12" stroke-width="5">
+      <circle cx="132" cy="470" r="20"/>
+      <circle cx="154" cy="456" r="14"/>
+      <circle cx="174" cy="470" r="9"/>
+    </g>
+    <g fill="#2a1a12">
+      <circle cx="190" cy="448" r="3"/>
+      <circle cx="204" cy="440" r="3"/>
+    </g>
+
+    <g stroke="#2a1a12" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M200 456L220 426H286L316 452L352 460V490H200Z" fill="#e88026"/>
+      <path d="M230 428H282L300 452H214Z" fill="#243b4b"/>
+      <path d="M262 426V414H280" fill="none"/>
+      <path d="M210 440H184M210 450H192" fill="none"/>
+      <circle cx="230" cy="492" r="16" fill="#2a1a12"/>
+      <circle cx="318" cy="492" r="16" fill="#2a1a12"/>
+      <circle cx="230" cy="492" r="6" fill="#8c8c8c" stroke-width="3"/>
+      <circle cx="318" cy="492" r="6" fill="#8c8c8c" stroke-width="3"/>
+    </g>
+  </g>
+</svg>

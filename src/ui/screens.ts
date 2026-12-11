@@ -360,7 +360,7 @@ export class Ui {
   showMenu(hasSave: boolean, muted: boolean): void {
     this.rememberMuted(muted);
     this.set(`
-      <div class="menu-logo"><span class="logo-sun">◐</span><h1>${t('app.name')}</h1><p>${t('menu.title')}</p></div>
+      <div class="menu-logo"><img class="menu-logo-badge" src="./assets/logo-badge.png" alt="" /><h1>${t('app.name')}</h1><p>${t('menu.title')}</p></div>
       <p class="subtitle">${t('menu.subtitle')}</p>
       <div class="menu-actions vertical">
         <button class="btn primary" data-action="new">${t('menu.new')}</button>

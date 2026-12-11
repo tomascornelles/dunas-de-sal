@@ -77,9 +77,9 @@ p { margin: 8px 0; line-height: 1.4; }
 
 .menu-panel { width: min(520px, 100%); text-align: center; }
 .menu-logo { text-align: center; }
+.menu-logo-badge { display: block; width: 72px; height: 72px; margin: 0 auto 2px; }
 .menu-logo h1 { font-size: 34px; line-height: 40px; color: var(--text); letter-spacing: 1px; }
 .menu-logo p { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: 2px; color: var(--navy); }
-.logo-sun { font-size: 30px; color: var(--primary); }
 .subtitle { text-align: center; color: var(--muted); font-size: 14px; max-width: 680px; margin: 12px auto 16px; }
 
 .menu-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px 0 8px; }

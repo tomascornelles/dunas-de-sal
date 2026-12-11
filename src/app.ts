@@ -57,6 +57,7 @@ export class App {
   private lastStageStandings: StandingRow[] = [];
   private gameOverStage = 0;
   private lastGameOver: GameOverReason | null = null;
+  private gameOverPart: PartKey | null = null;
   private lastSplit: number | null = null;
   private lastSplitAt = 0;
   private badImage = false;
@@ -402,9 +403,12 @@ export class App {
     this.phase = 'gameover';
     this.run = null;
     this.lastGameOver = reason;
+    this.gameOverPart = reason === 'broken'
+      ? PART_KEYS.find((key) => (this.car?.parts[key] ?? 100) <= 0) ?? null
+      : null;
     this.hud.hide();
     this.hideRaceControls();
-    this.ui.showGameOver(reason, this.stats, this.audio.isMuted(), this.lastStandings, this.lastStageStandings, this.gameOverStage);
+    this.ui.showGameOver(reason, this.stats, this.audio.isMuted(), this.lastStandings, this.lastStageStandings, this.gameOverStage, this.gameOverPart);
   }
 
   private pause(): void {
@@ -631,7 +635,7 @@ export class App {
         if (this.lastFinal) this.ui.showFinal(this.lastFinal);
         break;
       case 'gameover':
-        if (this.lastGameOver) this.ui.showGameOver(this.lastGameOver, this.stats, this.audio.isMuted(), this.lastStandings, this.lastStageStandings, this.gameOverStage);
+        if (this.lastGameOver) this.ui.showGameOver(this.lastGameOver, this.stats, this.audio.isMuted(), this.lastStandings, this.lastStageStandings, this.gameOverStage, this.gameOverPart);
         break;
       default: break;
     }

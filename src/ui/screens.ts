@@ -108,6 +108,7 @@ interface GameOverView {
   stageNumber: number;
   rows: StandingRow[];
   stageRows: StandingRow[];
+  brokenPart: PartKey | null;
 }
 
 export interface PauseInfo {
@@ -500,7 +501,7 @@ export class Ui {
     const ready = canStart(run);
 
     this.set(`
-      ${this.topTools('menu', `<button class="btn small primary start-btn" data-action="start" ${ready ? '' : 'disabled'}>${t('garage.start')}</button>`)}
+      ${this.topTools('menu')}
       <div class="garage-head">
         <h1>${t(stageCount > 0 ? 'garage.titleOf' : 'garage.title', { stage: stageNumber, total: stageCount })}</h1>
         <div class="garage-head-right">
@@ -513,7 +514,6 @@ export class Ui {
           ${rows}
         </div>
         <div class="garage-col">
-          <h2>${t('garage.fuel')}</h2>
           <div class="part-row">
             <div class="part-name"><b>${t('garage.fuel')}</b><span>${Math.round(run.fuel)}/${capacity}</span></div>
             <div class="bar big"><i class="${conditionClass((run.fuel / capacity) * 100)}" style="width:${(run.fuel / capacity) * 100}%"></i></div>
@@ -527,6 +527,9 @@ export class Ui {
           <h2 class="section-title setup-title">${t('setup.title')}</h2>
           <div class="setup-list">${setupRows}</div>
         </div>
+      </div>
+      <div class="bottom-action">
+        <button class="btn primary big" data-action="start" ${ready ? '' : 'disabled'}>${t('garage.start')}</button>
       </div>
     `, 'garage-panel');
   }
@@ -673,8 +676,8 @@ export class Ui {
     `, 'standings-panel');
   }
 
-  showGameOver(reason: GameOverReason, stats: Stats, muted: boolean, rows: StandingRow[] = [], stageRows: StandingRow[] = [], stageNumber = 0): void {
-    this.lastGameOverView = { reason, stats, muted, rows, stageRows, stageNumber };
+  showGameOver(reason: GameOverReason, stats: Stats, muted: boolean, rows: StandingRow[] = [], stageRows: StandingRow[] = [], stageNumber = 0, brokenPart: PartKey | null = null): void {
+    this.lastGameOverView = { reason, stats, muted, rows, stageRows, stageNumber, brokenPart };
     this.rememberMuted(muted);
     this.standingsScreen = 'gameover';
     this.renderGameOver();
@@ -684,10 +687,12 @@ export class Ui {
     const view = this.lastGameOverView;
     if (!view) return;
     const { reason, stats, rows, stageRows, stageNumber } = view;
+    const message = reason === 'broken' && view.brokenPart
+      ? t('gameover.brokenPart', { part: t(PART_LABEL[view.brokenPart]).toUpperCase() })
+      : t(`gameover.${reason}` as TranslationKey);
     this.set(`
-      ${this.topTools()}
       <h1 class="fail">${t('gameover.title')}</h1>
-      <p class="subtitle">${t(`gameover.${reason}` as TranslationKey)}</p>
+      <p class="subtitle">${message}</p>
       <div class="result-grid">
         <div><span>${t('gameover.stages')}</span><b>${stats.stagesCompleted}</b></div>
         <div><span>${t('gameover.best')}</span><b>${formatTime(stats.bestTime)}</b></div>

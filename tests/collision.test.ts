@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carWorldSamples, obstacleHit, type CarMask } from '../src/game/physics/collision';
+import { carWorldSamples, COLLISION_SCALE, obstacleHit, type CarMask } from '../src/game/physics/collision';
 
 const car = { x: 100, y: 100, angle: 0 };
 // Solo dos píxeles opacos: el centro del sprite es transparente.
@@ -14,7 +14,7 @@ describe('colisión por píxeles opacos', () => {
   it('las muestras siguen el giro del sprite en el mundo', () => {
     const samples = carWorldSamples(car, mask);
     expect(samples).toHaveLength(2);
-    expect(Math.hypot(samples[0].x - car.x, samples[0].y - car.y)).toBeCloseTo(15);
+    expect(Math.hypot(samples[0].x - car.x, samples[0].y - car.y)).toBeCloseTo(15 * COLLISION_SCALE);
     expect(samples[0].x).toBeGreaterThan(car.x);
     expect(samples[1].x).toBeLessThan(car.x);
   });

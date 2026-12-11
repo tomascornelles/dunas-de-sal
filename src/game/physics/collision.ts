@@ -18,11 +18,14 @@ export interface Hit {
   depth: number;
 }
 
+/** El sprite tiene sombra y píxeles de borde que no deben chocar. */
+export const COLLISION_SCALE = 0.72;
+
 /** Mismas muestras que usa el renderizador: giro del sprite + posible giro de 90°. */
 export function carWorldSamples(car: Pick<CarState, 'x' | 'y' | 'angle'>, mask: CarMask): { x: number; y: number }[] {
   const theta = car.angle + Math.PI / 2 + (mask.rotated ? -Math.PI / 2 : 0);
-  const co = Math.cos(theta);
-  const si = Math.sin(theta);
+  const co = Math.cos(theta) * COLLISION_SCALE;
+  const si = Math.sin(theta) * COLLISION_SCALE;
   return mask.samples.map((s) => ({
     x: car.x + s.x * co - s.y * si,
     y: car.y + s.x * si + s.y * co,

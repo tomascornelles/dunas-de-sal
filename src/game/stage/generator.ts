@@ -3,6 +3,7 @@ import { SURFACE, type Checkpoint, type Obstacle, type StageData, type SurfaceCo
 
 const TILE = 64;
 const GRID = 520;
+const MARGIN = 42;
 
 function catmull(p0: Vec, p1: Vec, p2: Vec, p3: Vec, t: number): Vec {
   const t2 = t * t;
@@ -12,35 +13,52 @@ function catmull(p0: Vec, p1: Vec, p2: Vec, p3: Vec, t: number): Vec {
   return { x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y) };
 }
 
+type RouteKind = 'fast' | 'tech' | 'open';
+
 interface Section {
   from: number;
   to: number;
+  kind: RouteKind;
   surface: SurfaceCode;
 }
 
+interface SectionSpec {
+  kind: RouteKind;
+  surface: SurfaceCode;
+  weight: number;
+}
+
+/** Tramos alternos: rectas rápidas, curvas cerradas y zonas abiertas sin pista. */
 function buildSections(rng: () => number): Section[] {
-  const kinds = shuffle(rng, [
-    SURFACE.DIRT, SURFACE.ROCK, SURFACE.SAND, SURFACE.DUNE,
-    SURFACE.RAVINE, SURFACE.DIRT, SURFACE.ROCK, SURFACE.SAND, SURFACE.UNMARKED,
+  const fast = (): SectionSpec => ({
+    kind: 'fast', surface: rng() < 0.5 ? SURFACE.DIRT : SURFACE.SAND, weight: randRange(rng, 0.7, 1),
+  });
+  const middle: SectionSpec[] = shuffle(rng, [
+    { kind: 'tech', surface: SURFACE.ROCK, weight: randRange(rng, 1, 1.3) },
+    { kind: 'tech', surface: SURFACE.DIRT, weight: randRange(rng, 0.9, 1.2) },
+    { kind: 'tech', surface: SURFACE.RAVINE, weight: randRange(rng, 0.75, 1) },
+    { kind: 'tech', surface: SURFACE.ROCK, weight: randRange(rng, 0.8, 1.1) },
+    { kind: 'open', surface: SURFACE.UNMARKED, weight: randRange(rng, 0.45, 0.65) },
+    { kind: 'open', surface: SURFACE.DUNE, weight: randRange(rng, 0.55, 0.8) },
   ]);
-  const weights = kinds.map((k) =>
-    k === SURFACE.UNMARKED ? randRange(rng, 0.45, 0.7) // tramo sin pista marcada
-      : k === SURFACE.DUNE ? randRange(rng, 0.85, 1.15)
-        : k === SURFACE.RAVINE ? randRange(rng, 0.7, 1.05)
-          : randRange(rng, 0.75, 1.3));
-  const total = weights.reduce((a, b) => a + b, 0);
+  // La salida siempre es tierra firme: arranca limpia y con buen agarre.
+  const specs: SectionSpec[] = [{ kind: 'fast', surface: SURFACE.DIRT, weight: 0.8 }, ...middle, fast()];
+  const total = specs.reduce((sum, section) => sum + section.weight, 0);
   const out: Section[] = [];
   let acc = 0;
-  for (let i = 0; i < kinds.length; i++) {
-    out.push({ from: acc / total, to: (acc + weights[i]) / total, surface: kinds[i] });
-    acc += weights[i];
+  for (const spec of specs) {
+    const from = acc / total;
+    acc += spec.weight;
+    out.push({ from, to: acc / total, kind: spec.kind, surface: spec.surface });
   }
   return out;
 }
 
-function sectionAt(sections: Section[], fraction: number): SurfaceCode {
-  for (const s of sections) if (fraction >= s.from && fraction < s.to) return s.surface;
-  return sections[sections.length - 1].surface;
+function sectionAt(sections: Section[], fraction: number): Section {
+  for (const section of sections) {
+    if (fraction >= section.from && fraction < section.to) return section;
+  }
+  return sections[sections.length - 1];
 }
 
 function heightFor(surface: SurfaceCode, tx: number, ty: number, seed: number): number {
@@ -54,35 +72,50 @@ function heightFor(surface: SurfaceCode, tx: number, ty: number, seed: number): 
   return n * 10;
 }
 
+/** Nodos de una ruta de un borde al opuesto, con curvas según el tramo. */
+function buildNodes(rng: () => number, sections: Section[]): { nodes: Vec[]; horizontal: boolean } {
+  const horizontal = rng() < 0.5;
+  const cross = randRange(rng, GRID * 0.32, GRID * 0.68);
+  const span = GRID - MARGIN * 2;
+  const steps = randInt(rng, 110, 150);
+  const advance = span / steps;
+  let lateral = cross;
+  let slope = randRange(rng, -0.1, 0.1);
+  const nodes: Vec[] = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const section = sectionAt(sections, Math.min(0.9999, f));
+    if (section.kind === 'fast') {
+      slope += randRange(rng, -0.09, 0.09);
+      slope *= 0.97;
+    } else if (section.kind === 'tech') {
+      // Horquillas frecuentes: el tramo técnico serpentea de verdad.
+      if (i % 7 === 0 && rng() < 0.6) slope = -slope * randRange(rng, 0.55, 1.15);
+      slope += randRange(rng, -0.55, 0.55);
+      slope *= 0.86;
+    } else {
+      slope += randRange(rng, -0.25, 0.25);
+      slope *= 0.9;
+    }
+    // Tracción muy suave hacia el centro para que la meta quede cerca del borde opuesto.
+    slope += (GRID / 2 - lateral) * 0.00035;
+    slope = Math.max(-1.9, Math.min(1.9, slope));
+    lateral += slope * advance;
+    if (lateral < MARGIN) { lateral = MARGIN; slope = Math.abs(slope) * 0.5; }
+    if (lateral > GRID - MARGIN) { lateral = GRID - MARGIN; slope = -Math.abs(slope) * 0.5; }
+    nodes.push(horizontal
+      ? { x: MARGIN + f * span, y: lateral }
+      : { x: lateral, y: MARGIN + f * span });
+  }
+  return { nodes, horizontal };
+}
+
 /** Genera una etapa completa y determinista a partir de una semilla. */
 export function generateStage(seed: number, stageNumber: number): StageData {
   const rng = mulberry32(seed >>> 0);
-  const targetTiles = randInt(rng, 330, 450);
-  const nodes: Vec[] = [];
-
-  let x = GRID * randRange(rng, 0.18, 0.34);
-  let y = GRID * randRange(rng, 0.36, 0.64);
-  let heading = randRange(rng, -0.55, 0.55);
-  nodes.push({ x, y });
-
-  let travelled = 0;
-  let guard = 0;
-  while (travelled < targetTiles && guard++ < 160) {
-    heading += randRange(rng, -1.15, 1.15);
-    // Chicanes y horquillas naturales que cortan la marcha.
-    if (guard % 6 === 0 && rng() < 0.55) heading += (rng() < 0.5 ? 1 : -1) * randRange(rng, 1.6, 2.5);
-    const margin = 24;
-    if (x < margin) heading = randRange(rng, -0.5, 0.5);
-    else if (x > GRID - margin) heading = Math.PI + randRange(rng, -0.5, 0.5);
-    if (y < margin) heading = Math.PI / 2 + randRange(rng, -0.5, 0.5);
-    else if (y > GRID - margin) heading = -Math.PI / 2 + randRange(rng, -0.5, 0.5);
-
-    const step = randRange(rng, 9, 15);
-    x = Math.max(12, Math.min(GRID - 12, x + Math.cos(heading) * step));
-    y = Math.max(12, Math.min(GRID - 12, y + Math.sin(heading) * step));
-    nodes.push({ x, y });
-    travelled += step;
-  }
+  const sections = buildSections(rng);
+  const { nodes } = buildNodes(rng, sections);
 
   const path: Vec[] = [];
   for (let i = 0; i < nodes.length - 1; i++) {
@@ -101,7 +134,6 @@ export function generateStage(seed: number, stageNumber: number): StageData {
   let pathLength = 0;
   for (let i = 1; i < path.length; i++) pathLength += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
 
-  const sections = buildSections(rng);
   const tiles = new Uint8Array(GRID * GRID);
   const heights = new Float32Array(GRID * GRID);
   const trackMask = new Uint8Array(GRID * GRID);
@@ -109,11 +141,13 @@ export function generateStage(seed: number, stageNumber: number): StageData {
 
   for (let i = 0; i < path.length; i++) {
     const p = path[i];
-    const surface = sectionAt(sections, i / path.length);
-    const halfTiles = surface === SURFACE.DUNE ? randRange(rng, 4.0, 5.2)
-      : surface === SURFACE.RAVINE ? randRange(rng, 2.2, 2.8)
-        : surface === SURFACE.UNMARKED ? randRange(rng, 2.2, 3.0)
-          : randRange(rng, 2.0, 2.8);
+    const section = sectionAt(sections, i / Math.max(1, path.length - 1));
+    // Las zonas abiertas (sin pista) dibujan una franja ancha, no un corredor estrecho.
+    const halfTiles = section.kind === 'open' ? randRange(rng, 3.5, 4.5)
+      : section.surface === SURFACE.DUNE ? randRange(rng, 1.8, 2.2)
+        : section.surface === SURFACE.RAVINE ? randRange(rng, 1.1, 1.5)
+          : section.kind === 'tech' ? randRange(rng, 1.0, 1.4)
+            : randRange(rng, 1.2, 1.6);
     const half = halfTiles * TILE;
     const tx0 = Math.max(0, Math.floor(p.x / TILE - halfTiles - 1));
     const tx1 = Math.min(GRID - 1, Math.ceil(p.x / TILE + halfTiles + 1));
@@ -125,10 +159,10 @@ export function generateStage(seed: number, stageNumber: number): StageData {
         const d = Math.hypot((tx + 0.5) * TILE - p.x, (ty + 0.5) * TILE - p.y);
         if (d <= half) {
           const idx = ty * GRID + tx;
-          tiles[idx] = surface;
+          tiles[idx] = section.surface;
           trackMask[idx] = 1;
-          heights[idx] = heightFor(surface, tx, ty, seed);
-        } else if (surface === SURFACE.RAVINE && d <= half + 1.8 * TILE) {
+          heights[idx] = heightFor(section.surface, tx, ty, seed);
+        } else if (section.surface === SURFACE.RAVINE && d <= half + 1.8 * TILE) {
           const idx = ty * GRID + tx;
           if (!trackMask[idx] && tiles[idx] === SURFACE.OFFROAD) {
             tiles[idx] = SURFACE.WALL;
@@ -138,19 +172,20 @@ export function generateStage(seed: number, stageNumber: number): StageData {
       }
     }
 
-    if (i % 12 === 0 && i > 0 && i < path.length - 1) {
+    if (i % 12 === 0 && i > 0 && i < path.length - 1
+      && (section.kind === 'tech' || section.surface === SURFACE.RAVINE
+        || (section.surface === SURFACE.DIRT && rng() < 0.3))) {
       const prev = path[i - 2 < 0 ? 0 : i - 2];
       const next = path[i + 2 >= path.length ? path.length - 1 : i + 2];
       const ang = Math.atan2(next.y - prev.y, next.x - prev.x) + Math.PI / 2;
-      if (surface === SURFACE.RAVINE || surface === SURFACE.ROCK || (surface === SURFACE.DIRT && rng() < 0.3)) {
-        const side = rng() < 0.5 ? 1 : -1;
-        const off = surface === SURFACE.RAVINE ? randRange(rng, half * 0.62, half * 0.9) : randRange(rng, half * 0.5, half * 0.8);
-        obstacles.push({
-          x: p.x + Math.cos(ang) * off * side,
-          y: p.y + Math.sin(ang) * off * side,
-          r: randRange(rng, 18, surface === SURFACE.RAVINE ? 30 : 28),
-        });
-      }
+      const side = rng() < 0.5 ? 1 : -1;
+      const off = section.surface === SURFACE.RAVINE ? randRange(rng, half * 0.62, half * 0.9)
+        : randRange(rng, half * 0.5, half * 0.8);
+      obstacles.push({
+        x: p.x + Math.cos(ang) * off * side,
+        y: p.y + Math.sin(ang) * off * side,
+        r: randRange(rng, 18, section.surface === SURFACE.RAVINE ? 30 : 28),
+      });
     }
   }
 

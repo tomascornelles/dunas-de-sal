@@ -2,26 +2,9 @@ import { hash2, mulberry32 } from '../../core/rng';
 import { type CarState, type Checkpoint, type StageData } from '../types';
 import { VIEW_SCALE, worldRotationForHeading, type Camera } from './topdown';
 import { createTileSprites, TILE_SPRITE_SIZE, type TileSprites } from './tiles';
-import { PROP_KINDS, type Assets, type PropKind } from './assets';
+import { type Assets, type PropKind } from './assets';
+import { propAt } from '../stage/props';
 import { drawCarTopDown } from './carTopDown';
-
-const PROP_WEIGHTS: Record<'offroad' | 'track' | 'wall', Partial<Record<PropKind, number>>> = {
-  offroad: { boulder: 3, rock: 4, shrub: 3, tuft: 3, acacia: 2, house: 0.7, camel: 0.6, person: 0.6, post: 0.8, flag: 0.4 },
-  track: { boulder: 1, rock: 4, shrub: 1, tuft: 1, acacia: 0.3, post: 1, flag: 0.5 },
-  wall: { boulder: 2, rock: 4 },
-};
-
-function pickProp(roll: number, surface: number): PropKind {
-  const group = surface === 0 ? 'offroad' : surface === 6 ? 'wall' : 'track';
-  const weights = PROP_WEIGHTS[group];
-  const total = Object.values(weights).reduce<number>((a, b) => a + (b ?? 0), 0);
-  let r = roll * total;
-  for (const kind of PROP_KINDS) {
-    r -= weights[kind] ?? 0;
-    if (r <= 0) return kind;
-  }
-  return 'rock';
-}
 
 /** Partículas en coordenadas locales del coche: +y siempre es "detrás" en pantalla. */
 interface Particle {
@@ -172,16 +155,12 @@ export class Renderer {
         ctx.drawImage(sprite, p.x - pad * VIEW_SCALE, p.y - pad * VIEW_SCALE,
           TILE_SPRITE_SIZE * VIEW_SCALE, TILE_SPRITE_SIZE * VIEW_SCALE);
 
-        const chance = surface === 0 ? 0.14 : surface === 6 ? 0.06 : 0.02;
-        const propRoll = hash2(tx + 131, ty - 77, stage.seed ^ 0x51ed);
-        if (propRoll < chance) {
-          const propKind = pickProp(hash2(tx + 7, ty - 3, stage.seed), surface);
-          const propVariant = Math.floor(hash2(tx - 19, ty + 5, stage.seed) * 3) % 3;
-          const jitter = (hash2(tx, ty, stage.seed ^ 0x99) - 0.5) * tile * 0.5;
+        const prop = propAt(stage, tx, ty);
+        if (prop) {
           drawables.push({
-            depth: ty * tile + tile / 2 - jitter,
-            kind: 'prop', propKind, variant: propVariant,
-            wx: (tx + 0.5) * tile + jitter, wy: (ty + 0.5) * tile - jitter,
+            depth: prop.y,
+            kind: 'prop', propKind: prop.kind, variant: prop.variant,
+            wx: prop.x, wy: prop.y,
           });
         }
       }

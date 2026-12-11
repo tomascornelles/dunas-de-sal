@@ -12,7 +12,7 @@ export function createCar(start: StageData['start'], parts: CarState['parts'], f
   return {
     x: start.x, y: start.y, angle: start.angle, moveAngle: start.angle,
     speed: 0, parts: { ...parts }, fuel, distance: 0, checkpointIndex: 0,
-    dust: 0, shake: 0, lastSurface: SURFACE.DIRT, boosting: 0, collisionCooldown: 0,
+    dust: 0, shake: 0, lastSurface: SURFACE.DIRT, boosting: 0, collisionCooldown: 0, propCooldown: 0,
     vx: 0, vy: 0, yawRate: 0, steerAngle: 0, rpm: 900, gear: 0, shiftTimer: 0,
     slip: 0, gLat: 0, gLong: 0, temp: 55, grip: 1, wheelspin: 0,
   };

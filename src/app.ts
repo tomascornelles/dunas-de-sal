@@ -9,7 +9,7 @@ import { createCar, stepCar } from './game/physics/car';
 import { Renderer } from './game/render/renderer';
 import { Hud } from './game/render/hud';
 import { initialMoney, podiumBonus, stagePrize } from './game/systems/economy';
-import { normalizeStageCount, rivalStageTimes, standings, type StageCount, type StandingRow } from './game/rally';
+import { normalizeDifficulty, normalizeStageCount, rivalStageTimes, stageStandings, standings, type Difficulty, type StageCount, type StandingRow } from './game/rally';
 import { canStart, checkBreakdown, refuelCost, repairCost } from './game/systems/damage';
 import { PART_KEYS, type CarSetup, type CarState, type GameOverReason, type PartKey, type SetupKey, type StageData, type StageResult } from './game/types';
 import { DEFAULT_SETUP } from './game/setup';
@@ -19,7 +19,7 @@ import { fuelCapacity, normalizeSpec, type CarSpec } from './game/carSpec';
 import { Ui, type CarChoice, type FinalView, type GarageOptions, type ResultView } from './ui/screens';
 import { APP_VERSION } from './version';
 
-type Phase = 'menu' | 'rallySetup' | 'garage' | 'cars' | 'race' | 'result' | 'final' | 'gameover' | 'pause';
+type Phase = 'menu' | 'rallySetup' | 'garage' | 'cars' | 'countdown' | 'race' | 'result' | 'final' | 'gameover' | 'pause';
 
 function freshParts(): CarState['parts'] {
   return { engine: 100, wheels: 100, suspension: 100, tank: 100 };
@@ -44,12 +44,17 @@ export class App {
   private stage: StageData | null = null;
   private car: CarState | null = null;
   private phase: Phase = 'menu';
+  private carStepForRally = false;
   private raceTime = 0;
+  private countdownTime = 0;
+  private countdownStep = 0;
+  private goDisplay = 0;
   private lastFrame = 0;
   private accumulator = 0;
   private lastResultView: ResultView | null = null;
   private lastFinal: FinalView | null = null;
   private lastStandings: StandingRow[] = [];
+  private lastStageStandings: StandingRow[] = [];
   private gameOverStage = 0;
   private lastGameOver: GameOverReason | null = null;
   private lastSplit: number | null = null;
@@ -74,7 +79,9 @@ export class App {
 
     this.ui = new Ui(this.uiRoot, {
       openRallySetup: () => this.showRallySetup(),
-      startRally: (count) => this.newRun(count),
+      startRally: (count, difficulty) => this.startRallyFlow(count, difficulty),
+      carStepDone: () => this.enterGarage(),
+      rallyCarBack: () => this.showRallySetup(),
       continueRun: () => this.continueRun(),
       openGarage: () => this.openGarage(),
       startStage: () => this.startStage(),
@@ -110,6 +117,11 @@ export class App {
   }
 
   private persistRun(): void {
+    // Durante el paso de coche del asistente la partida aún no empieza: no se guarda como activa.
+    if (this.carStepForRally && this.phase === 'cars') {
+      saveSave(this.save);
+      return;
+    }
     if (this.run) {
       this.save.run = {
         ...this.run,
@@ -117,6 +129,7 @@ export class App {
         setup: { ...this.run.setup },
         carSpec: this.run.carSpec ? { ...this.run.carSpec } : null,
         stageCount: this.run.stageCount,
+        difficulty: this.run.difficulty,
         results: this.run.results.map((r) => ({ player: r.player, rivals: [...r.rivals] })),
       };
     }
@@ -184,6 +197,7 @@ export class App {
   /** Pantalla inicial: se elige cuántas etapas tendrá el rally (0 = sin fin). */
   private showRallySetup(): void {
     this.phase = 'rallySetup';
+    this.carStepForRally = false;
     this.run = null;
     this.stage = null;
     this.car = null;
@@ -193,20 +207,35 @@ export class App {
     this.ui.showRallySetup(this.audio.isMuted());
   }
 
-  private newRun(count: StageCount = 0): void {
+  /** Asistente de inicio: etapas → coche → taller de la etapa. */
+  private startRallyFlow(count: StageCount, difficulty: Difficulty): void {
+    this.stats.runs += 1;
+    saveStats(this.stats);
+    this.newRun(count, difficulty);
+  }
+
+  /** Paso de coche del asistente: reutiliza el gestor completo del menú. */
+  private showRallyCars(): void {
+    this.carStepForRally = true;
+    this.phase = 'cars';
+    this.hud.hide();
+    this.hideRaceControls();
+    this.audio.silenceEngine();
+    this.ui.showCarManager(this.garageOptions(), true);
+  }
+
+  private newRun(count: StageCount = 0, difficulty: Difficulty = 'normal'): void {
     this.run = {
       seed: randomSeed(), stageNumber: 1,
       money: initialMoney(), parts: freshParts(), fuel: 100,
       setup: { ...DEFAULT_SETUP }, carSprite: this.save.carSprite,
       carModel: this.save.carModel,
       carSpec: this.save.carSpec ? { ...this.save.carSpec } : null,
-      stageCount: normalizeStageCount(count), results: [],
+      stageCount: normalizeStageCount(count), difficulty: normalizeDifficulty(difficulty), results: [],
     };
     this.badImage = false;
     this.applyCarSelection();
-    this.stats.runs += 1;
-    saveStats(this.stats);
-    this.enterGarage();
+    this.showRallyCars();
   }
 
   private continueRun(): void {
@@ -217,6 +246,7 @@ export class App {
       setup: { ...this.save.run.setup },
       carSpec: this.save.run.carSpec ? { ...this.save.run.carSpec } : null,
       stageCount: normalizeStageCount(this.save.run.stageCount),
+      difficulty: normalizeDifficulty(this.save.run.difficulty),
       results: (this.save.run.results ?? []).map((r) => ({ player: r.player, rivals: [...r.rivals] })),
     };
     this.applyCarSelection();
@@ -225,6 +255,7 @@ export class App {
 
   /** Garaje del menú: ver, crear y editar coches sin partida en curso. */
   private openGarage(): void {
+    this.carStepForRally = false;
     this.phase = 'cars';
     this.hud.hide();
     this.hideRaceControls();
@@ -235,6 +266,7 @@ export class App {
   private enterGarage(): void {
     if (!this.run) return;
     this.applyCarSelection();
+    this.carStepForRally = false;
     this.phase = 'garage';
     this.clampFuel();
     this.persistRun();
@@ -253,13 +285,18 @@ export class App {
     this.accumulator = 0;
     this.lastSplit = null;
     this.lastSplitAt = 0;
+    this.countdownTime = 3;
+    this.countdownStep = 0;
+    this.goDisplay = 0;
     this.renderer.reset(this.car);
     this.hud.refreshTexts();
     this.hud.show();
+    this.hud.countdown('3', 'red');
     this.ui.hide();
-    this.phase = 'race';
-    this.pauseBtn.classList.remove('hidden');
+    this.phase = 'countdown';
+    this.hideRaceControls();
     this.audio.unlock();
+    this.audio.beep();
   }
 
   private finishStage(): void {
@@ -275,7 +312,7 @@ export class App {
     this.run.money += result.prize;
     this.run.results.push({
       player: result.time,
-      rivals: rivalStageTimes(this.stage.seed, this.stage.parTime),
+      rivals: rivalStageTimes(this.stage.seed, this.stage.parTime, this.run.difficulty),
     });
     this.stats.stagesCompleted += 1;
     this.stats.totalDistance += result.distance;
@@ -287,12 +324,14 @@ export class App {
     this.audio.silenceEngine();
     this.phase = 'result';
     this.lastStandings = standings(this.run.results);
+    this.lastStageStandings = stageStandings(this.run.results);
     this.lastResultView = {
       result,
       money: this.run.money,
       muted: this.audio.isMuted(),
       stageNumber: this.run.stageNumber,
       rows: this.lastStandings,
+      stageRows: this.lastStageStandings,
       lastStage: this.isLastStage(),
     };
     this.hud.hide();
@@ -315,6 +354,8 @@ export class App {
   private finishRally(): void {
     if (!this.run) return;
     const rows = standings(this.run.results);
+    const stageRows = stageStandings(this.run.results);
+    const stageNumber = this.run.stageNumber;
     const player = rows.find((row) => row.player);
     if (!player) return;
     const bonus = podiumBonus(player.position);
@@ -322,8 +363,11 @@ export class App {
     this.stats.totalEarned += bonus;
     saveStats(this.stats);
     this.lastStandings = rows;
+    this.lastStageStandings = stageRows;
     this.lastFinal = {
+      stageNumber,
       rows,
+      stageRows,
       position: player.position,
       total: player.total,
       gap: player.gap,
@@ -347,6 +391,7 @@ export class App {
     this.audio.silenceEngine();
     const completed = this.run?.results ?? [];
     this.lastStandings = completed.length ? standings(completed) : [];
+    this.lastStageStandings = completed.length ? stageStandings(completed) : [];
     this.gameOverStage = this.run?.stageNumber ?? 0;
     this.save.run = null;
     saveSave(this.save);
@@ -355,7 +400,7 @@ export class App {
     this.lastGameOver = reason;
     this.hud.hide();
     this.hideRaceControls();
-    this.ui.showGameOver(reason, this.stats, this.audio.isMuted(), this.lastStandings, this.gameOverStage);
+    this.ui.showGameOver(reason, this.stats, this.audio.isMuted(), this.lastStandings, this.lastStageStandings, this.gameOverStage);
   }
 
   private pause(): void {
@@ -562,7 +607,7 @@ export class App {
       case 'menu': this.ui.showMenu(!!this.save.run, this.audio.isMuted()); break;
       case 'rallySetup': this.ui.showRallySetup(this.audio.isMuted()); break;
       case 'garage': if (this.run) this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions(), this.run.stageCount); break;
-      case 'cars': this.ui.showCarManager(this.garageOptions()); break;
+      case 'cars': this.ui.showCarManager(this.garageOptions(), this.carStepForRally); break;
       case 'pause': this.ui.showPause(this.audio.isMuted(), this.pauseInfo()); break;
       case 'race':
         this.hud.refreshTexts();
@@ -574,7 +619,7 @@ export class App {
         if (this.lastFinal) this.ui.showFinal(this.lastFinal);
         break;
       case 'gameover':
-        if (this.lastGameOver) this.ui.showGameOver(this.lastGameOver, this.stats, this.audio.isMuted(), this.lastStandings, this.gameOverStage);
+        if (this.lastGameOver) this.ui.showGameOver(this.lastGameOver, this.stats, this.audio.isMuted(), this.lastStandings, this.lastStageStandings, this.gameOverStage);
         break;
       default: break;
     }
@@ -583,7 +628,9 @@ export class App {
   private step(dt: number): void {
     if (!this.car || !this.stage) return;
     const input = this.input.get();
+    const previousGear = this.car.gear;
     const res = stepCar(this.car, this.stage, input, dt, this.run?.setup ?? DEFAULT_SETUP, this.currentSpec(), this.assets.getCarMask());
+    if (this.car.gear !== previousGear) this.audio.shift(this.car.gear > previousGear);
     this.raceTime += dt;
 
     if (res.collision > 0.3) this.audio.crash();
@@ -635,7 +682,25 @@ export class App {
     this.lastFrame = now;
     this.input.setTouchEnabled(this.phase === 'race');
 
-    if (this.phase === 'race' && this.car && this.stage) {
+    if (this.phase === 'countdown' && this.car && this.stage) {
+      this.countdownTime -= dt;
+      const remaining = Math.ceil(Math.max(0, this.countdownTime));
+      if (remaining > 0) {
+        if (remaining !== this.countdownStep) {
+          this.countdownStep = remaining;
+          this.hud.countdown(String(remaining), remaining === 3 ? 'red' : 'amber');
+          this.audio.beep(remaining === 1);
+        }
+      } else {
+        this.phase = 'race';
+        this.input.consumePause();
+        this.goDisplay = 0.8;
+        this.hud.countdown(t('hud.go'), 'green');
+        this.pauseBtn.classList.remove('hidden');
+        this.audio.go();
+      }
+      this.renderer.render(this.stage, this.car);
+    } else if (this.phase === 'race' && this.car && this.stage) {
       if (this.input.consumePause()) this.pause();
       if (this.phase === 'race') {
         this.accumulator += dt;
@@ -646,13 +711,17 @@ export class App {
           if (this.phase !== 'race') break;
         }
         if (this.phase === 'race') {
+          if (this.goDisplay > 0) {
+            this.goDisplay -= dt;
+            if (this.goDisplay <= 0) this.hud.countdown(null);
+          }
           this.renderer.follow(this.car, dt);
           this.renderer.updateParticles(this.stage, this.car, dt);
           this.renderer.render(this.stage, this.car);
           this.hud.update(this.car, this.stage, this.raceTime, dt, this.lastSplit, this.run?.setup ?? DEFAULT_SETUP, this.currentSpec(), this.run?.stageCount ?? 0);
         }
       }
-    } else if ((this.phase === 'pause' || this.phase === 'result' || this.phase === 'gameover') && this.car && this.stage) {
+    } else if ((this.phase === 'pause' || this.phase === 'result' || this.phase === 'final' || this.phase === 'gameover') && this.car && this.stage) {
       if (this.phase === 'pause' && this.input.consumePause()) this.resume();
       this.renderer.render(this.stage, this.car);
     } else {

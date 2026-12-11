@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyCollision, applyWear, canStart, checkBreakdown,
+  applyCollision, applyPropHit, applyWear, canStart, checkBreakdown,
   MIN_CONDITION, minimumRepairCost, refuelCost, repairCost,
 } from '../src/game/systems/damage';
 import { SURFACE, type CarState } from '../src/game/types';
@@ -16,6 +16,15 @@ describe('daño y economía del taller', () => {
     expect(repairCost('engine', 50, 100)).toBe(900);
     expect(refuelCost(80, 100)).toBe(140);
     expect(repairCost('engine', 100, 100)).toBe(0);
+  });
+
+  it('pisar objetos del decorado daña levemente ruedas y suspensión', () => {
+    const c = car();
+    applyPropHit(c);
+    expect(c.parts.wheels).toBeCloseTo(99.3);
+    expect(c.parts.suspension).toBeCloseTo(99.5);
+    expect(c.parts.engine).toBe(100);
+    expect(c.shake).toBeGreaterThan(0);
   });
 
   it('canStart exige el mínimo en todas las piezas y el combustible', () => {

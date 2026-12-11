@@ -84,6 +84,7 @@ export interface CarState {
   lastSurface: SurfaceCode;
   boosting: number;
   collisionCooldown: number;
+  propCooldown: number;
   // Dinámica del vehículo
   vx: number;
   vy: number;

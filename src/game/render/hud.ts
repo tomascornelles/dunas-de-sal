@@ -33,6 +33,7 @@ export class Hud {
     gear: HTMLElement; grip: HTMLElement;
     split: HTMLElement; temp: HTMLElement; warnings: Record<WarnKey, HTMLElement>;
     setup: HTMLElement;
+    countdown: HTMLElement;
   };
   constructor(root: HTMLElement) {
     this.root = root;
@@ -88,6 +89,7 @@ export class Hud {
         </div>
       </div>
       <div class="hud-toast" id="hud-toast"></div>
+      <div class="hud-countdown" id="hud-countdown"></div>
     `;
     const q = (id: string) => this.root.querySelector<HTMLElement>(id)!;
     const warnings = {} as Record<WarnKey, HTMLElement>;
@@ -98,6 +100,7 @@ export class Hud {
       engine: q('#bar-engine'), wheels: q('#bar-wheels'), susp: q('#bar-susp'), tank: q('#bar-tank'),
       gear: q('#hud-gear'), grip: q('#hud-grip'),
       split: q('#hud-split'), temp: q('#hud-temp'), warnings, setup: q('#hud-setup'),
+      countdown: q('#hud-countdown'),
     };
   }
 
@@ -132,6 +135,12 @@ export class Hud {
 
   show(): void { this.root.classList.remove('hidden'); }
   hide(): void { this.root.classList.add('hidden'); }
+
+  /** Semáforo de salida: número, color o mensaje; null lo oculta. */
+  countdown(text: string | null, color: 'red' | 'amber' | 'green' = 'red'): void {
+    this.refs.countdown.textContent = text ?? '';
+    this.refs.countdown.className = `hud-countdown ${color} ${text === null ? '' : 'visible'}`.trim();
+  }
 
   toast(text: string): void {
     this.refs.toast.textContent = text;

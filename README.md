@@ -1,6 +1,6 @@
 # My Dakar — Rally infinito
 
-PWA de rally inspirada en el Dakar. Etapas procedurales **vistas desde arriba**, de ~2 minutos, con checkpoints, setup configurable, física de vehículo, gestión de daño por piezas y un presupuesto que se acaba. Al empezar se elige un rally de **1, 5, 10, 20 etapas o sin fin**; compites contra **19 rivales** cuyos tiempos solo aparecen en la clasificación, nunca en la pista. Cada etapa es nueva y aleatoria, y la carrera termina al completar el rally o cuando ya no puedes reparar el coche o este se rompe.
+PWA de rally inspirada en el Dakar. Etapas procedurales **vistas desde arriba**, de ~2 minutos, con checkpoints, setup configurable, física de vehículo, gestión de daño por piezas y un presupuesto que se acaba. Al empezar se elige un rally de **1, 5, 10, 20 etapas o sin fin** y la **dificultad de los rivales**; compites contra **19 rivales** cuyos tiempos solo aparecen en la clasificación, nunca en la pista. Cada etapa es una ruta entre dos bordes opuestos, con tramos rápidos, zonas técnicas y dunas sin pista marcada. La carrera termina al completar el rally o cuando ya no puedes reparar el coche o este se rompe.
 
 ## Arranque rápido
 
@@ -89,7 +89,7 @@ Modelo dinámico de bicicleta en `src/game/physics/vehicle.ts`, no arcade:
 
 ## HUD de carreras
 
-Velocímetro con aguja y zona roja, **velocidad dentro del reloj** y marcha en pequeño; telemetría de agarre, temperatura y último parcial (sin RPM ni fuerza G), barras de combustible y de las cuatro piezas, 7 testigos de aviso (combustible, motor, ruedas, suspensión, temperatura, fuera de pista, avería), **flecha pixelada arriba en el centro que apunta al siguiente control y muestra la distancia en metros** (en lugar del minimapa) y badges del setup activo.
+Velocímetro con aguja y zona roja, **velocidad dentro del reloj** y marcha en pequeño; telemetría de agarre, temperatura y último parcial (sin RPM ni fuerza G), barras de combustible y de las cuatro piezas, 7 testigos de aviso (combustible, motor, ruedas, suspensión, temperatura, fuera de pista, avería), **flecha pixelada arriba en el centro que apunta al siguiente control y muestra la distancia en metros** (en lugar del minimapa), badges del setup activo y **semáforo de salida** centrado. El audio incluye un **pitido breve en cada cambio de marcha** (distinto al subir y al bajar), además del motor, avisos y melodías procedurales. La pantalla de etapa completada muestra solo tiempo y premio junto a las clasificaciones (sin controles superados, presupuesto ni botones de ajustes/actualización).
 
 ## Assets procedurales
 
@@ -103,20 +103,22 @@ Velocímetro con aguja y zona roja, **velocidad dentro del reloj** y marcha en p
 
 ## Mecánica de rally
 
-- **Etapas**: 330-450 baldosas de ruta muy revirada (~2 min al ritmo del coche), con chicanes y horquillas naturales, tierra, piedra, arena, dunas lentas y barrancos rocosos. La pista es estrecha (2-3 baldosas de semiancho) y en algún tramo **desaparece**: es una sección «sin pista marcada» que hay que seguir con el minimapa.
+- **Etapas**: rutas de un borde al opuesto (~2 min), con tramos **rápidos** (rectas largas de tierra/arena), **técnicos** (curvas cerradas y horquillas de roca, tierra y barrancos con obstáculos) y **abiertos** (franjas anchas de terreno sin pista marcada, incluida una zona de **dunas lentas** que hay que cruzar guiándose por la flecha y los controles). La pista es estrecha: 1,0-1,6 baldosas de semiancho en los tramos marcados (antes 2-3,4) y los tramos técnicos encadenan horquillas con más frecuencia.
+- **Salida**: semáforo 3-2-1-¡YA! con el coche bloqueado; el cronómetro arranca en el verde.
+- **Objetos del decorado**: pisar piedras pequeñas, matorrales y demás vegetación causa daño leve a ruedas y suspensión (con enfriamiento para no castigar de golpe); las rocas grandes siguen siendo colisiones fuertes.
 - **Checkpoints**: puertas en orden; una flecha pixelada en la parte superior del HUD señala la siguiente e indica la distancia restante en metros. El aviso «fuera de pista» solo salta al salir realmente del corredor, no en los tramos sin marcar.
 - **Colisiones**: el coche choca solo con los **píxeles no transparentes** de su sprite (`src/game/physics/collision.ts`), así que un camión con partes vacías no golpea donde no hay carrocería. Al ir marcha atrás el volante invierte su efecto sobre la guiñada, como en un coche real.
 - **Meta**: línea ajedrezada perpendicular al trazado, postes y gente esperando a ambos lados; se termina al pasar bajo la línea.
 - **Coche**: motor, ruedas, suspensión y depósito se desgastan; golpes y temperatura añaden daño. Una pieza a cero o sin combustible = fin.
-- **Taller**: solo entre etapas. Reparaciones y repostaje con 9.000 € iniciales más premios; mínimo 15% para continuar. No permite cambiar de coche ni de setup: solo **neumáticos y presión, en dos líneas**, y tiene botón de salida. Para ver, crear o editar coches se usa el **garaje del menú inicial**.
+- **Taller**: solo entre etapas. Reparaciones y repostaje con 9.000 € iniciales más premios; mínimo 15% para continuar. No permite cambiar de coche ni de setup: solo **neumáticos y presión, en dos líneas**, y tiene botón de salida. Para ver, crear o editar coches se usa el **garaje del menú inicial** o el paso de coche del asistente al empezar un rally.
 - **Sin progresión**: dificultad y precios constantes; cambia el azar de la etapa.
 - **Guardado**: partida (incluida la duración elegida y los tiempos ya disputados), setup, coche seleccionado, lista de coches creados con sus parámetros e imágenes, y estadísticas en `localStorage`; interfaz español/inglés.
 
 ## Rally por etapas y rivales
 
-Al pulsar **Nueva partida** se abre la configuración del rally: **1 / 5 / 10 / 20 etapas** o **sin fin** (el comportamiento clásico). La elección queda guardada en la partida; el taller y el HUD indican `etapa/total` cuando el rally tiene un límite. Al completar la última etapa se muestra la **clasificación final** y la partida termina.
+Al pulsar **Nueva partida** se abre un asistente en este orden: **1 / 5 / 10 / 20 etapas** o **sin fin** (el comportamiento clásico) y **dificultad de los rivales** (Fácil / Normal / Difícil / Extremo; por defecto Normal, ~30 % más rápida que la configuración original) → **elección de coche** (mismo gestor del menú: elegir modelo, crear y editar; con botones «Volver a etapas» y «Continuar al taller») → **taller de la etapa** (reparar, repostar, neumáticos y presión) → carrera. El asistente solo se usa al empezar; al continuar una partida guardada se va directo al taller. La elección de etapas queda guardada en la partida; el taller y el HUD indican `etapa/total` cuando el rally tiene un límite. Hasta llegar al taller, el paso de coche no crea una partida guardada. Al completar la última etapa se muestra la **clasificación final** y la partida termina.
 
-Los **19 rivales** son pilotos fijos con ritmos escalonados. Su tiempo en cada etapa se calcula de forma determinista a partir de la semilla de esa etapa y de su tiempo par: `tiempo = par × ritmo del rival × ruido ±3 %`. No se dibujan en la pista ni interactúan con el jugador: solo aparecen sus tiempos en la tabla que se muestra entre etapas (tiempo de la etapa, tiempo acumulado y diferencia con el líder) y en la clasificación final. La fila del jugador se resalta.
+Los **19 rivales** son pilotos fijos con ritmos escalonados. Su tiempo en cada etapa se calcula de forma determinista a partir de la semilla de esa etapa y de su tiempo par: `tiempo = par × ritmo del rival × factor de dificultad × ruido ±3 %` (factores 0,85 / 0,7 / 0,6 / 0,5). No se dibujan en la pista ni interactúan con el jugador: solo aparecen sus tiempos en las clasificaciones. Todas llevan dos **pestañas**: «Etapa», ordenada por el tiempo de la etapa recién disputada, y «General», ordenada por el tiempo acumulado; ambas muestran la diferencia con el líder y resaltan la fila del jugador. Están en el resultado de cada etapa, en la clasificación final y en pantalla de fin de partida.
 
 Al terminar un rally de etapas definidas, si el jugador queda entre los tres primeros recibe un **bono único** de 5.000 € (1º), 2.500 € (2º) o 1.000 € (3º), que se suma al presupuesto y a las estadísticas. Si las etapas se acaban antes (avería o combustible), se muestra igualmente la clasificación acumulada hasta ese momento.
 
@@ -129,7 +131,7 @@ src/
     cars.ts     modelos de coche y sprite superior
     carSpec.ts  parámetros, física derivada y escala del coche
     setup.ts    opciones y efectos del setup
-    stage/    generador procedural, superficies
+    stage/    generador procedural, superficies y objetos del decorado
     physics/  vehicle.ts (dinámica) y car.ts (compatibilidad)
     render/   topdown, tiles, assets, carTopDown, renderer, HUD, minimapa, partículas
     systems/  desgaste, reparaciones, economía
@@ -139,6 +141,10 @@ tests/        lógica, generador, economía, setup, dinámica, vista superior, f
 scripts/      PNG comunes, iconos, assets y prueba end-to-end
 ```
 
+## Estilo (DESIGN.md)
+
+La interfaz sigue el sistema **Orange Cart** descrito en `DESIGN.md`: paleta Amazon (naranja `#FF9900`, azul marino `#232F3E`, grises `#F0F2F2`/`#D5D9D9`, teal `#007185` para selección y enlaces), tipografía **Source Sans 3** (y JetBrains Mono para código) cargada desde Google Fonts con respaldo del sistema, botones dorados degradados, tarjetas y entradas con borde de 1 px y radio 4-8 px, y elevación mínima (sin sombras decorativas). Las barras de desplazamiento usan la misma paleta. El HUD no tiene fondos degradados, bordes ni sombras: solo los elementos (texto claro con contorno oscuro, flecha, barras y velocímetro) sobre la pista.
+
 ## Verificación
 
 ```bash
@@ -146,4 +152,4 @@ npm test       # pruebas de lógica, etapa completa, vista superior, física y c
 npm run smoke  # comprobaciones en Chrome headless, 0 errores
 ```
 
-La prueba E2E cubre menú, garaje de coches, selección, creación y edición de un camión de 100×40 px con tracción RWD, configuración del rally, taller (solo neumáticos y presión), carrera, flecha de navegación, velocímetro, telemetría, testigos, pausa, guardado, salida, cambio de idioma, clasificación intermedia con 20 pilotos, clasificación final y bono de podio.
+La prueba E2E cubre menú, garaje de coches, selección, creación y edición de un camión de 100×40 px con tracción RWD, configuración del rally (duración y dificultad), paso de coche del asistente (con vuelta a etapas), taller (solo neumáticos y presión), carrera, flecha de navegación, velocímetro, telemetría, testigos, pausa, guardado, salida, cambio de idioma, clasificaciones con pestañas «Etapa» y «General», clasificación final y bono de podio.

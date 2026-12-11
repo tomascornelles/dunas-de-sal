@@ -4,13 +4,15 @@ import { canStart, MIN_CONDITION, refuelCost, repairCost } from '../game/systems
 import { SETUP_CATEGORIES } from '../game/setup';
 import type { SavedRun, Stats } from '../core/storage';
 import type { TranslationKey } from '../core/i18n';
-import { STAGE_COUNTS, normalizeStageCount, type StageCount, type StandingRow } from '../game/rally';
+import { DIFFICULTIES, STAGE_COUNTS, normalizeDifficulty, normalizeStageCount, type Difficulty, type StageCount, type StandingRow } from '../game/rally';
 import { BASE_SPEC, DRIVETRAINS, SPEC_LIMITS, type CarSpec, type DriveTrain, type SpecKey } from '../game/carSpec';
 import { APP_VERSION } from '../version';
 
 export interface UiCallbacks {
   openRallySetup(): void;
-  startRally(count: StageCount): void;
+  startRally(count: StageCount, difficulty: Difficulty): void;
+  carStepDone(): void;
+  rallyCarBack(): void;
   continueRun(): void;
   openGarage(): void;
   startStage(): void;
@@ -81,11 +83,14 @@ export interface ResultView {
   muted: boolean;
   stageNumber: number;
   rows: StandingRow[];
+  stageRows: StandingRow[];
   lastStage: boolean;
 }
 
 export interface FinalView {
+  stageNumber: number;
   rows: StandingRow[];
+  stageRows: StandingRow[];
   position: number;
   total: number;
   gap: number;
@@ -95,13 +100,29 @@ export interface FinalView {
   muted: boolean;
 }
 
+interface GameOverView {
+  reason: GameOverReason;
+  stats: Stats;
+  muted: boolean;
+  stageNumber: number;
+  rows: StandingRow[];
+  stageRows: StandingRow[];
+}
+
 export class Ui {
   private root: HTMLElement;
   private cb: UiCallbacks;
   private lastGarage: GarageView | null = null;
   private rallyMuted = false;
   private stageCount: StageCount = 5;
+  private difficulty: Difficulty = 'normal';
+  private standingsTab: 'stage' | 'general' = 'general';
+  private standingsScreen: 'result' | 'final' | 'gameover' | null = null;
+  private lastResultView: ResultView | null = null;
+  private lastFinalView: FinalView | null = null;
+  private lastGameOverView: GameOverView | null = null;
   private lastManager: GarageOptions | null = null;
+  private carStepForRally = false;
   private draft: CarSpec = { ...BASE_SPEC };
   private draftImage: string | null = null;
   private editingId: string | null = null;
@@ -189,7 +210,14 @@ export class Ui {
   private handle(action: string, arg?: string): void {
     switch (action) {
       case 'new': this.cb.openRallySetup(); break;
-      case 'rallyStart': this.cb.startRally(this.stageCount); break;
+      case 'rallyStart': this.cb.startRally(this.stageCount, this.difficulty); break;
+      case 'difficulty': this.difficulty = normalizeDifficulty(arg); this.renderRallySetup(); break;
+      case 'standingsTab':
+        this.standingsTab = arg === 'stage' ? 'stage' : 'general';
+        this.renderStandingsScreen();
+        break;
+      case 'carStepDone': this.cb.carStepDone(); break;
+      case 'rallyCarBack': this.cb.rallyCarBack(); break;
       case 'stageCount': this.stageCount = normalizeStageCount(Number(arg)); this.renderRallySetup(); break;
       case 'continue': this.cb.continueRun(); break;
       case 'openGarage': this.cb.openGarage(); break;
@@ -312,12 +340,19 @@ export class Ui {
         <b>${t(`rally.count.${count}` as TranslationKey)}</b>
         <small>${t(`rally.count.${count}.d` as TranslationKey)}</small>
       </button>`).join('');
+    const difficulties = DIFFICULTIES.map((level) => `
+      <button class="chip-opt rally-option ${this.difficulty === level ? 'selected' : ''}" data-action="difficulty" data-arg="${level}">
+        <b>${t(`rally.diff.${level}` as TranslationKey)}</b>
+        <small>${t(`rally.diff.${level}.d` as TranslationKey)}</small>
+      </button>`).join('');
     this.set(`
       <div class="rally-setup">
         <h1>${t('rally.setupTitle')}</h1>
         <p class="subtitle">${t('rally.setupSubtitle')}</p>
         <h2>${t('rally.length')}</h2>
         <div class="rally-options">${options}</div>
+        <h2>${t('rally.difficulty')}</h2>
+        <div class="rally-options rally-difficulty">${difficulties}</div>
         <p class="hint">${t('rally.standingsHint')}</p>
         <div class="menu-actions">
           <button class="btn primary" data-action="rallyStart">${t('rally.start')}</button>
@@ -328,8 +363,8 @@ export class Ui {
     `);
   }
 
-  /** Tabla compartida entre el parcial entre etapas y la clasificación final. */
-  private standingsTable(rows: StandingRow[], withStage: boolean): string {
+  /** Tabla de la etapa o de la clasificación acumulada, según la pestaña activa. */
+  private standingsTable(rows: StandingRow[], mode: 'stage' | 'general'): string {
     const body = rows.map((row) => {
       const name = row.player ? t('rally.you') : escapeHtml(row.name);
       const last = row.last === null ? '—' : formatTime(row.last);
@@ -338,7 +373,7 @@ export class Ui {
         <tr class="${row.player ? 'me' : ''}">
           <td>${row.position}</td>
           <td>${name}</td>
-          ${withStage ? `<td>${last}</td>` : ''}
+          ${mode === 'general' ? `<td>${last}</td>` : ''}
           <td>${formatTime(row.total)}</td>
           <td class="gap">${gap}</td>
         </tr>`;
@@ -348,12 +383,24 @@ export class Ui {
         <table class="standings">
           <thead><tr>
             <th>${t('rally.pos')}</th><th>${t('rally.driver')}</th>
-            ${withStage ? `<th>${t('rally.stageTime')}</th>` : ''}
-            <th>${t('rally.total')}</th><th>${t('rally.gap')}</th>
+            ${mode === 'general' ? `<th>${t('rally.stageTime')}</th>` : ''}
+            <th>${mode === 'stage' ? t('rally.stageTime') : t('rally.total')}</th>
+            <th>${t('rally.gap')}</th>
           </tr></thead>
           <tbody>${body}</tbody>
         </table>
       </div>`;
+  }
+
+  /** Pestañas «Etapa» / «General» compartidas por todas las clasificaciones. */
+  private standingsPanel(rows: StandingRow[], stageRows: StandingRow[], stageNumber: number): string {
+    const tab = (id: 'stage' | 'general', labelKey: TranslationKey) => `
+      <button class="tab ${this.standingsTab === id ? 'selected' : ''}" data-action="standingsTab" data-arg="${id}">${t(labelKey)}</button>`;
+    const titleKey = this.standingsTab === 'stage' ? 'rally.stageTitle' : 'rally.standingsTitle';
+    return `
+      <h2>${t(titleKey, { stage: stageNumber })}</h2>
+      <div class="tabs">${tab('stage', 'rally.tab.stage')}${tab('general', 'rally.tab.general')}</div>
+      ${this.standingsTable(this.standingsTab === 'stage' ? stageRows : rows, this.standingsTab)}`;
   }
 
   showGarage(run: SavedRun, stageNumber: number, muted: boolean, opts: GarageOptions, stageCount: StageCount): void {
@@ -430,8 +477,10 @@ export class Ui {
     `, 'garage-panel');
   }
 
-  showCarManager(opts: GarageOptions): void {
+  /** `rallyMode` añade los botones del asistente: volver a etapas e ir al taller. */
+  showCarManager(opts: GarageOptions, rallyMode = false): void {
     this.lastManager = opts;
+    this.carStepForRally = rallyMode;
     this.renderCarManager();
   }
 
@@ -452,10 +501,15 @@ export class Ui {
     }).join('');
     this.set(`
       <div class="manager-head">
-        <h1>${t('garage.managerTitle')}</h1>
-        <button class="btn small" data-action="menu">${t('garage.exit')}</button>
+        <h1>${t(this.carStepForRally ? 'rally.carTitle' : 'garage.managerTitle')}</h1>
+        ${this.carStepForRally
+          ? `<div class="manager-actions">
+               <button class="btn small" data-action="rallyCarBack">${t('rally.carBack')}</button>
+               <button class="btn small primary" data-action="carStepDone">${t('rally.carContinue')}</button>
+             </div>`
+          : `<button class="btn small" data-action="menu">${t('garage.exit')}</button>`}
       </div>
-      <p class="hint">${t('garage.managerHint')}</p>
+      <p class="hint">${t(this.carStepForRally ? 'rally.carHint' : 'garage.managerHint')}</p>
       <div class="car-list">
         ${tiles}
         <button class="car-choice car-create" data-action="managerCreateCarForm">
@@ -510,24 +564,36 @@ export class Ui {
   }
 
   showResult(view: ResultView): void {
-    const { result, money, muted, stageNumber, rows, lastStage } = view;
+    this.lastResultView = view;
+    this.standingsScreen = 'result';
+    this.renderResult();
+  }
+
+  private renderResult(): void {
+    const view = this.lastResultView;
+    if (!view) return;
+    const { result, stageNumber, rows, stageRows, lastStage } = view;
     this.set(`
       <h1 class="success">${t('result.title')}</h1>
       <div class="result-grid">
         <div><span>${t('result.time')}</span><b>${formatTime(result.time)}</b></div>
-        <div><span>${t('result.cp')}</span><b>${result.checkpoints}/${result.totalCheckpoints}</b></div>
         <div><span>${t('result.prize')}</span><b class="gold">+${result.prize} €</b></div>
-        <div><span>${t('result.money')}</span><b>${money} €</b></div>
       </div>
-      <h2>${t('rally.standingsTitle', { stage: stageNumber })}</h2>
-      ${this.standingsTable(rows, true)}
-      ${this.toggleButtons(muted)}
+      ${this.standingsPanel(rows, stageRows, stageNumber)}
       <button class="btn primary wide" data-action="next">${t(lastStage ? 'rally.finish' : 'result.next')}</button>
     `, 'standings-panel');
   }
 
   showFinal(view: FinalView): void {
-    const { rows, position, total, gap, bonus, stages, money, muted } = view;
+    this.lastFinalView = view;
+    this.standingsScreen = 'final';
+    this.renderFinal();
+  }
+
+  private renderFinal(): void {
+    const view = this.lastFinalView;
+    if (!view) return;
+    const { rows, stageRows, position, total, gap, bonus, stages, money, muted, stageNumber } = view;
     this.set(`
       <div class="final-head">
         <h1 class="success">${t('rally.finalTitle')}</h1>
@@ -540,7 +606,7 @@ export class Ui {
         <div><span>${t('rally.podium')}</span><b class="gold">${bonus > 0 ? t('rally.podiumAmount', { amount: bonus }) : t('rally.noPodium')}</b></div>
       </div>
       <p class="hint">${t('rally.stagesDone', { stages })} · ${t('result.money')}: ${money} €</p>
-      ${this.standingsTable(rows, true)}
+      ${this.standingsPanel(rows, stageRows, stageNumber)}
       ${this.toggleButtons(muted)}
       <div class="menu-actions">
         <button class="btn primary" data-action="new">${t('rally.again')}</button>
@@ -549,7 +615,16 @@ export class Ui {
     `, 'standings-panel');
   }
 
-  showGameOver(reason: GameOverReason, stats: Stats, muted: boolean, rows: StandingRow[] = [], stageNumber = 0): void {
+  showGameOver(reason: GameOverReason, stats: Stats, muted: boolean, rows: StandingRow[] = [], stageRows: StandingRow[] = [], stageNumber = 0): void {
+    this.lastGameOverView = { reason, stats, muted, rows, stageRows, stageNumber };
+    this.standingsScreen = 'gameover';
+    this.renderGameOver();
+  }
+
+  private renderGameOver(): void {
+    const view = this.lastGameOverView;
+    if (!view) return;
+    const { reason, stats, muted, rows, stageRows, stageNumber } = view;
     this.set(`
       <h1 class="fail">${t('gameover.title')}</h1>
       <p class="subtitle">${t(`gameover.${reason}` as TranslationKey)}</p>
@@ -560,13 +635,22 @@ export class Ui {
         <div><span>${t('gameover.earned')}</span><b class="gold">${stats.totalEarned} €</b></div>
         <div><span>${t('gameover.spent')}</span><b>${stats.totalSpent} €</b></div>
       </div>
-      ${rows.length ? `<h2>${t('rally.standingsTitle', { stage: Math.max(1, stageNumber) })}</h2>${this.standingsTable(rows, true)}` : ''}
+      ${rows.length ? this.standingsPanel(rows, stageRows, Math.max(1, stageNumber)) : ''}
       ${this.toggleButtons(muted)}
       <div class="menu-actions">
         <button class="btn primary" data-action="restart">${t('gameover.restart')}</button>
         <button class="btn" data-action="menu">${t('gameover.menu')}</button>
       </div>
     `, rows.length ? 'standings-panel' : '');
+  }
+
+  private renderStandingsScreen(): void {
+    switch (this.standingsScreen) {
+      case 'result': this.renderResult(); break;
+      case 'final': this.renderFinal(); break;
+      case 'gameover': this.renderGameOver(); break;
+      default: break;
+    }
   }
 
   showPause(muted: boolean, info = ''): void {

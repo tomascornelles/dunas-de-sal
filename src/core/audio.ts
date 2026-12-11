@@ -103,6 +103,22 @@ export class AudioEngine {
     osc.stop(now + duration + 0.02);
   }
 
+  /** Cambio de marcha: un golpe seco y breve, con el tono según suba o baje. */
+  shift(up = true): void {
+    this.tone(up ? 240 : 180, 0.075, 'square', 0.06, up ? 150 : 110);
+  }
+
+  /** Semáforo en verde: aviso de salida. */
+  go(): void {
+    this.tone(880, 0.3, 'triangle', 0.18);
+    window.setTimeout(() => this.tone(1320, 0.22, 'triangle', 0.14), 100);
+  }
+
+  /** Cuenta atrás: pitido corto; el último es más agudo. */
+  beep(last = false): void {
+    this.tone(last ? 620 : 440, 0.12, 'square', 0.09);
+  }
+
   checkpoint(): void {
     this.tone(660, 0.14, 'triangle', 0.18);
     window.setTimeout(() => this.tone(990, 0.22, 'triangle', 0.16), 90);

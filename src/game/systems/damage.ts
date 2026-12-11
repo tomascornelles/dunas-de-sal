@@ -91,6 +91,13 @@ export function applyCollision(car: CarState, severity: number): void {
   car.shake = Math.min(1, car.shake + severity);
 }
 
+/** Daño leve al pasar por encima de piedras pequeñas y vegetación del decorado. */
+export function applyPropHit(car: CarState, severity = 1): void {
+  car.parts.wheels = Math.max(0, car.parts.wheels - 0.7 * severity);
+  car.parts.suspension = Math.max(0, car.parts.suspension - 0.5 * severity);
+  car.shake = Math.min(1, car.shake + 0.25 * severity);
+}
+
 export function checkBreakdown(car: CarState): GameOverReason | null {
   if (car.fuel <= 0) return 'fuel';
   if (PART_KEYS.some((key) => car.parts[key] <= 0)) return 'broken';

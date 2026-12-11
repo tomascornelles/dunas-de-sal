@@ -53,7 +53,7 @@ try {
   check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
   check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
   check('versión y botón de actualización', await page.locator('[data-action="update"]').first().isVisible()
-    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.3.0'));
+    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.4.0'));
   await page.locator('[data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
@@ -124,11 +124,31 @@ try {
   await page.locator('[data-action="stageCount"][data-arg="5"]').click();
   check('duración seleccionada', await page.locator('[data-action="stageCount"][data-arg="5"]')
     .evaluate((el) => el.classList.contains('selected')));
+  check('cuatro niveles de dificultad', await page.locator('[data-action="difficulty"]').count() === 4);
+  await page.locator('[data-action="difficulty"][data-arg="dificil"]').click();
+  check('dificultad seleccionada', await page.locator('[data-action="difficulty"][data-arg="dificil"]')
+    .evaluate((el) => el.classList.contains('selected')));
+  await page.screenshot({ path: `${OUT}/dakar-rally-setup.png` });
   await page.locator('[data-action="rallyStart"]').click();
+  await page.waitForTimeout(200);
+  check('paso de coche del asistente', (await page.locator('.manager-head h1').textContent()).includes('ELIGE TU COCHE'));
+  check('gestor completo en el asistente', await page.locator('.car-choice').count() >= 6);
+  check('botón continuar al taller', await page.locator('[data-action="carStepDone"]').isVisible());
+  check('partida aún no guardada', await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mydakar.save.v2'))?.run === null));
+  await page.screenshot({ path: `${OUT}/dakar-rally-coches.png` });
+  await page.locator('[data-action="rallyCarBack"]').click();
+  await page.waitForTimeout(150);
+  check('volver a elegir etapas', await page.locator('.rally-setup h1').isVisible());
+  await page.locator('[data-action="rallyStart"]').click();
+  await page.waitForTimeout(200);
+  await page.locator('[data-action="carStepDone"]').click();
   await page.waitForTimeout(300);
   check('taller visible', await page.locator('.garage-head h1').isVisible());
-  check('rally de 5 etapas guardado', await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('mydakar.save.v2'))?.run?.stageCount === 5));
+  check('rally de 5 etapas guardado', await page.evaluate(() => {
+    const run = JSON.parse(localStorage.getItem('mydakar.save.v2'))?.run;
+    return run?.stageCount === 5 && run?.difficulty === 'dificil';
+  }));
   check('taller muestra las 5 etapas', (await page.locator('.garage-head h1').textContent()).includes('1/5'));
   check('botón salir en el taller', await page.locator('.garage-head [data-action="menu"]').isVisible());
   check('botón continuar', (await page.locator('[data-action="start"]').textContent()).includes('CONTINUAR'));
@@ -140,7 +160,13 @@ try {
   await page.screenshot({ path: `${OUT}/dakar-taller.png` });
 
   await page.locator('[data-action="start"]').click();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(250);
+  check('semáforo de salida', await page.locator('#hud-countdown').isVisible());
+  check('coche bloqueado antes del verde', await page.evaluate(() =>
+    window.__dakar.phase === 'countdown' && window.__dakar.car.speed === 0));
+  check('sin pausa durante la cuenta atrás', !(await page.locator('#pause-btn').isVisible()));
+  await page.waitForFunction(() => window.__dakar.phase === 'race', null, { timeout: 15000 });
+  check('semáforo en verde', (await page.locator('#hud-countdown').textContent()).includes('YA'));
   check('HUD visible en carrera', await page.locator('.hud').isVisible());
   check('flecha al próximo control', await page.locator('#nav-arrow').isVisible());
   check('distancia al próximo control', /\d+ m/.test(await page.locator('#nav-distance').textContent()));
@@ -189,10 +215,17 @@ try {
   check('control dibujado al estar cerca', cpDrawn > 0);
   await page.screenshot({ path: `${OUT}/dakar-race.png` });
 
+  await page.evaluate(() => {
+    window.__dakar.shifts = 0;
+    const audio = window.__dakar.audio;
+    const original = audio.shift.bind(audio);
+    audio.shift = (...args) => { window.__dakar.shifts++; return original(...args); };
+  });
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(2500);
   await page.keyboard.up('ArrowUp');
   check('el coche acelera', Number(await page.locator('#tacho').getAttribute('data-speed')) > 0);
+  check('sonido de cambio de marcha', await page.evaluate(() => window.__dakar.shifts > 0));
   check('el cronómetro avanza', (await page.locator('#hud-time').textContent()) !== '00:00.0');
   await page.keyboard.down('ArrowUp');
   await page.keyboard.down('ArrowRight');
@@ -252,8 +285,11 @@ try {
   await mp.waitForTimeout(250);
   await mp.locator('[data-action="rallyStart"]').click();
   await mp.waitForTimeout(250);
+  await mp.locator('[data-action="carStepDone"]').click();
+  await mp.waitForTimeout(250);
   await mp.locator('[data-action="start"]').click();
-  await mp.waitForTimeout(300);
+  await mp.waitForFunction(() => window.__dakar.phase === 'race' && window.__dakar.input.touchEnabled,
+    null, { timeout: 15000 });
   check('sin botones táctiles en móvil', await mp.locator('#touch').count() === 0);
   const gesture = (type, touches, changed = touches) => mp.evaluate(({ type, touches, changed }) => {
     const c = document.getElementById('game');
@@ -283,8 +319,12 @@ try {
   await page.locator('[data-action="stageCount"][data-arg="1"]').click();
   await page.locator('[data-action="rallyStart"]').click();
   await page.waitForTimeout(250);
-  await page.locator('[data-action="start"]').click();
+  await page.locator('[data-action="carStepDone"]').click();
   await page.waitForTimeout(250);
+  await page.locator('[data-action="start"]').click();
+  await page.waitForFunction(() => window.__dakar.phase === 'race', null, { timeout: 15000 });
+  await page.waitForFunction(() => (document.getElementById('hud-stage')?.textContent ?? '').includes('1/1'),
+    null, { timeout: 5000 });
   check('HUD con etapa 1/1', (await page.locator('#hud-stage').textContent()).includes('1/1'));
   await page.evaluate(() => {
     const a = window.__dakar;
@@ -301,12 +341,20 @@ try {
   check('clasificación intermedia visible', await page.locator('.standings').isVisible());
   check('20 participantes en la clasificación', await page.locator('.standings tbody tr').count() === 20);
   check('fila del jugador resaltada', await page.locator('.standings tr.me').count() === 1);
+  check('resultado sin controles ni presupuesto', await page.locator('.result-grid > div').count() === 2);
+  check('resultado sin botones de ajustes', await page.locator('.standings-panel .settings').count() === 0);
+  check('pestañas etapa/general', await page.locator('.tabs .tab').count() === 2);
+  await page.locator('[data-action="standingsTab"][data-arg="stage"]').click();
+  check('pestaña por etapa', (await page.locator('.standings-panel h2').textContent()).includes('STAGE 1'));
+  await page.locator('[data-action="standingsTab"][data-arg="general"]').click();
+  check('pestaña general', (await page.locator('.standings-panel h2').textContent()).includes('AFTER STAGE'));
   check('botón de clasificación final', await page.locator('[data-action="next"]').isVisible());
   await page.screenshot({ path: `${OUT}/dakar-standings.png` });
   await page.locator('[data-action="next"]').click();
   await page.waitForTimeout(250);
   check('clasificación final visible', await page.locator('.final-head h1').isVisible());
   check('20 pilotos en la clasificación final', await page.locator('.standings tbody tr').count() === 20);
+  check('pestañas también en la final', await page.locator('.tabs .tab').count() === 2);
   check('bono de podio concedido', (await page.locator('.result-grid > div:nth-child(4) b').textContent()).includes('+'));
   check('partida terminada borrada', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.run === null));

@@ -1,7 +1,8 @@
 import { MAX_SPEED } from '../constants';
 import { heightAt, tileAt } from '../stage/generator';
 import { SURFACE_PROPS } from '../stage/surfaces';
-import { applyCollision, applyWear } from '../systems/damage';
+import { applyCollision, applyPropHit, applyWear } from '../systems/damage';
+import { propAt } from '../stage/props';
 import { setupEffects, DEFAULT_SETUP } from '../setup';
 import { BASE_SPEC, derivePhysics, type CarSpec } from '../carSpec';
 import { obstacleHit, touchesWall, type CarMask } from './collision';
@@ -244,6 +245,25 @@ export function stepVehicle(
   if (collision > 0.08 && car.collisionCooldown <= 0) {
     applyCollision(car, collision * 0.3 * fx.damageTaken * p.damage);
     car.collisionCooldown = 0.7;
+  }
+
+  // Pisar piedras pequeñas y vegetación añade un desgaste leve, sin apenas frenar.
+  car.propCooldown = Math.max(0, car.propCooldown - dt);
+  if (car.propCooldown <= 0 && car.speed > 20) {
+    const tile = stage.tileSize;
+    const tx = Math.floor(car.x / tile);
+    const ty = Math.floor(car.y / tile);
+    let hit = false;
+    for (let dy = -1; dy <= 1 && !hit; dy++) {
+      for (let dx = -1; dx <= 1 && !hit; dx++) {
+        const prop = propAt(stage, tx + dx, ty + dy);
+        if (prop && Math.hypot(car.x - prop.x, car.y - prop.y) < prop.r + p.radius) hit = true;
+      }
+    }
+    if (hit) {
+      applyPropHit(car, 0.5 + Math.min(1, car.speed / 300));
+      car.propCooldown = 0.5;
+    }
   }
 
   // --- Desgaste, temperatura y combustible ---

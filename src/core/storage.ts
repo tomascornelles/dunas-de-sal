@@ -3,7 +3,7 @@ import type { CarSetup, PartKey } from '../game/types';
 import { DEFAULT_SETUP, normalizeSetup } from '../game/setup';
 import { DEFAULT_CAR_ID, isCarModelId } from '../game/cars';
 import { normalizeSpec, type CarSpec } from '../game/carSpec';
-import { normalizeStageCount, type RallyResult, type StageCount } from '../game/rally';
+import { normalizeDifficulty, normalizeStageCount, type Difficulty, type RallyResult, type StageCount } from '../game/rally';
 
 /** Coche creado por el jugador: se añade a la lista y puede seleccionarse. */
 export interface CreatedCar {
@@ -22,8 +22,9 @@ export interface SavedRun {
   carSprite: string | null;
   carModel: string;
   carSpec: CarSpec | null;
-  /** Etapas del rally (0 = sin fin) y resultados ya disputados. */
+  /** Etapas del rally (0 = sin fin), dificultad y resultados ya disputados. */
   stageCount: StageCount;
+  difficulty: Difficulty;
   results: RallyResult[];
 }
 
@@ -91,6 +92,7 @@ export function loadSave(): SaveData | null {
       fresh.run.carModel = validId(fresh.run.carModel) ? fresh.run.carModel : fresh.carModel;
       fresh.run.carSpec = fresh.run.carSpec ? normalizeSpec(fresh.run.carSpec) : null;
       fresh.run.stageCount = normalizeStageCount(fresh.run.stageCount);
+      fresh.run.difficulty = normalizeDifficulty(fresh.run.difficulty);
       fresh.run.results = Array.isArray(fresh.run.results)
         ? fresh.run.results.filter((r) => r && Number.isFinite(r.player) && Array.isArray(r.rivals))
           .map((r) => ({ player: r.player, rivals: r.rivals.map((time) => Number(time) || 0) }))
@@ -111,7 +113,7 @@ export function loadSave(): SaveData | null {
     createdCars: [],
     invertRotation: false,
     run: run
-      ? { ...run, setup: DEFAULT_SETUP, carSprite: null, carModel: DEFAULT_CAR_ID, carSpec: null, stageCount: 0, results: [] }
+      ? { ...run, setup: DEFAULT_SETUP, carSprite: null, carModel: DEFAULT_CAR_ID, carSpec: null, stageCount: 0, difficulty: 'normal', results: [] }
       : null,
   };
 }

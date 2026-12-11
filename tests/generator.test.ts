@@ -50,4 +50,18 @@ describe('generador de etapas', () => {
     expect(stage.obstacles.length).toBeGreaterThan(0);
     expect(tileAt(stage, stage.start.x, stage.start.y)).not.toBe(SURFACE.WALL);
   });
+
+  it('la ruta va de un borde al opuesto', () => {
+    for (const seed of [0x1234abcd, 0x0dacab12, 42, 777]) {
+      const s = generateStage(seed, 3);
+      const first = s.path[0];
+      const last = s.path[s.path.length - 1];
+      const advance = Math.max(Math.abs(last.x - first.x), Math.abs(last.y - first.y));
+      expect(advance, `semilla 0x${seed.toString(16)}`).toBeGreaterThan(s.worldSize * 0.7);
+      const border = Math.min(first.x, first.y, s.worldSize - first.x, s.worldSize - first.y);
+      expect(border).toBeLessThan(s.worldSize * 0.12);
+      const endBorder = Math.min(last.x, last.y, s.worldSize - last.x, s.worldSize - last.y);
+      expect(endBorder).toBeLessThan(s.worldSize * 0.12);
+    }
+  });
 });

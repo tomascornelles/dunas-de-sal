@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  RIVALS, STAGE_COUNTS, normalizeStageCount, rivalStageTimes, standings, type RallyResult,
+  RIVALS, STAGE_COUNTS, normalizeDifficulty, normalizeStageCount, rivalStageTimes,
+  stageStandings, standings, type RallyResult,
 } from '../src/game/rally';
 import { podiumBonus } from '../src/game/systems/economy';
 
@@ -11,6 +12,8 @@ describe('rally por etapas', () => {
     expect(normalizeStageCount(0)).toBe(0);
     expect(normalizeStageCount(7)).toBe(0);
     expect(normalizeStageCount(undefined)).toBe(0);
+    expect(normalizeDifficulty('dificil')).toBe('dificil');
+    expect(normalizeDifficulty('otro')).toBe('normal');
   });
 
   it('tiene 19 rivales únicos ordenados de más rápido a más lento', () => {
@@ -22,15 +25,25 @@ describe('rally por etapas', () => {
   });
 
   it('genera 19 tiempos deterministas por etapa a partir del tiempo par', () => {
-    const a = rivalStageTimes(0x0dacab12, 120);
-    const b = rivalStageTimes(0x0dacab12, 120);
+    const a = rivalStageTimes(0x0dacab12, 120, 'facil');
+    const b = rivalStageTimes(0x0dacab12, 120, 'facil');
     expect(a).toEqual(b);
     expect(a).toHaveLength(19);
     a.forEach((time, i) => {
-      expect(time).toBeGreaterThan(120 * RIVALS[i].pace * 0.96);
-      expect(time).toBeLessThan(120 * RIVALS[i].pace * 1.04);
+      expect(time).toBeGreaterThan(120 * RIVALS[i].pace * 0.85 * 0.96);
+      expect(time).toBeLessThan(120 * RIVALS[i].pace * 0.85 * 1.04);
     });
-    expect(rivalStageTimes(0x1234abcd, 120)).not.toEqual(a);
+    expect(rivalStageTimes(0x1234abcd, 120, 'facil')).not.toEqual(a);
+  });
+
+  it('los niveles superiores hacen a los rivales más rápidos', () => {
+    const easy = rivalStageTimes(0x0dacab12, 120, 'facil');
+    const normal = rivalStageTimes(0x0dacab12, 120, 'normal');
+    const hard = rivalStageTimes(0x0dacab12, 120, 'dificil');
+    const extreme = rivalStageTimes(0x0dacab12, 120, 'extremo');
+    expect(normal[0]).toBeLessThan(easy[0]);
+    expect(hard[0]).toBeLessThan(normal[0]);
+    expect(extreme[0]).toBeLessThan(hard[0]);
   });
 });
 
@@ -60,6 +73,17 @@ describe('clasificación del rally', () => {
     expect(me.last).toBe(125);
     expect(rows.find((r) => r.name === RIVALS[0].name)!.total)
       .toBeCloseTo(results[0].rivals[0] + results[1].rivals[0]);
+  });
+
+  it('la clasificación por etapa se ordena por el tiempo de la última etapa', () => {
+    const stage = stageStandings(results);
+    expect(stage).toHaveLength(20);
+    for (let i = 1; i < stage.length; i++) {
+      expect(stage[i].total).toBeGreaterThanOrEqual(stage[i - 1].total);
+      expect(stage[i].position).toBe(i + 1);
+    }
+    expect(stage.find((r) => r.player)!.last).toBe(125);
+    expect(stage[0].total).toBeCloseTo(Math.min(125, ...results[1].rivals));
   });
 
   it('da bonus solo a los tres primeros', () => {

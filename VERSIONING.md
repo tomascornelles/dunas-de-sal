@@ -1,6 +1,6 @@
 # Sistema de versiones
 
-La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.3.0** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.4.0** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
 
 ## Reglas
 
@@ -36,6 +36,19 @@ Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
 El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
 
 ## Historial
+
+### 0.4.0
+
+- Al empezar un rally, el asistente sigue el orden: duración → elección de coche (con creación y edición) → taller de la etapa → carrera.
+- El paso de coche permite volver a la elección de etapas y no crea una partida guardada hasta llegar al taller.
+- Selector de dificultad de los rivales al empezar (Fácil / Normal / Difícil / Extremo), con rivales por defecto ~15 % más rápidos.
+- Clasificaciones con pestañas «Etapa» y «General» en el resultado de cada etapa, en la final y en el fin de partida.
+- Etapas rediseñadas como rutas entre bordes opuestos, con tramos rápidos, técnicos y zonas abiertas de dunas sin pista marcada; más curvas y pista más estrecha.
+- Semáforo de salida 3-2-1-¡YA! con coche bloqueado y cronómetro que arranca en verde.
+- Sonido de cambio de marcha y daño leve al pisar piedras y vegetación del decorado.
+- Todas las dificultades de rivales son más rápidas y la pantalla de etapa completada muestra solo tiempo y premio (sin ajustes ni presupuesto).
+- Pista más estrecha y tramos técnicos con más horquillas.
+- Estilo Orange Cart según `DESIGN.md`: paleta, Source Sans 3 / JetBrains Mono, botones y tarjetas planas, scrollbars a juego y HUD sin paneles de fondo.
 
 ### 0.3.0
 

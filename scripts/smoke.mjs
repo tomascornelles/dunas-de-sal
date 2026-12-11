@@ -53,7 +53,7 @@ try {
   check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
   check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
   check('versión y botón de actualización', await page.locator('[data-action="update"]').first().isVisible()
-    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.2.7'));
+    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.3.0'));
   await page.locator('[data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
@@ -115,10 +115,21 @@ try {
   await page.waitForTimeout(150);
   check('volver al menú desde el garaje', await page.locator('.menu-logo h1').isVisible());
 
-  // ---- Nueva partida / taller ----
+  // ---- Configuración del rally / taller ----
   await page.locator('[data-action="new"]').click();
+  await page.waitForTimeout(200);
+  check('pantalla de configuración del rally', await page.locator('.rally-setup h1').isVisible());
+  check('cinco duraciones de rally', await page.locator('[data-action="stageCount"]').count() === 5);
+  check('19 rivales anunciados', (await page.locator('.rally-setup .subtitle').textContent()).includes('19'));
+  await page.locator('[data-action="stageCount"][data-arg="5"]').click();
+  check('duración seleccionada', await page.locator('[data-action="stageCount"][data-arg="5"]')
+    .evaluate((el) => el.classList.contains('selected')));
+  await page.locator('[data-action="rallyStart"]').click();
   await page.waitForTimeout(300);
   check('taller visible', await page.locator('.garage-head h1').isVisible());
+  check('rally de 5 etapas guardado', await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mydakar.save.v2'))?.run?.stageCount === 5));
+  check('taller muestra las 5 etapas', (await page.locator('.garage-head h1').textContent()).includes('1/5'));
   check('botón salir en el taller', await page.locator('.garage-head [data-action="menu"]').isVisible());
   check('botón continuar', (await page.locator('[data-action="start"]').textContent()).includes('CONTINUAR'));
   check('solo neumáticos y presión', await page.locator('.setup-row').count() === 2);
@@ -239,6 +250,8 @@ try {
   await mp.waitForTimeout(500);
   await mp.locator('[data-action="new"]').click();
   await mp.waitForTimeout(250);
+  await mp.locator('[data-action="rallyStart"]').click();
+  await mp.waitForTimeout(250);
   await mp.locator('[data-action="start"]').click();
   await mp.waitForTimeout(300);
   check('sin botones táctiles en móvil', await mp.locator('#touch').count() === 0);
@@ -263,6 +276,47 @@ try {
   check('dos dedos frenan', await mp.evaluate(() => window.__dakar.input.get().brake === 1));
   await mp.screenshot({ path: `${OUT}/dakar-mobile.png` });
   await mobileCtx.close();
+
+  // ---- Rally de una etapa: clasificación intermedia y final ----
+  await page.locator('[data-action="new"]').click();
+  await page.waitForTimeout(200);
+  await page.locator('[data-action="stageCount"][data-arg="1"]').click();
+  await page.locator('[data-action="rallyStart"]').click();
+  await page.waitForTimeout(250);
+  await page.locator('[data-action="start"]').click();
+  await page.waitForTimeout(250);
+  check('HUD con etapa 1/1', (await page.locator('#hud-stage').textContent()).includes('1/1'));
+  await page.evaluate(() => {
+    const a = window.__dakar;
+    const last = a.stage.checkpoints.length - 1;
+    const cp = a.stage.checkpoints[last];
+    a.car.checkpointIndex = last;
+    a.car.x = cp.x;
+    a.car.y = cp.y;
+    a.car.vx = 0;
+    a.car.vy = 0;
+    a.car.speed = 0;
+  });
+  await page.waitForTimeout(450);
+  check('clasificación intermedia visible', await page.locator('.standings').isVisible());
+  check('20 participantes en la clasificación', await page.locator('.standings tbody tr').count() === 20);
+  check('fila del jugador resaltada', await page.locator('.standings tr.me').count() === 1);
+  check('botón de clasificación final', await page.locator('[data-action="next"]').isVisible());
+  await page.screenshot({ path: `${OUT}/dakar-standings.png` });
+  await page.locator('[data-action="next"]').click();
+  await page.waitForTimeout(250);
+  check('clasificación final visible', await page.locator('.final-head h1').isVisible());
+  check('20 pilotos en la clasificación final', await page.locator('.standings tbody tr').count() === 20);
+  check('bono de podio concedido', (await page.locator('.result-grid > div:nth-child(4) b').textContent()).includes('+'));
+  check('partida terminada borrada', await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mydakar.save.v2'))?.run === null));
+  await page.screenshot({ path: `${OUT}/dakar-final.png` });
+  await page.locator('[data-action="new"]').click();
+  await page.waitForTimeout(200);
+  check('volver a configurar un rally', await page.locator('.rally-setup h1').isVisible());
+  await page.locator('[data-action="menu"]').click();
+  await page.waitForTimeout(150);
+  check('menú tras el rally', await page.locator('.menu-logo h1').isVisible());
 
   console.log(`\nErrores capturados: ${errors.length}`);
   for (const e of errors) console.log(`  - ${e}`);

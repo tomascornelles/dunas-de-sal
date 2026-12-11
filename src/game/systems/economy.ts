@@ -11,3 +11,11 @@ export function stagePrize(result: StageResult, parTime: number): number {
 export function initialMoney(): number {
   return INITIAL_MONEY;
 }
+
+/** Bonus único al terminar el rally entre los tres primeros. */
+export function podiumBonus(position: number): number {
+  if (position === 1) return 5000;
+  if (position === 2) return 2500;
+  if (position === 3) return 1000;
+  return 0;
+}

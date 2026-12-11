@@ -188,6 +188,25 @@ p { margin: 6px 0; line-height: 1.5; }
 .success { color: var(--good); }
 .fail { color: var(--bad); }
 
+/* Rally por etapas: elección de duración y clasificaciones compartidas. */
+.rally-setup { max-width: 720px; margin: 0 auto; text-align: center; }
+.rally-setup h1 { color: var(--sand); }
+.rally-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.rally-option { text-align: center; min-height: 68px; padding: 12px 6px; }
+.rally-option b { font-size: 13px; }
+.rally-setup .settings { justify-content: center; }
+.standings-panel { width: min(760px, 100%); }
+.standings-panel .result-grid { margin: 14px 0; }
+.final-head { text-align: center; }
+.standings-wrap { max-height: 32vh; overflow-y: auto; margin: 12px 0 6px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, 0.2); }
+.standings { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.standings th { position: sticky; top: 0; z-index: 1; background: #221a14; color: var(--muted); font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.standings td { padding: 5px 8px; border-bottom: 1px solid rgba(226, 181, 116, 0.1); }
+.standings td:nth-child(n + 3) { text-align: right; }
+.standings td.gap { color: var(--muted); }
+.standings tr.me { background: rgba(226, 106, 48, 0.24); color: #ffd4ac; font-weight: 700; }
+.standings tr.me td.gap { color: #ffd4ac; }
+
 .hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 .hud-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 18px; gap: 12px; }
 .hud-info { background: linear-gradient(90deg, rgba(20, 15, 11, 0.85), rgba(20, 15, 11, 0.25)); border-left: 3px solid var(--orange); padding: 8px 16px; border-radius: 4px; min-width: 170px; }
@@ -250,5 +269,11 @@ p { margin: 6px 0; line-height: 1.5; }
   .garage-panel .setup-row { flex-direction: column; align-items: flex-start; }
   .panel { padding: 16px; }
   .result-grid { grid-template-columns: 1fr 1fr; }
+  .rally-options { gap: 5px; }
+  .rally-option { min-height: 60px; padding: 8px 3px; }
+  .rally-option b { font-size: 11px; }
+  .rally-option small { font-size: 8px; }
+  .standings { font-size: 10px; }
+  .standings th, .standings td { padding: 4px 5px; }
 }
 

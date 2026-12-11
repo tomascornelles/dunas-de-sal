@@ -4,11 +4,13 @@ import { canStart, MIN_CONDITION, refuelCost, repairCost } from '../game/systems
 import { SETUP_CATEGORIES } from '../game/setup';
 import type { SavedRun, Stats } from '../core/storage';
 import type { TranslationKey } from '../core/i18n';
+import { STAGE_COUNTS, normalizeStageCount, type StageCount, type StandingRow } from '../game/rally';
 import { BASE_SPEC, DRIVETRAINS, SPEC_LIMITS, type CarSpec, type DriveTrain, type SpecKey } from '../game/carSpec';
 import { APP_VERSION } from '../version';
 
 export interface UiCallbacks {
-  newRun(): void;
+  openRallySetup(): void;
+  startRally(count: StageCount): void;
   continueRun(): void;
   openGarage(): void;
   startStage(): void;
@@ -68,14 +70,37 @@ export interface GarageOptions {
 interface GarageView {
   run: SavedRun;
   stageNumber: number;
+  stageCount: StageCount;
   muted: boolean;
   opts: GarageOptions;
+}
+
+export interface ResultView {
+  result: StageResult;
+  money: number;
+  muted: boolean;
+  stageNumber: number;
+  rows: StandingRow[];
+  lastStage: boolean;
+}
+
+export interface FinalView {
+  rows: StandingRow[];
+  position: number;
+  total: number;
+  gap: number;
+  bonus: number;
+  stages: number;
+  money: number;
+  muted: boolean;
 }
 
 export class Ui {
   private root: HTMLElement;
   private cb: UiCallbacks;
   private lastGarage: GarageView | null = null;
+  private rallyMuted = false;
+  private stageCount: StageCount = 5;
   private lastManager: GarageOptions | null = null;
   private draft: CarSpec = { ...BASE_SPEC };
   private draftImage: string | null = null;
@@ -163,7 +188,9 @@ export class Ui {
 
   private handle(action: string, arg?: string): void {
     switch (action) {
-      case 'new': this.cb.newRun(); break;
+      case 'new': this.cb.openRallySetup(); break;
+      case 'rallyStart': this.cb.startRally(this.stageCount); break;
+      case 'stageCount': this.stageCount = normalizeStageCount(Number(arg)); this.renderRallySetup(); break;
       case 'continue': this.cb.continueRun(); break;
       case 'openGarage': this.cb.openGarage(); break;
       case 'start': this.cb.startStage(); break;
@@ -274,14 +301,69 @@ export class Ui {
     `);
   }
 
-  showGarage(run: SavedRun, stageNumber: number, muted: boolean, opts: GarageOptions): void {
-    this.lastGarage = { run, stageNumber, muted, opts };
+  showRallySetup(muted: boolean): void {
+    this.rallyMuted = muted;
+    this.renderRallySetup();
+  }
+
+  private renderRallySetup(): void {
+    const options = STAGE_COUNTS.map((count) => `
+      <button class="chip-opt rally-option ${this.stageCount === count ? 'selected' : ''}" data-action="stageCount" data-arg="${count}">
+        <b>${t(`rally.count.${count}` as TranslationKey)}</b>
+        <small>${t(`rally.count.${count}.d` as TranslationKey)}</small>
+      </button>`).join('');
+    this.set(`
+      <div class="rally-setup">
+        <h1>${t('rally.setupTitle')}</h1>
+        <p class="subtitle">${t('rally.setupSubtitle')}</p>
+        <h2>${t('rally.length')}</h2>
+        <div class="rally-options">${options}</div>
+        <p class="hint">${t('rally.standingsHint')}</p>
+        <div class="menu-actions">
+          <button class="btn primary" data-action="rallyStart">${t('rally.start')}</button>
+          <button class="btn" data-action="menu">${t('garage.exit')}</button>
+        </div>
+        ${this.toggleButtons(this.rallyMuted)}
+      </div>
+    `);
+  }
+
+  /** Tabla compartida entre el parcial entre etapas y la clasificación final. */
+  private standingsTable(rows: StandingRow[], withStage: boolean): string {
+    const body = rows.map((row) => {
+      const name = row.player ? t('rally.you') : escapeHtml(row.name);
+      const last = row.last === null ? '—' : formatTime(row.last);
+      const gap = row.gap < 0.05 ? t('rally.leader') : t('rally.gapValue', { gap: formatTime(row.gap) });
+      return `
+        <tr class="${row.player ? 'me' : ''}">
+          <td>${row.position}</td>
+          <td>${name}</td>
+          ${withStage ? `<td>${last}</td>` : ''}
+          <td>${formatTime(row.total)}</td>
+          <td class="gap">${gap}</td>
+        </tr>`;
+    }).join('');
+    return `
+      <div class="standings-wrap">
+        <table class="standings">
+          <thead><tr>
+            <th>${t('rally.pos')}</th><th>${t('rally.driver')}</th>
+            ${withStage ? `<th>${t('rally.stageTime')}</th>` : ''}
+            <th>${t('rally.total')}</th><th>${t('rally.gap')}</th>
+          </tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>`;
+  }
+
+  showGarage(run: SavedRun, stageNumber: number, muted: boolean, opts: GarageOptions, stageCount: StageCount): void {
+    this.lastGarage = { run, stageNumber, stageCount, muted, opts };
     this.renderGarage();
   }
 
   private renderGarage(): void {
     if (!this.lastGarage) return;
-    const { run, stageNumber, muted, opts } = this.lastGarage;
+    const { run, stageNumber, stageCount, muted, opts } = this.lastGarage;
     const money = run.money;
     const rows = PART_KEYS.map((key) => {
       const v = run.parts[key];
@@ -316,7 +398,7 @@ export class Ui {
 
     this.set(`
       <div class="garage-head">
-        <h1>${t('garage.title', { stage: stageNumber })}</h1>
+        <h1>${t(stageCount > 0 ? 'garage.titleOf' : 'garage.title', { stage: stageNumber, total: stageCount })}</h1>
         <div class="garage-head-right">
           <div class="money"><span>${t('garage.money')}</span><b>${money} €</b></div>
           <button class="btn primary" data-action="start" ${ready ? '' : 'disabled'}>${t('garage.start')}</button>
@@ -427,7 +509,8 @@ export class Ui {
     `);
   }
 
-  showResult(result: StageResult, money: number, muted: boolean): void {
+  showResult(view: ResultView): void {
+    const { result, money, muted, stageNumber, rows, lastStage } = view;
     this.set(`
       <h1 class="success">${t('result.title')}</h1>
       <div class="result-grid">
@@ -436,12 +519,37 @@ export class Ui {
         <div><span>${t('result.prize')}</span><b class="gold">+${result.prize} €</b></div>
         <div><span>${t('result.money')}</span><b>${money} €</b></div>
       </div>
+      <h2>${t('rally.standingsTitle', { stage: stageNumber })}</h2>
+      ${this.standingsTable(rows, true)}
       ${this.toggleButtons(muted)}
-      <button class="btn primary wide" data-action="next">${t('result.next')}</button>
-    `);
+      <button class="btn primary wide" data-action="next">${t(lastStage ? 'rally.finish' : 'result.next')}</button>
+    `, 'standings-panel');
   }
 
-  showGameOver(reason: GameOverReason, stats: Stats, muted: boolean): void {
+  showFinal(view: FinalView): void {
+    const { rows, position, total, gap, bonus, stages, money, muted } = view;
+    this.set(`
+      <div class="final-head">
+        <h1 class="success">${t('rally.finalTitle')}</h1>
+        <p class="subtitle">${t('rally.finalSubtitle')}</p>
+      </div>
+      <div class="result-grid">
+        <div><span>${t('rally.pos')}</span><b class="gold">${t('rally.position', { position, total: rows.length })}</b></div>
+        <div><span>${t('rally.total')}</span><b>${formatTime(total)}</b></div>
+        <div><span>${t('rally.gap')}</span><b>${gap < 0.05 ? t('rally.leader') : t('rally.gapValue', { gap: formatTime(gap) })}</b></div>
+        <div><span>${t('rally.podium')}</span><b class="gold">${bonus > 0 ? t('rally.podiumAmount', { amount: bonus }) : t('rally.noPodium')}</b></div>
+      </div>
+      <p class="hint">${t('rally.stagesDone', { stages })} · ${t('result.money')}: ${money} €</p>
+      ${this.standingsTable(rows, true)}
+      ${this.toggleButtons(muted)}
+      <div class="menu-actions">
+        <button class="btn primary" data-action="new">${t('rally.again')}</button>
+        <button class="btn" data-action="menu">${t('rally.menu')}</button>
+      </div>
+    `, 'standings-panel');
+  }
+
+  showGameOver(reason: GameOverReason, stats: Stats, muted: boolean, rows: StandingRow[] = [], stageNumber = 0): void {
     this.set(`
       <h1 class="fail">${t('gameover.title')}</h1>
       <p class="subtitle">${t(`gameover.${reason}` as TranslationKey)}</p>
@@ -452,12 +560,13 @@ export class Ui {
         <div><span>${t('gameover.earned')}</span><b class="gold">${stats.totalEarned} €</b></div>
         <div><span>${t('gameover.spent')}</span><b>${stats.totalSpent} €</b></div>
       </div>
+      ${rows.length ? `<h2>${t('rally.standingsTitle', { stage: Math.max(1, stageNumber) })}</h2>${this.standingsTable(rows, true)}` : ''}
       ${this.toggleButtons(muted)}
       <div class="menu-actions">
         <button class="btn primary" data-action="restart">${t('gameover.restart')}</button>
         <button class="btn" data-action="menu">${t('gameover.menu')}</button>
       </div>
-    `);
+    `, rows.length ? 'standings-panel' : '');
   }
 
   showPause(muted: boolean, info = ''): void {

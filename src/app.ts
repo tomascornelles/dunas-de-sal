@@ -8,17 +8,18 @@ import { SURFACE_PROPS } from './game/stage/surfaces';
 import { createCar, stepCar } from './game/physics/car';
 import { Renderer } from './game/render/renderer';
 import { Hud } from './game/render/hud';
-import { initialMoney, stagePrize } from './game/systems/economy';
+import { initialMoney, podiumBonus, stagePrize } from './game/systems/economy';
+import { normalizeStageCount, rivalStageTimes, standings, type StageCount, type StandingRow } from './game/rally';
 import { canStart, checkBreakdown, refuelCost, repairCost } from './game/systems/damage';
 import { PART_KEYS, type CarSetup, type CarState, type GameOverReason, type PartKey, type SetupKey, type StageData, type StageResult } from './game/types';
 import { DEFAULT_SETUP } from './game/setup';
 import { Assets } from './game/render/assets';
 import { CAR_MODELS, DEFAULT_CAR_ID, carModelSpec, isCarModelId } from './game/cars';
 import { fuelCapacity, normalizeSpec, type CarSpec } from './game/carSpec';
-import { Ui, type CarChoice, type GarageOptions } from './ui/screens';
+import { Ui, type CarChoice, type FinalView, type GarageOptions, type ResultView } from './ui/screens';
 import { APP_VERSION } from './version';
 
-type Phase = 'menu' | 'garage' | 'cars' | 'race' | 'result' | 'gameover' | 'pause';
+type Phase = 'menu' | 'rallySetup' | 'garage' | 'cars' | 'race' | 'result' | 'final' | 'gameover' | 'pause';
 
 function freshParts(): CarState['parts'] {
   return { engine: 100, wheels: 100, suspension: 100, tank: 100 };
@@ -46,7 +47,10 @@ export class App {
   private raceTime = 0;
   private lastFrame = 0;
   private accumulator = 0;
-  private lastResult: StageResult | null = null;
+  private lastResultView: ResultView | null = null;
+  private lastFinal: FinalView | null = null;
+  private lastStandings: StandingRow[] = [];
+  private gameOverStage = 0;
   private lastGameOver: GameOverReason | null = null;
   private lastSplit: number | null = null;
   private lastSplitAt = 0;
@@ -69,12 +73,13 @@ export class App {
     this.stats = loadStats();
 
     this.ui = new Ui(this.uiRoot, {
-      newRun: () => this.newRun(),
+      openRallySetup: () => this.showRallySetup(),
+      startRally: (count) => this.newRun(count),
       continueRun: () => this.continueRun(),
       openGarage: () => this.openGarage(),
       startStage: () => this.startStage(),
       nextStage: () => this.nextStage(),
-      restart: () => this.newRun(),
+      restart: () => this.showRallySetup(),
       toMenu: () => this.quit(),
       resume: () => this.resume(),
       quit: () => this.quit(),
@@ -111,6 +116,8 @@ export class App {
         parts: { ...this.run.parts },
         setup: { ...this.run.setup },
         carSpec: this.run.carSpec ? { ...this.run.carSpec } : null,
+        stageCount: this.run.stageCount,
+        results: this.run.results.map((r) => ({ player: r.player, rivals: [...r.rivals] })),
       };
     }
     saveSave(this.save);
@@ -174,13 +181,26 @@ export class App {
     this.ui.showMenu(!!this.save.run, this.audio.isMuted());
   }
 
-  private newRun(): void {
+  /** Pantalla inicial: se elige cuántas etapas tendrá el rally (0 = sin fin). */
+  private showRallySetup(): void {
+    this.phase = 'rallySetup';
+    this.run = null;
+    this.stage = null;
+    this.car = null;
+    this.hud.hide();
+    this.hideRaceControls();
+    this.audio.silenceEngine();
+    this.ui.showRallySetup(this.audio.isMuted());
+  }
+
+  private newRun(count: StageCount = 0): void {
     this.run = {
       seed: randomSeed(), stageNumber: 1,
       money: initialMoney(), parts: freshParts(), fuel: 100,
       setup: { ...DEFAULT_SETUP }, carSprite: this.save.carSprite,
       carModel: this.save.carModel,
       carSpec: this.save.carSpec ? { ...this.save.carSpec } : null,
+      stageCount: normalizeStageCount(count), results: [],
     };
     this.badImage = false;
     this.applyCarSelection();
@@ -196,6 +216,8 @@ export class App {
       parts: { ...this.save.run.parts },
       setup: { ...this.save.run.setup },
       carSpec: this.save.run.carSpec ? { ...this.save.run.carSpec } : null,
+      stageCount: normalizeStageCount(this.save.run.stageCount),
+      results: (this.save.run.results ?? []).map((r) => ({ player: r.player, rivals: [...r.rivals] })),
     };
     this.applyCarSelection();
     this.enterGarage();
@@ -219,7 +241,7 @@ export class App {
     this.hud.hide();
     this.hideRaceControls();
     this.audio.silenceEngine();
-    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions());
+    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions(), this.run.stageCount);
   }
 
   private startStage(): void {
@@ -251,6 +273,10 @@ export class App {
     };
     result.prize = stagePrize(result, this.stage.parTime);
     this.run.money += result.prize;
+    this.run.results.push({
+      player: result.time,
+      rivals: rivalStageTimes(this.stage.seed, this.stage.parTime),
+    });
     this.stats.stagesCompleted += 1;
     this.stats.totalDistance += result.distance;
     this.stats.totalEarned += result.prize;
@@ -260,28 +286,76 @@ export class App {
     this.audio.finish();
     this.audio.silenceEngine();
     this.phase = 'result';
-    this.lastResult = result;
+    this.lastStandings = standings(this.run.results);
+    this.lastResultView = {
+      result,
+      money: this.run.money,
+      muted: this.audio.isMuted(),
+      stageNumber: this.run.stageNumber,
+      rows: this.lastStandings,
+      lastStage: this.isLastStage(),
+    };
     this.hud.hide();
     this.hideRaceControls();
-    this.ui.showResult(result, this.run.money, this.audio.isMuted());
+    this.ui.showResult(this.lastResultView);
+  }
+
+  private isLastStage(): boolean {
+    return !!this.run && this.run.stageCount > 0 && this.run.stageNumber >= this.run.stageCount;
   }
 
   private nextStage(): void {
     if (!this.run) return;
+    if (this.isLastStage()) { this.finishRally(); return; }
     this.run.stageNumber += 1;
     this.enterGarage();
+  }
+
+  /** Cierra un rally de etapas definidas: premio de podio y clasificación final. */
+  private finishRally(): void {
+    if (!this.run) return;
+    const rows = standings(this.run.results);
+    const player = rows.find((row) => row.player);
+    if (!player) return;
+    const bonus = podiumBonus(player.position);
+    this.run.money += bonus;
+    this.stats.totalEarned += bonus;
+    saveStats(this.stats);
+    this.lastStandings = rows;
+    this.lastFinal = {
+      rows,
+      position: player.position,
+      total: player.total,
+      gap: player.gap,
+      bonus,
+      stages: this.run.results.length,
+      money: this.run.money,
+      muted: this.audio.isMuted(),
+    };
+    this.save.run = null;
+    saveSave(this.save);
+    this.phase = 'final';
+    this.run = null;
+    this.hud.hide();
+    this.hideRaceControls();
+    this.audio.silenceEngine();
+    this.ui.showFinal(this.lastFinal);
   }
 
   private gameOver(reason: GameOverReason): void {
     this.audio.fail();
     this.audio.silenceEngine();
+    const completed = this.run?.results ?? [];
+    this.lastStandings = completed.length ? standings(completed) : [];
+    this.gameOverStage = this.run?.stageNumber ?? 0;
     this.save.run = null;
     saveSave(this.save);
     this.phase = 'gameover';
+    this.run = null;
     this.lastGameOver = reason;
     this.hud.hide();
     this.hideRaceControls();
-    this.ui.showGameOver(reason, this.stats, this.audio.isMuted());
+    this.ui.showGameOver(reason, this.stats, this.audio.isMuted(), this.lastStandings, this.gameOverStage);
   }
 
   private pause(): void {
@@ -294,7 +368,7 @@ export class App {
   private pauseInfo(): string {
     if (!this.stage || !this.car) return '';
     return [
-      t('hud.stage', { stage: this.stage.stageNumber }),
+      t(this.run && this.run.stageCount > 0 ? 'hud.stageOf' : 'hud.stage', { stage: this.stage.stageNumber, total: this.run?.stageCount ?? 0 }),
       t('hud.cp', { done: this.car.checkpointIndex, total: this.stage.checkpoints.length }),
       this.currentSpec().name,
     ].join(' · ');
@@ -327,7 +401,7 @@ export class App {
     saveStats(this.stats);
     this.persistRun();
     this.audio.click();
-    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions());
+    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions(), this.run.stageCount);
   }
 
   private refuel(amount: number): void {
@@ -343,7 +417,7 @@ export class App {
     saveStats(this.stats);
     this.persistRun();
     this.audio.click();
-    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions());
+    this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions(), this.run.stageCount);
   }
 
   private setSetup(key: SetupKey, value: string): void {
@@ -445,6 +519,8 @@ export class App {
   private toggleSound(): void {
     this.audio.setMuted(!this.audio.isMuted());
     this.save.muted = this.audio.isMuted();
+    if (this.lastResultView) this.lastResultView.muted = this.save.muted;
+    if (this.lastFinal) this.lastFinal.muted = this.save.muted;
     saveSave(this.save);
     this.audio.unlock();
     this.audio.click();
@@ -484,17 +560,21 @@ export class App {
   private refreshScreen(): void {
     switch (this.phase) {
       case 'menu': this.ui.showMenu(!!this.save.run, this.audio.isMuted()); break;
-      case 'garage': if (this.run) this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions()); break;
+      case 'rallySetup': this.ui.showRallySetup(this.audio.isMuted()); break;
+      case 'garage': if (this.run) this.ui.showGarage(this.run, this.run.stageNumber, this.audio.isMuted(), this.garageOptions(), this.run.stageCount); break;
       case 'cars': this.ui.showCarManager(this.garageOptions()); break;
       case 'pause': this.ui.showPause(this.audio.isMuted(), this.pauseInfo()); break;
       case 'race':
         this.hud.refreshTexts();
         break;
       case 'result':
-        if (this.lastResult && this.run) this.ui.showResult(this.lastResult, this.run.money, this.audio.isMuted());
+        if (this.lastResultView) this.ui.showResult(this.lastResultView);
+        break;
+      case 'final':
+        if (this.lastFinal) this.ui.showFinal(this.lastFinal);
         break;
       case 'gameover':
-        if (this.lastGameOver) this.ui.showGameOver(this.lastGameOver, this.stats, this.audio.isMuted());
+        if (this.lastGameOver) this.ui.showGameOver(this.lastGameOver, this.stats, this.audio.isMuted(), this.lastStandings, this.gameOverStage);
         break;
       default: break;
     }
@@ -569,7 +649,7 @@ export class App {
           this.renderer.follow(this.car, dt);
           this.renderer.updateParticles(this.stage, this.car, dt);
           this.renderer.render(this.stage, this.car);
-          this.hud.update(this.car, this.stage, this.raceTime, dt, this.lastSplit, this.run?.setup ?? DEFAULT_SETUP, this.currentSpec());
+          this.hud.update(this.car, this.stage, this.raceTime, dt, this.lastSplit, this.run?.setup ?? DEFAULT_SETUP, this.currentSpec(), this.run?.stageCount ?? 0);
         }
       }
     } else if ((this.phase === 'pause' || this.phase === 'result' || this.phase === 'gameover') && this.car && this.stage) {

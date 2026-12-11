@@ -1,6 +1,6 @@
 # My Dakar — Rally infinito
 
-PWA de rally inspirada en el Dakar. Etapas procedurales **vistas desde arriba**, de ~2 minutos, con checkpoints, setup configurable, física de vehículo, gestión de daño por piezas y un presupuesto que se acaba. No hay final: cada etapa es nueva y aleatoria, y la carrera termina cuando ya no puedes reparar el coche o este se rompe.
+PWA de rally inspirada en el Dakar. Etapas procedurales **vistas desde arriba**, de ~2 minutos, con checkpoints, setup configurable, física de vehículo, gestión de daño por piezas y un presupuesto que se acaba. Al empezar se elige un rally de **1, 5, 10, 20 etapas o sin fin**; compites contra **19 rivales** cuyos tiempos solo aparecen en la clasificación, nunca en la pista. Cada etapa es nueva y aleatoria, y la carrera termina al completar el rally o cuando ya no puedes reparar el coche o este se rompe.
 
 ## Arranque rápido
 
@@ -110,7 +110,15 @@ Velocímetro con aguja y zona roja, **velocidad dentro del reloj** y marcha en p
 - **Coche**: motor, ruedas, suspensión y depósito se desgastan; golpes y temperatura añaden daño. Una pieza a cero o sin combustible = fin.
 - **Taller**: solo entre etapas. Reparaciones y repostaje con 9.000 € iniciales más premios; mínimo 15% para continuar. No permite cambiar de coche ni de setup: solo **neumáticos y presión, en dos líneas**, y tiene botón de salida. Para ver, crear o editar coches se usa el **garaje del menú inicial**.
 - **Sin progresión**: dificultad y precios constantes; cambia el azar de la etapa.
-- **Guardado**: partida, setup, coche seleccionado, lista de coches creados con sus parámetros e imágenes, y estadísticas en `localStorage`; interfaz español/inglés.
+- **Guardado**: partida (incluida la duración elegida y los tiempos ya disputados), setup, coche seleccionado, lista de coches creados con sus parámetros e imágenes, y estadísticas en `localStorage`; interfaz español/inglés.
+
+## Rally por etapas y rivales
+
+Al pulsar **Nueva partida** se abre la configuración del rally: **1 / 5 / 10 / 20 etapas** o **sin fin** (el comportamiento clásico). La elección queda guardada en la partida; el taller y el HUD indican `etapa/total` cuando el rally tiene un límite. Al completar la última etapa se muestra la **clasificación final** y la partida termina.
+
+Los **19 rivales** son pilotos fijos con ritmos escalonados. Su tiempo en cada etapa se calcula de forma determinista a partir de la semilla de esa etapa y de su tiempo par: `tiempo = par × ritmo del rival × ruido ±3 %`. No se dibujan en la pista ni interactúan con el jugador: solo aparecen sus tiempos en la tabla que se muestra entre etapas (tiempo de la etapa, tiempo acumulado y diferencia con el líder) y en la clasificación final. La fila del jugador se resalta.
+
+Al terminar un rally de etapas definidas, si el jugador queda entre los tres primeros recibe un **bono único** de 5.000 € (1º), 2.500 € (2º) o 1.000 € (3º), que se suma al presupuesto y a las estadísticas. Si las etapas se acaban antes (avería o combustible), se muestra igualmente la clasificación acumulada hasta ese momento.
 
 ## Estructura
 
@@ -125,8 +133,9 @@ src/
     physics/  vehicle.ts (dinámica) y car.ts (compatibilidad)
     render/   topdown, tiles, assets, carTopDown, renderer, HUD, minimapa, partículas
     systems/  desgaste, reparaciones, economía
+    rally.ts  duración del rally, 19 rivales y clasificaciones
   ui/         pantallas y estilos
-tests/        lógica, generador, economía, setup, dinámica, vista superior, física por coche y completabilidad
+tests/        lógica, generador, economía, setup, dinámica, vista superior, física por coche, rally y completabilidad
 scripts/      PNG comunes, iconos, assets y prueba end-to-end
 ```
 
@@ -137,4 +146,4 @@ npm test       # pruebas de lógica, etapa completa, vista superior, física y c
 npm run smoke  # comprobaciones en Chrome headless, 0 errores
 ```
 
-La prueba E2E cubre menú, garaje de coches, selección, creación y edición de un camión de 100×40 px con tracción RWD, taller (solo neumáticos y presión), carrera, flecha de navegación, velocímetro, telemetría, testigos, pausa, guardado, salida y cambio de idioma.
+La prueba E2E cubre menú, garaje de coches, selección, creación y edición de un camión de 100×40 px con tracción RWD, configuración del rally, taller (solo neumáticos y presión), carrera, flecha de navegación, velocímetro, telemetría, testigos, pausa, guardado, salida, cambio de idioma, clasificación intermedia con 20 pilotos, clasificación final y bono de podio.

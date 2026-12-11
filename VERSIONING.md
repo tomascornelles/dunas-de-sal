@@ -1,6 +1,6 @@
 # Sistema de versiones
 
-La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.2.7** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
+La versión sigue el formato **`MAYOR.MENOR.PARCHE`** (SemVer simplificado). La versión actual es **0.3.0** y aparece en el menú y en el taller. Todo cambio (feature o bugfix) debe subir la versión antes de hacer commit.
 
 ## Reglas
 
@@ -36,6 +36,12 @@ Ambos valores (`package.json` y `src/version.ts`) deben coincidir.
 El botón **Actualizar** del juego consulta la última release de GitHub, actualiza el service worker y muestra si hay una versión nueva.
 
 ## Historial
+
+### 0.3.0
+
+- Modo rally por etapas definidas: al empezar se elige 1, 5, 10, 20 etapas o «sin fin».
+- 19 rivales con tiempos simulados a partir del tiempo par y la semilla de cada etapa; solo se ven en la clasificación entre etapas y al final del rally, nunca en la pista.
+- Clasificación final al terminar el rally y bono de dinero por terminar en el podio.
 
 ### 0.2.7
 

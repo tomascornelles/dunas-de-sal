@@ -3,6 +3,7 @@ import { SURFACE, type CarSetup, type CarState, type StageData } from '../types'
 import { MAX_SPEED } from '../constants';
 import { DEFAULT_SETUP } from '../setup';
 import { BASE_SPEC, fuelCapacity, type CarSpec } from '../carSpec';
+import type { StageCount } from '../rally';
 
 function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -138,8 +139,8 @@ export class Hud {
     this.toastTimer = 2.1;
   }
 
-  update(car: CarState, stage: StageData, time: number, dt: number, lastSplit: number | null = null, setup?: CarSetup, spec: CarSpec = BASE_SPEC): void {
-    this.refs.stage.textContent = t('hud.stage', { stage: stage.stageNumber });
+  update(car: CarState, stage: StageData, time: number, dt: number, lastSplit: number | null = null, setup?: CarSetup, spec: CarSpec = BASE_SPEC, stageCount: StageCount = 0): void {
+    this.refs.stage.textContent = t(stageCount > 0 ? 'hud.stageOf' : 'hud.stage', { stage: stage.stageNumber, total: stageCount });
     this.refs.cp.textContent = t('hud.cp', { done: car.checkpointIndex, total: stage.checkpoints.length });
     this.refs.car.textContent = spec.name;
     this.refs.time.textContent = formatTime(time);

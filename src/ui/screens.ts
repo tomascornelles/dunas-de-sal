@@ -113,7 +113,6 @@ export class Ui {
   private root: HTMLElement;
   private cb: UiCallbacks;
   private lastGarage: GarageView | null = null;
-  private rallyMuted = false;
   private stageCount: StageCount = 5;
   private difficulty: Difficulty = 'normal';
   private standingsTab: 'stage' | 'general' = 'general';
@@ -129,9 +128,51 @@ export class Ui {
   private creatorFromManager = false;
   private invertRotation = false;
   private updateStatus = '';
+  private muted = false;
+  private settingsOpen = false;
+  private controlsOpen = false;
+  private lastHtml = '';
+  private lastClass = '';
 
   setInvertRotation(value: boolean): void {
     this.invertRotation = value;
+  }
+
+  private rememberMuted(muted: boolean): void {
+    this.muted = muted;
+  }
+
+  private iconButton(action: string, glyph: string, cls: string, label: string): string {
+    return `<button class="icon-btn ${cls}" data-action="${action}" aria-label="${label}" title="${label}">${glyph}</button>`;
+  }
+
+  private closeBtn(action: string): string {
+    return this.iconButton(action, '×', 'close', t('common.close'));
+  }
+
+  private gearBtn(): string {
+    return this.iconButton('openSettings', '⚙', 'gear', t('menu.settings'));
+  }
+
+  private screenTools(closeAction?: string): string {
+    return `<div class="screen-tools">${closeAction ? this.closeBtn(closeAction) : ''}${this.gearBtn()}</div>`;
+  }
+
+  /** Ajustes compartidos por todas las pantallas: una opción por línea. */
+  private settingsPanel(): string {
+    const locale = getLocale();
+    const toggle = (on: boolean) => `<span class="toggle ${on ? 'on' : ''}"><i></i>${on ? t('common.on') : t('common.off')}</span>`;
+    return `
+      <div class="settings-overlay" data-action="closeSettings"></div>
+      <section class="settings-panel" role="dialog" aria-label="${t('menu.settings')}">
+        <div class="settings-head"><h2>${t('menu.settings')}</h2>${this.closeBtn('closeSettings')}</div>
+        <button class="setting-row" data-action="lang"><span>${t('menu.language')}</span><b>${locale === 'es' ? t('lang.es') : t('lang.en')} ›</b></button>
+        <button class="setting-row" data-action="sound"><span>${t('menu.sound')}</span>${toggle(!this.muted)}</button>
+        <button class="setting-row" data-action="invert"><span>${t('menu.invert')}</span>${toggle(this.invertRotation)}</button>
+        <button class="setting-row" data-action="update"><span>${t('menu.update')}</span><b id="update-status">${this.updateStatus || `v${APP_VERSION}`}</b></button>
+        <button class="setting-row" data-action="controls"><span>${t('menu.controls')}</span><b>${this.controlsOpen ? '−' : '+'}</b></button>
+        ${this.controlsOpen ? `<p class="settings-help">${t('menu.controlsText')}</p>` : ''}
+      </section>`;
   }
 
   setUpdateStatus(text: string): void {
@@ -231,6 +272,9 @@ export class Ui {
       case 'sound': this.cb.toggleSound(); break;
       case 'invert': this.cb.toggleInvert(); break;
       case 'update': this.cb.updateApp(); break;
+      case 'openSettings': this.settingsOpen = true; this.renderCurrent(); break;
+      case 'closeSettings': this.settingsOpen = false; this.controlsOpen = false; this.renderCurrent(); break;
+      case 'controls': this.controlsOpen = !this.controlsOpen; this.renderCurrent(); break;
       case 'repair': {
         const [part, amount] = (arg ?? '').split(':');
         this.cb.repair(part as PartKey, Number(amount));
@@ -289,48 +333,40 @@ export class Ui {
   }
 
   hide(): void {
+    this.settingsOpen = false;
+    this.controlsOpen = false;
     this.root.innerHTML = '';
     this.root.classList.add('hidden');
   }
 
   private set(html: string, className = ''): void {
-    this.root.innerHTML = `<div class="panel ${className}">${html}</div>`;
+    this.lastHtml = html;
+    this.lastClass = className;
+    this.root.innerHTML = `<div class="panel ${className}">${html}${this.settingsOpen ? this.settingsPanel() : ''}</div>`;
     this.root.classList.remove('hidden');
   }
 
-  private toggleButtons(muted: boolean): string {
-    const locale = getLocale();
-    return `
-      <div class="settings">
-        <button class="chip" data-action="lang"><span>${t('menu.language')}</span><b>${locale === 'es' ? t('lang.es') : t('lang.en')}</b></button>
-        <button class="chip" data-action="sound"><span>${t('menu.sound')}</span><b>${muted ? t('common.off') : t('common.on')}</b></button>
-        <button class="chip" data-action="invert"><span>${t('menu.invert')}</span><b>${this.invertRotation ? t('common.on') : t('common.off')}</b></button>
-        <button class="chip" data-action="update"><span>${t('menu.update')}</span><b id="update-status">${this.updateStatus || `v${APP_VERSION}`}</b></button>
-        <span class="chip"><span>${t('menu.version')}</span><b>v${APP_VERSION}</b></span>
-      </div>`;
+  /** Vuelve a pintar la pantalla actual, conservando el panel de ajustes abierto. */
+  private renderCurrent(): void {
+    this.set(this.lastHtml, this.lastClass);
   }
 
   showMenu(hasSave: boolean, muted: boolean): void {
+    this.rememberMuted(muted);
     this.set(`
       <div class="menu-logo"><span class="logo-sun">◐</span><h1>${t('app.name')}</h1><p>${t('menu.title')}</p></div>
       <p class="subtitle">${t('menu.subtitle')}</p>
-      <div class="menu-actions">
+      <div class="menu-actions vertical">
         <button class="btn primary" data-action="new">${t('menu.new')}</button>
-        ${hasSave ? `<button class="btn" data-action="continue">${t('menu.continue')}</button>` : ''}
+        ${hasSave ? `<button class="btn big" data-action="continue">${t('menu.continue')}</button>` : ''}
         <button class="btn" data-action="openGarage">${t('menu.garage')}</button>
-        <button class="btn" data-action="update">${t('menu.update')} · v${APP_VERSION}</button>
+        <button class="btn" data-action="openSettings">${t('menu.settings')}</button>
       </div>
-      ${this.toggleButtons(muted)}
-      <div class="menu-info">
-        <div><h3>${t('menu.controls')}</h3><p>${t('menu.controlsText')}</p></div>
-        <div><h3>${t('menu.howto')}</h3><p>${t('menu.howtoText')}</p></div>
-      </div>
-      <p class="footer">${t('menu.footer')}</p>
-    `);
+    `, 'menu-panel');
   }
 
   showRallySetup(muted: boolean): void {
-    this.rallyMuted = muted;
+    this.rememberMuted(muted);
     this.renderRallySetup();
   }
 
@@ -343,10 +379,10 @@ export class Ui {
     const difficulties = DIFFICULTIES.map((level) => `
       <button class="chip-opt rally-option ${this.difficulty === level ? 'selected' : ''}" data-action="difficulty" data-arg="${level}">
         <b>${t(`rally.diff.${level}` as TranslationKey)}</b>
-        <small>${t(`rally.diff.${level}.d` as TranslationKey)}</small>
       </button>`).join('');
     this.set(`
       <div class="rally-setup">
+        ${this.screenTools('menu')}
         <h1>${t('rally.setupTitle')}</h1>
         <p class="subtitle">${t('rally.setupSubtitle')}</p>
         <h2>${t('rally.length')}</h2>
@@ -354,11 +390,9 @@ export class Ui {
         <h2>${t('rally.difficulty')}</h2>
         <div class="rally-options rally-difficulty">${difficulties}</div>
         <p class="hint">${t('rally.standingsHint')}</p>
-        <div class="menu-actions">
-          <button class="btn primary" data-action="rallyStart">${t('rally.start')}</button>
-          <button class="btn" data-action="menu">${t('garage.exit')}</button>
+        <div class="menu-actions vertical">
+          <button class="btn primary big" data-action="rallyStart">${t('rally.start')}</button>
         </div>
-        ${this.toggleButtons(this.rallyMuted)}
       </div>
     `);
   }
@@ -405,12 +439,13 @@ export class Ui {
 
   showGarage(run: SavedRun, stageNumber: number, muted: boolean, opts: GarageOptions, stageCount: StageCount): void {
     this.lastGarage = { run, stageNumber, stageCount, muted, opts };
+    this.rememberMuted(muted);
     this.renderGarage();
   }
 
   private renderGarage(): void {
     if (!this.lastGarage) return;
-    const { run, stageNumber, stageCount, muted, opts } = this.lastGarage;
+    const { run, stageNumber, stageCount, opts } = this.lastGarage;
     const money = run.money;
     const rows = PART_KEYS.map((key) => {
       const v = run.parts[key];
@@ -448,8 +483,7 @@ export class Ui {
         <h1>${t(stageCount > 0 ? 'garage.titleOf' : 'garage.title', { stage: stageNumber, total: stageCount })}</h1>
         <div class="garage-head-right">
           <div class="money"><span>${t('garage.money')}</span><b>${money} €</b></div>
-          <button class="btn primary" data-action="start" ${ready ? '' : 'disabled'}>${t('garage.start')}</button>
-          <button class="btn small" data-action="menu">${t('garage.exit')}</button>
+          ${this.screenTools('menu')}
         </div>
       </div>
       <div class="garage-grid">
@@ -473,7 +507,9 @@ export class Ui {
           <div class="setup-list">${setupRows}</div>
         </div>
       </div>
-      ${this.toggleButtons(muted)}
+      <div class="bottom-action">
+        <button class="btn primary big" data-action="start" ${ready ? '' : 'disabled'}>${t('garage.start')}</button>
+      </div>
     `, 'garage-panel');
   }
 
@@ -502,12 +538,7 @@ export class Ui {
     this.set(`
       <div class="manager-head">
         <h1>${t(this.carStepForRally ? 'rally.carTitle' : 'garage.managerTitle')}</h1>
-        ${this.carStepForRally
-          ? `<div class="manager-actions">
-               <button class="btn small" data-action="rallyCarBack">${t('rally.carBack')}</button>
-               <button class="btn small primary" data-action="carStepDone">${t('rally.carContinue')}</button>
-             </div>`
-          : `<button class="btn small" data-action="menu">${t('garage.exit')}</button>`}
+        ${this.screenTools(this.carStepForRally ? 'rallyCarBack' : 'menu')}
       </div>
       <p class="hint">${t(this.carStepForRally ? 'rally.carHint' : 'garage.managerHint')}</p>
       <div class="car-list">
@@ -520,6 +551,10 @@ export class Ui {
         <b>${escapeHtml(s.name)}</b>
         <span>${s.mass} kg · ${s.power} CV · ${s.drivetrain} · ${s.tank} L</span>
       </div>
+      ${this.carStepForRally ? `
+        <div class="bottom-action">
+          <button class="btn primary big" data-action="carStepDone">${t('rally.carContinue')}</button>
+        </div>` : ''}
     `);
   }
 
@@ -538,7 +573,7 @@ export class Ui {
       <div class="creator-modal">
         <div class="creator-head">
           <h1>${this.editingId ? t('garage.editCar') : t('garage.createCar')}</h1>
-          <button class="btn small" data-action="cancelCarForm">${t('garage.cancel')}</button>
+          ${this.screenTools('cancelCarForm')}
         </div>
         <div class="creator-grid">
           <div class="creator-image">
@@ -565,6 +600,7 @@ export class Ui {
 
   showResult(view: ResultView): void {
     this.lastResultView = view;
+    this.rememberMuted(view.muted);
     this.standingsScreen = 'result';
     this.renderResult();
   }
@@ -574,18 +610,22 @@ export class Ui {
     if (!view) return;
     const { result, stageNumber, rows, stageRows, lastStage } = view;
     this.set(`
+      ${this.screenTools()}
       <h1 class="success">${t('result.title')}</h1>
       <div class="result-grid">
         <div><span>${t('result.time')}</span><b>${formatTime(result.time)}</b></div>
         <div><span>${t('result.prize')}</span><b class="gold">+${result.prize} €</b></div>
       </div>
       ${this.standingsPanel(rows, stageRows, stageNumber)}
-      <button class="btn primary wide" data-action="next">${t(lastStage ? 'rally.finish' : 'result.next')}</button>
+      <div class="bottom-action">
+        <button class="btn primary big" data-action="next">${t(lastStage ? 'rally.finish' : 'result.next')}</button>
+      </div>
     `, 'standings-panel');
   }
 
   showFinal(view: FinalView): void {
     this.lastFinalView = view;
+    this.rememberMuted(view.muted);
     this.standingsScreen = 'final';
     this.renderFinal();
   }
@@ -593,8 +633,9 @@ export class Ui {
   private renderFinal(): void {
     const view = this.lastFinalView;
     if (!view) return;
-    const { rows, stageRows, position, total, gap, bonus, stages, money, muted, stageNumber } = view;
+    const { rows, stageRows, position, total, gap, bonus, stages, money, stageNumber } = view;
     this.set(`
+      ${this.screenTools()}
       <div class="final-head">
         <h1 class="success">${t('rally.finalTitle')}</h1>
         <p class="subtitle">${t('rally.finalSubtitle')}</p>
@@ -607,9 +648,8 @@ export class Ui {
       </div>
       <p class="hint">${t('rally.stagesDone', { stages })} · ${t('result.money')}: ${money} €</p>
       ${this.standingsPanel(rows, stageRows, stageNumber)}
-      ${this.toggleButtons(muted)}
-      <div class="menu-actions">
-        <button class="btn primary" data-action="new">${t('rally.again')}</button>
+      <div class="menu-actions vertical">
+        <button class="btn primary big" data-action="new">${t('rally.again')}</button>
         <button class="btn" data-action="menu">${t('rally.menu')}</button>
       </div>
     `, 'standings-panel');
@@ -617,6 +657,7 @@ export class Ui {
 
   showGameOver(reason: GameOverReason, stats: Stats, muted: boolean, rows: StandingRow[] = [], stageRows: StandingRow[] = [], stageNumber = 0): void {
     this.lastGameOverView = { reason, stats, muted, rows, stageRows, stageNumber };
+    this.rememberMuted(muted);
     this.standingsScreen = 'gameover';
     this.renderGameOver();
   }
@@ -624,8 +665,9 @@ export class Ui {
   private renderGameOver(): void {
     const view = this.lastGameOverView;
     if (!view) return;
-    const { reason, stats, muted, rows, stageRows, stageNumber } = view;
+    const { reason, stats, rows, stageRows, stageNumber } = view;
     this.set(`
+      ${this.screenTools()}
       <h1 class="fail">${t('gameover.title')}</h1>
       <p class="subtitle">${t(`gameover.${reason}` as TranslationKey)}</p>
       <div class="result-grid">
@@ -636,9 +678,8 @@ export class Ui {
         <div><span>${t('gameover.spent')}</span><b>${stats.totalSpent} €</b></div>
       </div>
       ${rows.length ? this.standingsPanel(rows, stageRows, Math.max(1, stageNumber)) : ''}
-      ${this.toggleButtons(muted)}
-      <div class="menu-actions">
-        <button class="btn primary" data-action="restart">${t('gameover.restart')}</button>
+      <div class="menu-actions vertical">
+        <button class="btn primary big" data-action="restart">${t('gameover.restart')}</button>
         <button class="btn" data-action="menu">${t('gameover.menu')}</button>
       </div>
     `, rows.length ? 'standings-panel' : '');
@@ -654,14 +695,17 @@ export class Ui {
   }
 
   showPause(muted: boolean, info = ''): void {
+    this.rememberMuted(muted);
     this.set(`
-      <h1>${t('pause.title')}</h1>
-      ${info ? `<p class="hint pause-info">${escapeHtml(info)}</p>` : ''}
-      <div class="menu-actions">
-        <button class="btn primary" data-action="resume">${t('pause.resume')}</button>
+      <div class="screen-head">
+        <h1>${t('pause.title')}</h1>
+        ${this.screenTools()}
+      </div>
+      ${info ? `<div class="pause-info">${escapeHtml(info)}</div>` : ''}
+      <div class="menu-actions vertical">
+        <button class="btn primary big" data-action="resume">${t('pause.resume')}</button>
         <button class="btn danger-btn" data-action="quit">${t('pause.quit')}</button>
       </div>
-      ${this.toggleButtons(muted)}
-    `);
+    `, 'pause-panel');
   }
 }

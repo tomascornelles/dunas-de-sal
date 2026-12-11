@@ -1,9 +1,10 @@
 export type Locale = 'es' | 'en';
 
 const es = {
-  'app.name': 'MY DAKAR',
+  'app.name': 'DUNAS DE SAL',
   'common.on': 'SÍ',
   'common.off': 'NO',
+  'common.close': 'CERRAR',
   'lang.es': 'Español',
   'lang.en': 'English',
 
@@ -11,7 +12,8 @@ const es = {
   'menu.subtitle': 'Dunas, piedras y arena. Hasta que se acabe el dinero o el coche.',
   'menu.new': 'Nueva partida',
   'menu.continue': 'Continuar partida',
-  'menu.garage': 'Garaje de coches',
+  'menu.garage': 'Garaje',
+  'menu.settings': 'Ajustes',
   'menu.controls': 'CONTROLES',
   'menu.controlsText': 'WASD o flechas para girar y acelerar · Espacio frena · P / ESC pausa. En móvil: un dedo acelera y deslizarlo gira; al soltar frena; dos dedos frenan y, desde parado, meten la marcha atrás. También compatible con mando.',
   'menu.howto': 'CÓMO JUGAR',
@@ -108,7 +110,7 @@ const es = {
   'rally.carTitle': 'ELIGE TU COCHE',
   'rally.carHint': 'Elige un modelo, crea uno nuevo o edita los creados. Después pasarás al taller de la etapa.',
   'rally.carBack': 'VOLVER A ETAPAS',
-  'rally.carContinue': 'CONTINUAR AL TALLER',
+  'rally.carContinue': 'CONTINUAR',
   'rally.you': 'TÚ',
   'rally.tab.stage': 'ETAPA',
   'rally.tab.general': 'GENERAL',
@@ -227,6 +229,7 @@ const es = {
   'hud.split': 'ÚLTIMO PARCIAL',
   'hud.gforce': 'FUERZA G',
   'hud.temp': 'TEMP. MOTOR',
+  'hud.tempShort': 'TEMP',
   'hud.setup': 'SETUP',
   'warn.fuel': 'COMBUSTIBLE',
   'warn.engine': 'MOTOR',
@@ -247,9 +250,10 @@ const es = {
 } as const;
 
 const en: Record<keyof typeof es, string> = {
-  'app.name': 'MY DAKAR',
+  'app.name': 'DUNAS DE SAL',
   'common.on': 'ON',
   'common.off': 'OFF',
+  'common.close': 'CLOSE',
   'lang.es': 'Español',
   'lang.en': 'English',
 
@@ -257,7 +261,8 @@ const en: Record<keyof typeof es, string> = {
   'menu.subtitle': 'Dunes, rocks and sand. Until the money or the car runs out.',
   'menu.new': 'New run',
   'menu.continue': 'Continue run',
-  'menu.garage': 'Car garage',
+  'menu.garage': 'Garage',
+  'menu.settings': 'Settings',
   'menu.controls': 'CONTROLS',
   'menu.controlsText': 'WASD or arrows to steer and accelerate · Space brakes · P / ESC pauses. On mobile: one finger accelerates and sliding it steers; releasing brakes; two fingers brake and, from a standstill, engage reverse. Gamepad supported too.',
   'menu.howto': 'HOW TO PLAY',
@@ -354,7 +359,7 @@ const en: Record<keyof typeof es, string> = {
   'rally.carTitle': 'CHOOSE YOUR CAR',
   'rally.carHint': 'Pick a model, create a new one or edit the ones you made. Then you will go to the stage garage.',
   'rally.carBack': 'BACK TO STAGES',
-  'rally.carContinue': 'CONTINUE TO GARAGE',
+  'rally.carContinue': 'CONTINUE',
   'rally.you': 'YOU',
   'rally.tab.stage': 'STAGE',
   'rally.tab.general': 'OVERALL',
@@ -473,6 +478,7 @@ const en: Record<keyof typeof es, string> = {
   'hud.split': 'LAST SPLIT',
   'hud.gforce': 'G FORCE',
   'hud.temp': 'ENGINE TEMP',
+  'hud.tempShort': 'TEMP',
   'hud.setup': 'SETUP',
   'warn.fuel': 'FUEL',
   'warn.engine': 'ENGINE',

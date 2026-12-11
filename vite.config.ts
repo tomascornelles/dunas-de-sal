@@ -8,8 +8,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        name: 'My Dakar — Rally infinito',
-        short_name: 'My Dakar',
+        name: 'Dunas de Sal — Rally infinito',
+        short_name: 'Dunas de Sal',
         description: 'Rally Dakar infinito con etapas aleatorias vistas desde arriba',
         theme_color: '#1a1410',
         background_color: '#120e0a',

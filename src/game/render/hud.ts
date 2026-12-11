@@ -1,5 +1,5 @@
 import { t } from '../../core/i18n';
-import { SURFACE, type CarSetup, type CarState, type StageData } from '../types';
+import type { CarSetup, CarState, StageData } from '../types';
 import { MAX_SPEED } from '../constants';
 import { DEFAULT_SETUP } from '../setup';
 import { BASE_SPEC, fuelCapacity, type CarSpec } from '../carSpec';
@@ -11,39 +11,44 @@ function formatTime(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`;
 }
 
-const WARN_KEYS = ['fuel', 'engine', 'wheels', 'susp', 'temp', 'offroad', 'damage'] as const;
+const WARN_KEYS = ['engine', 'fuel', 'wheels', 'susp', 'temp', 'damage'] as const;
 type WarnKey = (typeof WARN_KEYS)[number];
+type WarnLevel = 'ok' | 'warn' | 'danger';
 const WARN_LABEL: Record<WarnKey, Parameters<typeof t>[0]> = {
-  fuel: 'warn.fuel', engine: 'warn.engine', wheels: 'warn.wheels',
-  susp: 'warn.susp', temp: 'warn.temp', offroad: 'warn.offroad', damage: 'warn.damage',
+  engine: 'warn.engine', fuel: 'warn.fuel', wheels: 'warn.wheels',
+  susp: 'warn.susp', temp: 'warn.temp', damage: 'warn.damage',
+};
+
+/* Testigos del salpicadero: monócromos, coloreados por estado con currentColor. */
+const WARN_ICON: Record<WarnKey, string> = {
+  engine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8v6H3z"/><path d="M11 15l6-6 3 3-6 6"/><path d="M20 9l2-2"/></svg>',
+  fuel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16"/><path d="M3 21h11"/><path d="M6 8h6"/><path d="M14 8h3l2 2v7a2 2 0 0 0 4 0"/></svg>',
+  wheels: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg>',
+  susp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M7 21h10M9 5l6 3-6 3 6 3-6 3 6 3"/></svg>',
+  temp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 10v7"/></svg>',
+  damage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 9v5"/><path d="M12 17h.01"/></svg>',
 };
 
 export class Hud {
   private root: HTMLElement;
-  private nextArrow: HTMLCanvasElement;
-  private navCtx: CanvasRenderingContext2D;
-  private navDistance: HTMLElement;
-  private gauge: HTMLCanvasElement;
-  private gaugeCtx: CanvasRenderingContext2D;
+  private nextArrow!: HTMLCanvasElement;
+  private navCtx!: CanvasRenderingContext2D;
+  private navDistance!: HTMLElement;
+  private gauge!: HTMLCanvasElement;
+  private gaugeCtx!: CanvasRenderingContext2D;
   private toastTimer = 0;
   private refs!: {
     stage: HTMLElement; cp: HTMLElement; car: HTMLElement; time: HTMLElement;
-    terrain: HTMLElement; toast: HTMLElement; fuel: HTMLElement;
-    engine: HTMLElement; wheels: HTMLElement; susp: HTMLElement; tank: HTMLElement;
-    gear: HTMLElement; grip: HTMLElement;
-    split: HTMLElement; temp: HTMLElement; warnings: Record<WarnKey, HTMLElement>;
-    setup: HTMLElement;
+    split: HTMLElement; toast: HTMLElement;
+    fuelSegments: HTMLElement[];
+    warnings: Record<WarnKey, HTMLElement>;
     countdown: HTMLElement;
   };
+
   constructor(root: HTMLElement) {
     this.root = root;
     this.build();
-    this.nextArrow = root.querySelector<HTMLCanvasElement>('#nav-arrow')!;
-    this.navCtx = this.nextArrow.getContext('2d')!;
-    this.navDistance = root.querySelector<HTMLElement>('#nav-distance')!;
-    this.drawNavArrow();
-    this.gauge = root.querySelector<HTMLCanvasElement>('#tacho')!;
-    this.gaugeCtx = this.gauge.getContext('2d')!;
+    this.wireCanvas();
   }
 
   private build(): void {
@@ -62,30 +67,23 @@ export class Hud {
         <div class="hud-info center">
           <span class="hud-label">${t('hud.time')}</span>
           <span class="hud-time" id="hud-time">00:00.0</span>
+          <span class="hud-split" id="hud-split">—</span>
         </div>
       </div>
       <div class="hud-bottom">
-        <div class="hud-bars">
-          ${this.bar('fuel', 'hud.fuel')}
-          ${this.bar('engine', 'hud.engine')}
-          ${this.bar('wheels', 'hud.wheels')}
-          ${this.bar('susp', 'hud.susp')}
-          ${this.bar('tank', 'hud.tank')}
-        </div>
-        <div class="hud-gauge-wrap">
-          <canvas id="tacho" width="150" height="150"></canvas>
-          <span class="hud-gear hidden" id="hud-gear">1</span>
-        </div>
-        <div class="hud-extra">
-          <div class="hud-telemetry">
-            <div><span>${t('hud.grip')}</span><b id="hud-grip">100%</b></div>
-            <div><span>${t('hud.temp')}</span><b id="hud-temp">55°</b></div>
-            <div><span>${t('hud.split')}</span><b id="hud-split">—</b></div>
+        <div class="hud-dashboard">
+          <div class="hud-gauge-wrap">
+            <canvas id="tacho" width="150" height="150"></canvas>
+            <span class="hud-gear hidden" id="hud-gear">1</span>
           </div>
-          <div class="hud-warn" id="hud-warn">
-            ${WARN_KEYS.map((k) => `<span class="warn-light" id="warn-${k}">${t(WARN_LABEL[k])}</span>`).join('')}
+          <div class="hud-fuel">
+            <span class="fuel-label">F</span>
+            <div class="fuel-segments" id="fuel-segments">${'<i></i>'.repeat(8)}</div>
+            <span class="fuel-label">E</span>
           </div>
-          <div class="hud-setup" id="hud-setup"></div>
+          <div class="hud-warn">
+            ${WARN_KEYS.map((k) => `<span class="warn-icon" id="warn-${k}" title="${t(WARN_LABEL[k])}">${WARN_ICON[k]}</span>`).join('')}
+          </div>
         </div>
       </div>
       <div class="hud-toast" id="hud-toast"></div>
@@ -96,16 +94,20 @@ export class Hud {
     for (const k of WARN_KEYS) warnings[k] = q(`#warn-${k}`);
     this.refs = {
       stage: q('#hud-stage'), cp: q('#hud-cp'), car: q('#hud-car'), time: q('#hud-time'),
-      terrain: document.createElement('span'), toast: q('#hud-toast'), fuel: q('#bar-fuel'),
-      engine: q('#bar-engine'), wheels: q('#bar-wheels'), susp: q('#bar-susp'), tank: q('#bar-tank'),
-      gear: q('#hud-gear'), grip: q('#hud-grip'),
-      split: q('#hud-split'), temp: q('#hud-temp'), warnings, setup: q('#hud-setup'),
+      split: q('#hud-split'), toast: q('#hud-toast'),
+      fuelSegments: [...this.root.querySelectorAll<HTMLElement>('#fuel-segments i')],
+      warnings,
       countdown: q('#hud-countdown'),
     };
   }
 
-  private bar(id: string, labelKey: Parameters<typeof t>[0]): string {
-    return `<div class="bar-row"><span>${t(labelKey)}</span><div class="bar"><i id="bar-${id}"></i></div></div>`;
+  private wireCanvas(): void {
+    this.nextArrow = this.root.querySelector<HTMLCanvasElement>('#nav-arrow')!;
+    this.navCtx = this.nextArrow.getContext('2d')!;
+    this.navDistance = this.root.querySelector<HTMLElement>('#nav-distance')!;
+    this.drawNavArrow();
+    this.gauge = this.root.querySelector<HTMLCanvasElement>('#tacho')!;
+    this.gaugeCtx = this.gauge.getContext('2d')!;
   }
 
   /** Flecha pixelada estilo sprite, dibujada una vez sobre el canvas del HUD. */
@@ -125,12 +127,7 @@ export class Hud {
 
   refreshTexts(): void {
     this.build();
-    this.nextArrow = this.root.querySelector<HTMLCanvasElement>('#nav-arrow')!;
-    this.navCtx = this.nextArrow.getContext('2d')!;
-    this.navDistance = this.root.querySelector<HTMLElement>('#nav-distance')!;
-    this.drawNavArrow();
-    this.gauge = this.root.querySelector<HTMLCanvasElement>('#tacho')!;
-    this.gaugeCtx = this.gauge.getContext('2d')!;
+    this.wireCanvas();
   }
 
   show(): void { this.root.classList.remove('hidden'); }
@@ -153,38 +150,31 @@ export class Hud {
     this.refs.cp.textContent = t('hud.cp', { done: car.checkpointIndex, total: stage.checkpoints.length });
     this.refs.car.textContent = spec.name;
     this.refs.time.textContent = formatTime(time);
+    this.refs.split.textContent = lastSplit === null ? '—' : formatTime(lastSplit);
     this.gauge.dataset.speed = String(Math.round(car.speed * 0.38));
     const reverse = car.vx * Math.cos(car.angle) + car.vy * Math.sin(car.angle) < -2;
-    this.refs.gear.textContent = reverse ? 'R' : String(car.gear + 1);
-    this.refs.grip.textContent = `${Math.round(car.grip * 100)}%`;
-    this.refs.temp.textContent = `${Math.round(car.temp)}°`;
-    this.refs.split.textContent = lastSplit === null ? '—' : formatTime(lastSplit);
+    const gear = this.root.querySelector<HTMLElement>('#hud-gear')!;
+    gear.textContent = reverse ? 'R' : String(car.gear + 1);
+
     const capacity = fuelCapacity(setup ?? DEFAULT_SETUP, spec);
-    if (setup) {
-      const badge = (key: string, value: string) => t(`setup.${key}.${value}` as Parameters<typeof t>[0]);
-      this.refs.setup.textContent = `${t('hud.setup')}: ${badge('tires', setup.tires)} · ${badge('pressure', setup.pressure)} · ${badge('suspension', setup.suspension)} · ${badge('gearing', setup.gearing)} · ${badge('differential', setup.differential)} · ${badge('protection', setup.protection)} · ${badge('range', setup.range)}`;
+    const fuelPct = Math.max(0, Math.min(100, (car.fuel / capacity) * 100));
+    const lit = Math.ceil((fuelPct / 100) * 8);
+    const fuelColor = fuelPct > 50 ? 'on' : fuelPct > 20 ? 'warn' : 'bad';
+    this.refs.fuelSegments.forEach((seg, i) => { seg.className = i < lit ? fuelColor : ''; });
+
+    const minPart = Math.min(...Object.values(car.parts));
+    const levels: Record<WarnKey, WarnLevel> = {
+      engine: car.parts.engine < 15 ? 'danger' : car.parts.engine < 35 ? 'warn' : 'ok',
+      fuel: fuelPct < 10 ? 'danger' : fuelPct < 20 ? 'warn' : 'ok',
+      wheels: car.parts.wheels < 15 ? 'danger' : car.parts.wheels < 35 ? 'warn' : 'ok',
+      susp: car.parts.suspension < 15 ? 'danger' : car.parts.suspension < 35 ? 'warn' : 'ok',
+      temp: car.temp > 105 ? 'danger' : car.temp > 95 ? 'warn' : 'ok',
+      damage: minPart < 15 ? 'danger' : minPart < 30 ? 'warn' : 'ok',
+    };
+    for (const k of WARN_KEYS) {
+      this.refs.warnings[k].classList.toggle('warn', levels[k] === 'warn');
+      this.refs.warnings[k].classList.toggle('danger', levels[k] === 'danger');
     }
-
-    const setBar = (el: HTMLElement, value: number) => {
-      el.style.width = `${Math.max(0, Math.min(100, value))}%`;
-      el.style.background = value > 50 ? '#7ecb6a' : value > 22 ? '#e8ad4a' : '#e05b45';
-    };
-    setBar(this.refs.fuel, (car.fuel / capacity) * 100);
-    setBar(this.refs.engine, car.parts.engine);
-    setBar(this.refs.wheels, car.parts.wheels);
-    setBar(this.refs.susp, car.parts.suspension);
-    setBar(this.refs.tank, car.parts.tank);
-
-    const active: Record<WarnKey, boolean> = {
-      fuel: car.fuel / capacity < 0.2,
-      engine: car.parts.engine < 35,
-      wheels: car.parts.wheels < 35,
-      susp: car.parts.suspension < 35,
-      temp: car.temp > 95,
-      offroad: car.lastSurface === SURFACE.OFFROAD || car.lastSurface === SURFACE.WALL,
-      damage: car.fuel / capacity < 0.1 || Math.min(...Object.values(car.parts)) < 15,
-    };
-    for (const k of WARN_KEYS) this.refs.warnings[k].classList.toggle('on', active[k]);
 
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
@@ -197,10 +187,10 @@ export class Hud {
       this.nextArrow.style.transform = `rotate(${bearing}rad)`;
       this.navDistance.textContent = `${Math.max(0, Math.round(Math.hypot(next.x - car.x, next.y - car.y) / 10))} m`;
     }
-    this.drawGauge(car.speed * 0.38);
+    this.drawGauge(car.speed * 0.38, car.temp, gear.textContent ?? '1');
   }
 
-  private drawGauge(speedKmh: number): void {
+  private drawGauge(speedKmh: number, temp: number, gear: string): void {
     const ctx = this.gaugeCtx;
     const w = this.gauge.width, h = this.gauge.height;
     const cx = w / 2, cy = h / 2, r = 56;
@@ -240,13 +230,21 @@ export class Hud {
     ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
 
     ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(183,169,150,0.9)';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(`${t('hud.gear')} ${gear}`, cx, cy - 30);
     ctx.fillStyle = '#f3e9db';
     ctx.font = 'bold 34px Trebuchet MS, sans-serif';
     ctx.fillText(String(Math.round(speedKmh)), cx, cy + 12);
     ctx.fillStyle = 'rgba(183,169,150,0.9)';
     ctx.font = '10px monospace';
     ctx.fillText(t('hud.speed'), cx, cy + 30);
+    // Temperatura del motor, centrada en la parte inferior del reloj.
+    ctx.fillStyle = '#e9c389';
     ctx.font = 'bold 13px monospace';
-    ctx.fillText(t('hud.gear') + ' ' + this.refs.gear.textContent, cx, cy - 30);
+    ctx.fillText(`${Math.round(temp)}°`, cx, cy + 46);
+    ctx.fillStyle = 'rgba(183,169,150,0.9)';
+    ctx.font = '9px monospace';
+    ctx.fillText(t('hud.tempShort'), cx, cy + 58);
   }
 }

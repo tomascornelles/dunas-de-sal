@@ -51,13 +51,16 @@ try {
   await page.waitForTimeout(700);
   check('menú visible', await page.locator('.menu-logo h1').isVisible());
   check('botón de garaje en el menú', await page.locator('[data-action="openGarage"]').isVisible());
-  check('opción de invertir giro', await page.locator('[data-action="invert"]').isVisible());
-  check('versión y botón de actualización', await page.locator('[data-action="update"]').first().isVisible()
-    && (await page.locator('[data-action="update"]').first().textContent()).includes('0.5.0'));
-  await page.locator('[data-action="invert"]').click();
+  await page.locator('[data-action="openSettings"]').click();
+  check('panel de ajustes en el menú', await page.locator('.settings-panel').isVisible());
+  check('opción de invertir giro', await page.locator('.settings-panel [data-action="invert"]').isVisible());
+  check('actualización y versión en ajustes', await page.locator('.settings-panel [data-action="update"]').isVisible()
+    && (await page.locator('.settings-panel [data-action="update"]').textContent()).includes('0.5.0'));
+  await page.locator('.settings-panel [data-action="invert"]').click();
   check('giro invertido guardado', await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mydakar.save.v2'))?.invertRotation === true));
-  await page.locator('[data-action="invert"]').click();
+  await page.locator('.settings-panel [data-action="invert"]').click();
+  await page.locator('.settings-panel [data-action="closeSettings"]').click();
   await page.screenshot({ path: `${OUT}/dakar-menu.png` });
 
   // ---- Garaje del menú: ver, crear y editar coches ----
@@ -175,8 +178,10 @@ try {
   check('botón de pausa visible', await page.locator('#pause-btn').isVisible());
   check('velocímetro y marcha', await page.locator('#tacho').isVisible() && await page.evaluate(() =>
     document.getElementById('tacho')?.dataset.speed !== undefined && document.getElementById('hud-gear')?.textContent !== ''));
-  check('telemetría', await page.locator('.hud-telemetry > div').count() === 3);
-  check('testigos de estado', await page.locator('.warn-light').count() === 7);
+  check('combustible de 8 segmentos', await page.locator('#fuel-segments i').count() === 8);
+  check('último parcial bajo el tiempo', await page.locator('.hud-info.center #hud-split').count() === 1);
+  check('sin barras ni telemetría', await page.locator('.hud-bars, .hud-telemetry').count() === 0);
+  check('testigos con iconos', await page.locator('.warn-icon').count() === 6);
   check('assets PNG de terreno cargados', await page.evaluate(() =>
     performance.getEntriesByType('resource').some((r) => r.name.includes('/tiles/dirt-'))));
   const rendered = await page.evaluate(() => {
@@ -248,10 +253,11 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   check('pausa funciona', await page.locator('[data-action="resume"]').isVisible());
-  check('opciones en pausa', await page.locator('[data-action="invert"]').isVisible()
-    && await page.locator('[data-action="sound"]').isVisible()
-    && await page.locator('[data-action="update"]').isVisible());
   check('info de partida en pausa', (await page.locator('.pause-info').textContent()).includes('ETAPA'));
+  await page.locator('.pause-panel [data-action="openSettings"]').click();
+  check('ajustes en pausa con sonido y giro', await page.locator('.settings-panel [data-action="sound"]').isVisible()
+    && await page.locator('.settings-panel [data-action="invert"]').isVisible());
+  await page.locator('.settings-panel [data-action="closeSettings"]').click();
   await page.locator('[data-action="resume"]').click();
   await page.waitForTimeout(200);
   await page.keyboard.press('KeyP');
@@ -271,8 +277,10 @@ try {
   await page.locator('.garage-head [data-action="menu"]').click();
   await page.waitForTimeout(150);
   check('salir del taller vuelve al menú', await page.locator('.menu-logo h1').isVisible());
-  await page.locator('[data-action="lang"]').click();
+  await page.locator('[data-action="openSettings"]').click();
+  await page.locator('.settings-panel [data-action="lang"]').click();
   await page.waitForTimeout(150);
+  await page.locator('.settings-panel [data-action="closeSettings"]').click();
   check('cambio de idioma a inglés', (await page.locator('[data-action="new"]').textContent()).toLowerCase().includes('new run'));
 
   // ---- Controles móviles por gestos (sin botones) ----
